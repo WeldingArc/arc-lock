@@ -17,12 +17,15 @@ struct RuleEditor: View {
     @State private var newDomain = ""
     @State private var domainError = false
     @State private var confirmDelete = false
+    @State private var showGaps = false
     @State private var confirmStart = false
     @State private var confirmPlaceStart = false
     @State private var editingPlace: PlaceTarget?
     @State private var loaded = false
     /// Why Save was refused, shown by this sheet itself (see problemAlert).
     @State private var refusal: String?
+    /// Saved (or deleted): the sheet is closing, and another tap must not do it again — for a new block, a second copy.
+    @State private var done = false
     @ObservedObject private var places = PlaceWatcher.shared
 
     private var existing: Rule? {
@@ -79,6 +82,10 @@ struct RuleEditor: View {
                 }
                 .disabled(readOnly)
             }
+            // saved: the sheet is closing. A tap now (a second one on a confirmation's button lands on the row under
+            // it) could open the place map or the app picker, and opening one sheet while this one closes leaves this
+            // one stuck on screen
+            .allowsHitTesting(!done)
             .themedList()
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(existing == nil ? newTitle : plan.displayName)
@@ -89,7 +96,7 @@ struct RuleEditor: View {
                 }
                 if !readOnly || addsSomething {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") { save() }.fontWeight(.semibold).disabled(!problems.isEmpty)
+                        Button("Save") { save() }.fontWeight(.semibold).disabled(!problems.isEmpty || done)
                     }
                 }
             }
@@ -116,6 +123,7 @@ struct RuleEditor: View {
                     if let i = target.index, plan.places.indices.contains(i) { plan.places[i] = spot } else { plan.places.append(spot) }
                 }
             }
+            .sheet(isPresented: $showGaps) { GapsGuideSheet().environmentObject(model) }
             .confirmationDialog(Text("Delete this block?"), isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { delete() }
             } message: {
@@ -130,6 +138,7 @@ struct RuleEditor: View {
         #if DEBUG
         .task {
             if Demo.shot == "placepicker" { try? await Task.sleep(for: .milliseconds(600)); editingPlace = PlaceTarget(index: nil) }
+            if Demo.shot == "editor-gaps" || Demo.shot == "editor-gap" { try? await Task.sleep(for: .milliseconds(600)); showGaps = true }
         }
         #endif
     }
@@ -181,7 +190,7 @@ struct RuleEditor: View {
                                    : "Changes are waiting until \(Fmt.moment(model.effectiveDate(p, plan: r.plan), now: model.now)). Until then the current version runs.")
                     .foregroundStyle(Palette.muted)
                 Button("Keep the current version") {
-                    if let id = existing?.id { model.cancelPending(id); dismiss() }
+                    if let id = existing?.id { model.cancelPending(id); done = true; dismiss() }
                 }
             }
             .listRowBackground(Palette.card)
@@ -336,6 +345,11 @@ struct RuleEditor: View {
             VStack(alignment: .leading, spacing: 6) {
                 if domainError { Text("That doesn't look like a website address.").foregroundStyle(Palette.rose) }
                 Text(websitesNote)
+                Button { showGaps = true } label: {
+                    Label("Close the gaps", systemImage: "checklist").font(.p(13, .medium, .footnote)).foregroundStyle(Palette.brass)
+                }
+                .buttonStyle(.borderless)
+                .padding(.top, 2)
             }
         }
         .listRowBackground(Palette.card)
@@ -630,22 +644,27 @@ struct RuleEditor: View {
     }
 
     private func save() {
+        guard !done else { return }
         if startsNowUntil != nil { confirmStart = true } else if startsAtPlaceNow { confirmPlaceStart = true } else { commitSave() }
     }
 
     private func commitSave() {
+        guard !done else { return }
         finish(model.save(plan: plan, selection: selection, id: existing?.id))
     }
 
     private func delete() {
-        guard let id = existing?.id else { return }
+        guard !done, let id = existing?.id else { return }
         finish(model.delete(id))
     }
 
     private func finish(_ outcome: AppModel.Outcome) {
         switch outcome {
-        case .saved: dismiss()
+        case .saved:
+            done = true
+            dismiss()
         case .scheduled(let at):
+            done = true
             model.toast = String(localized: "Saved. It takes effect at \(Fmt.moment(at, now: model.now)). Until then the current version runs.")
             dismiss()
         case .refused(let why): refusal = why

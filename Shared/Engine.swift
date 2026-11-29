@@ -102,6 +102,42 @@ struct Registration: Codable, Equatable {
     }
 }
 
+/// Arc Lock's own calls into iOS's monitor service, all made through here so iOS's echoes of them can be recognised.
+///
+/// iOS reports what a call changes (a monitor's interval starting or ending) to the monitor extension and waits for it
+/// to finish, about 31 s at most, before the call returns. When the call came from a callback, that report waited
+/// behind the callback's own lock; when it came from the app, the extension registered the same block again inside
+/// it. Either way iOS stalled: on Josh's iPhone 31 s at every break's start, 93 s at every break's end and 21–31 s for
+/// every block saved (diag.log 2026-11-28…30), with the break's shield waiting too. So a monitor is marked while Arc
+/// Lock calls about it, and the extension skips interval callbacks for it meanwhile (`isEcho`): the caller reconciles.
+enum Monitors {
+    private static func key(_ activity: DeviceActivityName) -> String { "calling.\(activity.rawValue)" }
+
+    static func start(_ name: DeviceActivityName, _ schedule: DeviceActivitySchedule,
+                      events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]) throws {
+        try calling([name]) { try DeviceActivityCenter().startMonitoring(name, during: schedule, events: events) }
+    }
+
+    static func stop(_ names: [DeviceActivityName]) {
+        guard !names.isEmpty else { return }
+        calling(names) { DeviceActivityCenter().stopMonitoring(names) }
+    }
+
+    private static func calling<T>(_ names: [DeviceActivityName], _ call: () throws -> T) rethrows -> T {
+        let at = Date()
+        for n in names { AppGroup.defaults.set(at, forKey: key(n)) }
+        defer { for n in names { AppGroup.defaults.removeObject(forKey: key(n)) } }
+        return try call()
+    }
+
+    /// A callback about a monitor Arc Lock is registering or stopping right now: iOS reporting that call. A mark left
+    /// by a process that ended mid-call counts for a minute at most.
+    static func isEcho(_ activity: DeviceActivityName, now: Date = Date()) -> Bool {
+        guard let at = AppGroup.defaults.object(forKey: key(activity)) as? Date else { return false }
+        return (0..<60).contains(now.timeIntervalSince(at))
+    }
+}
+
 enum Monitoring {
     struct Plan { let schedule: DeviceActivitySchedule; let events: [DeviceActivityEvent.Name: DeviceActivityEvent]; let registration: Registration }
 
@@ -232,6 +268,7 @@ enum Monitoring {
         let center = DeviceActivityCenter()
         var errors: [Error] = []
         var wanted: [DeviceActivityName: (Rule, Plan)] = [:]
+        var rearmAfter: [Rule] = []
         for rule in state.rules where rule.plan.isOn && rule.plan.kind != .place {
             wanted[Names.activity(rule.id)] = (rule, plan(for: rule, now: now))
         }
@@ -248,11 +285,23 @@ enum Monitoring {
         // stale monitors go first: at iOS's 20-monitor cap a missing one couldn't start before they're gone
         let stale = have.filter { $0 != Names.session && $0 != Names.daily && wanted[$0] == nil && !liveBreaks.contains($0)
             && !livePlaces.contains($0) && !Diag.probeNames.contains($0) }
-        if !stale.isEmpty { center.stopMonitoring(Array(stale)) }
+        if !stale.isEmpty { Monitors.stop(Array(stale)) }
         for rule in runningPlaces where !have.contains(Names.placeActivity(rule.id)) {
             let visit = PlaceVisits.get(rule.id)
             if let started = visit?.started, let latest = PlaceRules.latestEnd(visit, now: now) {
                 startPlaceEnd(rule.id, from: started, to: latest)
+            }
+        }
+        // a running Block now keeps its end monitor, and gets one if it's missing (its own registration can fail, or
+        // the app can be stopped before making it): without it the block would outlast its end until the next
+        // callback. Not in its first minute: the app is registering it then.
+        if let s = state.session, now.timeIntervalSince(s.startedAt) > 60, s.endsAt.timeIntervalSince(now) > 5 * 60,
+           !have.contains(Names.session) {
+            do {
+                try startSession(s)
+                Diag.log("session end monitor registered again")
+            } catch {
+                Diag.log("session end monitor FAILED again: \(error)")      // the app lifts it when opened, too
             }
         }
 
@@ -261,23 +310,34 @@ enum Monitoring {
             // a count that starts at registration keeps the use its marks prove (credit(for:))
             let given = credit(for: rule, now: now)
             let p = given > 0 ? plan(for: rule, now: now, credit: given) : wantedPlan
+            // the record first: a threshold iOS reports while the call is under way (one already passed, for a limit
+            // counting the day's earlier use) is judged by what's being registered. Put back if the call fails.
+            let written = try? JSONEncoder().encode(p.registration)
+            if let written { AppGroup.defaults.set(written, forKey: regKey(rule.id)) }
+            AppGroup.defaults.set(now, forKey: regAtKey(rule.id))
+            let asked = Date()
             do {
-                try center.startMonitoring(name, during: p.schedule, events: p.events)
-                if let d = try? JSONEncoder().encode(p.registration) { AppGroup.defaults.set(d, forKey: regKey(rule.id)) }
-                AppGroup.defaults.set(now, forKey: regAtKey(rule.id))
-                Diag.log("registered \(name.rawValue) (\(p.events.count) events\(given > 0 ? ", \(given) min used" : ""))")
+                try Monitors.start(name, p.schedule, events: p.events)
+                Diag.log("registered \(name.rawValue) (\(p.events.count) events\(given > 0 ? ", \(given) min used" : "")) in \(Diag.seconds(since: asked))")
+                rearmAfter.append(rule)
             } catch {
+                // iOS may hold the new registration or the old one (a dropped reply): the record goes, so the next sync
+                // registers it again, while the time stays — a threshold then measures from this attempt, never from
+                // an older count (no false break). Unless another registration replaced the record meanwhile.
+                if AppGroup.defaults.data(forKey: regKey(rule.id)) == written { AppGroup.defaults.removeObject(forKey: regKey(rule.id)) }
                 Diag.log("register \(name.rawValue) FAILED: \(error)")
                 errors.append(error)
             }
         }
+        // a limit iOS reported (too early) while its registration was under way: re-armed now it's done
+        for rule in rearmAfter { settleRearm(rule, state: state, now: Date()) }     // now: the calls can take a while
 
         // Housekeeping at midnight too (a lock-in ends then), even if the app stays closed. Each block's own reset
         // is its monitor's interval start, so pending changes land on time without this.
         if !have.contains(Names.daily) {
             let daily = DeviceActivitySchedule(intervalStart: DateComponents(hour: 0, minute: 0),
                                                intervalEnd: DateComponents(hour: 23, minute: 59), repeats: true)
-            do { try center.startMonitoring(Names.daily, during: daily) } catch { errors.append(error) }
+            do { try Monitors.start(Names.daily, daily) } catch { errors.append(error) }
         }
         return errors
     }
@@ -299,6 +359,23 @@ enum Monitoring {
     }
 
     private static func rearmKey(_ id: UUID) -> String { "rearm.\(id.uuidString)" }
+    private static func rearmDueKey(_ id: UUID) -> String { "rearm.due.\(id.uuidString)" }
+
+    /// A limit iOS reported too early while Arc Lock was registering this block (iOS 26's known bug can fire at once,
+    /// and it won't report that event again): re-armed once that registration is done (`settleRearm`) — by whoever
+    /// made it, or by the callback itself if that call has already returned. Tied to that registration only.
+    static func rearmAfterCall(_ id: UUID) {
+        AppGroup.defaults.set(registeredAt(id), forKey: rearmDueKey(id))
+    }
+
+    static func settleRearm(_ rule: Rule, state: ArcState, now: Date = Date()) {
+        let key = rearmDueKey(rule.id)
+        guard let due = AppGroup.defaults.object(forKey: key) as? Date else { return }
+        AppGroup.defaults.removeObject(forKey: key)
+        guard due == registeredAt(rule.id) else { return }          // registered again since: that count is fresh
+        Diag.log("re-arm \(rule.id.uuidString.prefix(8)): iOS reported its limit during the registration")
+        rearm(rule, state: state, now: now)
+    }
     /// A time-out re-registers after every break, so each stretch of use gets its own budget of 3 re-arms.
     static func resetRearms(_ id: UUID) {
         AppGroup.defaults.removeObject(forKey: rearmKey(id))
@@ -308,19 +385,34 @@ enum Monitoring {
     /// Starts a time-out's break: shields until `now + breakMinutes`, with a one-off monitor whose end lifts the break.
     /// iOS wants monitors of at least 15 minutes, so a shorter break's monitor starts in the past.
     static func startBreak(_ rule: Rule, now: Date = Date(), calendar: Calendar = .current) {
-        let end = now.addingTimeInterval(TimeInterval(rule.plan.breakMinutes * 60))
-        Breaks.set(rule.id, until: end)
+        markBreak(rule, now: now)
+        watchBreak(rule, now: now, calendar: calendar)
+    }
+
+    /// A break's own records, which the screens and `Engine.reconcile` go by. The app writes them at once and leaves
+    /// the monitor (`watchBreak`, an iOS call that can be slow) to ScreenTimeWork.
+    static func markBreak(_ rule: Rule, now: Date = Date()) {
+        Breaks.set(rule.id, until: breakEnd(rule, now: now))
         Stops.clear(rule.id)          // a stop belonged to an earlier break; this one blocks
         Marks.clear(rule.id)          // this stretch of use is over; the next one starts after the break
+    }
+
+    private static func breakEnd(_ rule: Rule, now: Date) -> Date {
+        now.addingTimeInterval(TimeInterval(rule.plan.breakMinutes * 60))
+    }
+
+    /// A break's one-off monitor: its end lifts the break.
+    static func watchBreak(_ rule: Rule, now: Date = Date(), calendar: Calendar = .current) {
+        let end = breakEnd(rule, now: now)
         let start = min(now.addingTimeInterval(-60), end.addingTimeInterval(-16 * 60))
         let comps: Set<Calendar.Component> = [.hour, .minute, .second]
         let schedule = DeviceActivitySchedule(intervalStart: calendar.dateComponents(comps, from: start),
                                               intervalEnd: calendar.dateComponents(comps, from: end), repeats: false)
-        let center = DeviceActivityCenter()
-        center.stopMonitoring([Names.breakActivity(rule.id)])
+        Monitors.stop([Names.breakActivity(rule.id)])
+        let asked = Date()
         do {
-            try center.startMonitoring(Names.breakActivity(rule.id), during: schedule)
-            Diag.log("break monitor until \(end)")
+            try Monitors.start(Names.breakActivity(rule.id), schedule)
+            Diag.log("break monitor until \(end) in \(Diag.seconds(since: asked))")
         } catch {
             Diag.log("break monitor FAILED: \(error)")
         }
@@ -330,8 +422,11 @@ enum Monitoring {
     /// time again. Safe to call from any callback or when the app opens (a missed break-end heals here). `slack`
     /// also ends breaks that are due within that time (a break monitor's end can come a moment early); the count
     /// still restarts at the real `now`, which the next threshold's plausibility check measures from.
+    /// `lift` runs once the breaks are over and before iOS is asked anything: the monitor extension lifts their shields
+    /// there, so they don't wait for the next stretch's registration (the app's own shield work does this already).
     @discardableResult
-    static func finishBreaks(_ state: ArcState, now: Date = Date(), slack: TimeInterval = 0) -> Bool {
+    static func finishBreaks(_ state: ArcState, now: Date = Date(), slack: TimeInterval = 0, lift: () -> Void = {},
+                             failed: ([Error]) -> Void = { _ in }) -> Bool {
         let due = now.addingTimeInterval(slack)
         let done = state.rules.filter { $0.plan.kind == .timeout && (Breaks.until($0.id).map { $0 <= due } ?? false) }
         guard !done.isEmpty else { return false }
@@ -341,8 +436,9 @@ enum Monitoring {
             resetRearms(r.id)
             Diag.log("break over for \(r.id.uuidString.prefix(8))")
         }
-        DeviceActivityCenter().stopMonitoring(done.map { Names.breakActivity($0.id) })
-        sync(state, now: now, force: Set(done.filter(\.plan.isOn).map(\.id)))
+        lift()
+        Monitors.stop(done.map { Names.breakActivity($0.id) })
+        failed(sync(state, now: now, force: Set(done.filter(\.plan.isOn).map(\.id))))
         return true
     }
 
@@ -355,17 +451,16 @@ enum Monitoring {
         let begin = min(start.addingTimeInterval(-60), end.addingTimeInterval(-16 * 60))
         let schedule = DeviceActivitySchedule(intervalStart: calendar.dateComponents(comps, from: begin),
                                               intervalEnd: calendar.dateComponents(comps, from: end), repeats: false)
-        let center = DeviceActivityCenter()
-        center.stopMonitoring([Names.placeActivity(id)])
+        Monitors.stop([Names.placeActivity(id)])
         do {
-            try center.startMonitoring(Names.placeActivity(id), during: schedule)
+            try Monitors.start(Names.placeActivity(id), schedule)
         } catch {
             Diag.log("place monitor FAILED: \(error)")
         }
     }
 
     static func stopPlaceEnd(_ id: UUID) {
-        DeviceActivityCenter().stopMonitoring([Names.placeActivity(id)])
+        Monitors.stop([Names.placeActivity(id)])
     }
 
     /// One-off monitor whose end lifts a Block-now session even if the app is never opened again. The start is a
@@ -374,10 +469,17 @@ enum Monitoring {
         let comps: Set<Calendar.Component> = [.hour, .minute, .second]
         let schedule = DeviceActivitySchedule(intervalStart: calendar.dateComponents(comps, from: s.startedAt.addingTimeInterval(-60)),
                                               intervalEnd: calendar.dateComponents(comps, from: s.endsAt), repeats: false)
-        let center = DeviceActivityCenter()
-        center.stopMonitoring([Names.session])
-        try center.startMonitoring(Names.session, during: schedule)
+        let asked = Date()
+        Monitors.stop([Names.session])
+        try Monitors.start(Names.session, schedule)
+        Diag.log("session monitor registered in \(Diag.seconds(since: asked))")
     }
+}
+
+/// A block a waiting deletion just removed (Engine.housekeep), with the slot its shield was in.
+struct DeletedBlock {
+    let id: UUID
+    let slot: Int?
 }
 
 enum Engine {
@@ -444,10 +546,21 @@ enum Engine {
         state.slot(of: id).map { Names.store(slot: $0) }
     }
 
+    /// A deleted block's shield, place-end monitor and registration record. The extensions clear them right away; the
+    /// app hands them to ScreenTimeWork (its iOS calls can be slow).
+    static func cleanUp(_ gone: [DeletedBlock]) {
+        for g in gone {
+            if let slot = g.slot { Shielding.clear(Names.store(slot: slot)) }
+            Monitoring.stopPlaceEnd(g.id)
+            Monitoring.forget(g.id)
+        }
+    }
+
     /// Ends an expired lock-in and Block-now session, then applies pending (looser) changes whose time has come —
-    /// never during a lock-in. Writes only when something changed (the app may be writing too).
+    /// never during a lock-in. Writes only when something changed (the app may be writing too). Blocks a waiting
+    /// deletion removes go to `cleanUp` once the state is saved.
     @discardableResult
-    static func housekeep(now: Date = Date()) -> (ArcState, Bool) {
+    static func housekeep(now: Date = Date(), cleanUp: ([DeletedBlock]) -> Void = Engine.cleanUp) -> (ArcState, Bool) {
         var st = StateStore.load()
         // nothing to tidy in a state that isn't set up — and one that couldn't be read must not be written back
         guard st.isSetUp else { return (st, false) }
@@ -482,7 +595,10 @@ enum Engine {
         guard !due.isEmpty || moved || probe.session != st.session || probe.lockInUntil != st.lockInUntil
               || probe.deletionProtection != st.deletionProtection || probe.strictLock != st.strictLock
               || probe.strictUntil != st.strictUntil else { return (st, false) }
+        // deleted blocks: their slot's shield, place monitor and registration go once the state is saved
+        var gone: [DeletedBlock] = []
         st = StateStore.update { fresh in
+            gone = []
             let before = fresh.rules
             let (ids, _) = tidy(&fresh)
             for id in ids {
@@ -498,16 +614,15 @@ enum Engine {
                 }
                 guard !fresh.rules.contains(where: { $0.id == id }) else { continue }
                 FreshCounts.clear(id)
-                if let slot = fresh.slot(of: id) { Shielding.clear(Names.store(slot: slot)) }
+                gone.append(DeletedBlock(id: id, slot: fresh.slot(of: id)))
                 Restarts.clear(id)
                 Breaks.clear(id)
                 Stops.clear(id)
                 PlaceVisits.clear(id)
-                Monitoring.stopPlaceEnd(id)
-                Monitoring.forget(id)
             }
             fresh.assignSlots()
         }
+        if !gone.isEmpty { cleanUp(gone) }
         return (st, st.isSetUp)          // not set up: the fresh read failed and nothing was written
     }
 

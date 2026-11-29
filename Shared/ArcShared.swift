@@ -9,7 +9,12 @@ typealias Rule = RuleRecord<FamilyActivitySelection>
 typealias RuleChange = PendingChange<FamilyActivitySelection>
 
 enum AppGroup {
+    #if QA
+    // "Arc Lock QA", the test copy (project-qa.yml): its own App Group, so tests never touch real blocks
+    static let id = "group.io.github.weldingarc.arclock.qa"
+    #else
     static let id = "group.io.github.weldingarc.arclock"
+    #endif
     static let defaults: UserDefaults = UserDefaults(suiteName: id) ?? .standard
 }
 
@@ -147,14 +152,6 @@ struct ArcState: Codable, Equatable {
         slots = Slots.assign(slots, ruleIDs: rules.map(\.id.uuidString), count: Names.slotCount)
     }
 
-    /// The ids of the saved blocks this version can't read (`unreadRules`).
-    var unreadIDs: Set<UUID> {
-        Set(unreadRules.compactMap { raw -> UUID? in
-            guard case .object(let o) = raw, case .string(let s)? = o["id"] else { return nil }
-            return UUID(uuidString: s)
-        })
-    }
-
     // Decode field by field, so a missing or unreadable setting falls back to its default instead of failing the rest.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -269,8 +266,13 @@ enum StateStore {
     /// Whether a saved state is there to read: false on a fresh install, and before the first unlock after a restart
     /// (every read of the shared data comes back empty then).
     static var isSaved: Bool { AppGroup.defaults.object(forKey: key) != nil }
+    /// One read at a time within a process: `DecodeReport` is a process-wide counter, and the app reads the state on
+    /// the main thread and in ScreenTimeWork's jobs.
+    private static let reading = NSLock()
     static func load() -> ArcState {
         guard let data = AppGroup.defaults.data(forKey: key) else { return ArcState() }
+        reading.lock()
+        defer { reading.unlock() }
         DecodeReport.droppedPending = 0
         let s = try? JSONDecoder().decode(ArcState.self, from: data)
         if s == nil || s?.hadUnreadable == true || DecodeReport.droppedPending > 0 {
@@ -283,11 +285,6 @@ enum StateStore {
     }
     static func save(_ state: ArcState) {
         if let data = try? JSONEncoder().encode(state) { AppGroup.defaults.set(data, forKey: key) }
-    }
-    /// The copy kept the first time a saved state couldn't be fully read (see `load`), read with this version.
-    static func unreadableCopy() -> ArcState? {
-        guard let data = AppGroup.defaults.data(forKey: key + ".unreadable") else { return nil }
-        return try? JSONDecoder().decode(ArcState.self, from: data)
     }
     /// Read-modify-write on the freshest copy (the app and the monitor extension both write). A state that isn't set
     /// up — what an unreadable one looks like before the first unlock after a restart — is never changed or written
@@ -307,34 +304,6 @@ enum StateStore {
               let data = prefs[key] as? Data,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
         return json[ArcState.CodingKeys.onboarded.stringValue] as? Bool == true
-    }
-}
-
-/// Blocks that versions before 1.1.2 lost: a saved block one of them couldn't read (one from a newer version, or
-/// apps iOS couldn't read back) was dropped the next time anything was saved. The copy kept before that
-/// (StateStore.unreadableCopy) still has them; Home offers back the ones missing from the list now. One restored or
-/// dismissed isn't offered again. Arc Lock can't tell a lost block from one deleted later, so it asks.
-enum MissingBlocks {
-    private static let key = "missing.handled"
-    /// The blocks missing the first time this version looked (set once): a block deleted on purpose later is never
-    /// offered back.
-    private static let offeredKey = "missing.offered"
-    private static var handled: Set<String> { Set(AppGroup.defaults.stringArray(forKey: key) ?? []) }
-    static func markHandled(_ ids: [UUID]) {
-        AppGroup.defaults.set(Array(handled.union(ids.map(\.uuidString))).sorted(), forKey: key)
-    }
-    static func list(missingFrom state: ArcState) -> [Rule] {
-        guard state.isSetUp, let copy = StateStore.unreadableCopy() else { return [] }
-        let here = Set(state.rules.map(\.id)).union(state.unreadIDs)
-        let offered: Set<String>
-        if let saved = AppGroup.defaults.stringArray(forKey: offeredKey) {
-            offered = Set(saved)
-        } else {
-            offered = Set(copy.rules.filter { !here.contains($0.id) }.map(\.id.uuidString))
-            AppGroup.defaults.set(offered.sorted(), forKey: offeredKey)
-        }
-        let done = handled
-        return copy.rules.filter { offered.contains($0.id.uuidString) && !here.contains($0.id) && !done.contains($0.id.uuidString) }
     }
 }
 

@@ -236,19 +236,25 @@ final class PlaceWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
         PlaceVisits.set(id, after)
         let wasRunning = PlaceRules.isRunning(before, now: now), running = PlaceRules.isRunning(after, now: now)
         Diag.log("place \(identifier.prefix(8)) \(inside ? "inside" : "outside"): \(wasRunning ? "running" : "idle") → \(running ? "running" : "idle")")
+        // iOS's part (the end monitor, the shields) goes to ScreenTimeWork: it can be slow, and Arc Lock may be open
+        var endMonitor: (from: Date, to: Date)?
+        let endsNow = wasRunning && !running
         if running, let started = after.started, !wasRunning || before?.started != after.started || before?.ends != after.ends {
             // a one-off monitor lifts it at its set time — or, when it ends on leaving, at the 12-hour safety end —
             // even if Arc Lock stays closed (restarted when a missed exit made this a new visit)
-            if let latest = PlaceRules.latestEnd(after, now: now) { Monitoring.startPlaceEnd(id, from: started, to: latest) }
+            if let latest = PlaceRules.latestEnd(after, now: now) { endMonitor = (started, latest) }
             if !wasRunning {
                 Notify.post(id: "place.\(id)", title: rule.plan.displayName,
                             body: after.ends.map { L("Blocked until %@.", Fmt.time($0)) } ?? L("Blocked until you leave."))
             }
-        } else if wasRunning && !running {
-            Monitoring.stopPlaceEnd(id)
         }
-        let (fresh, _) = Engine.housekeep(now: now)
-        Engine.reconcile(fresh, now: now)
+        let (fresh, _) = Engine.housekeep(now: now, cleanUp: ScreenTimeWork.cleanUp)
+        ScreenTimeWork.shields { Engine.reconcile(fresh) }
+        ScreenTimeWork.monitors {
+            if let m = endMonitor { Monitoring.startPlaceEnd(id, from: m.from, to: m.to) }
+            if endsNow { Monitoring.stopPlaceEnd(id) }
+            return []
+        }
         NotificationCenter.default.post(name: .placesChanged, object: nil)
     }
 }

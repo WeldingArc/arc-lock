@@ -13,9 +13,12 @@ final class ActivityMonitor: DeviceActivityMonitor {
     private static let serial = NSLock()
 
     override func intervalDidStart(for activity: DeviceActivityName) {
+        super.intervalDidStart(for: activity)
+        // iOS reporting Arc Lock's own call, and waiting for this callback before that call returns: the caller
+        // reconciles. Taking the lock here would hold iOS up behind a callback that's making the call (Monitors).
+        if Monitors.isEcho(activity) { Diag.log("start \(activity.rawValue) (Arc Lock's own call)"); return }
         Self.serial.lock()
         defer { Self.serial.unlock() }
-        super.intervalDidStart(for: activity)
         Diag.log("start \(activity.rawValue)")
         let (state, changed) = Engine.housekeep()
         guard state.isSetUp else { return }
@@ -28,9 +31,11 @@ final class ActivityMonitor: DeviceActivityMonitor {
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
+        super.intervalDidEnd(for: activity)
+        // see intervalDidStart: a stopped or re-registered monitor's end, reported while Arc Lock's call is under way
+        if Monitors.isEcho(activity) { Diag.log("end \(activity.rawValue) (Arc Lock's own call)"); return }
         Self.serial.lock()
         defer { Self.serial.unlock() }
-        super.intervalDidEnd(for: activity)
         Diag.log("end \(activity.rawValue)")
         var (state, _) = Engine.housekeep()
         guard state.isSetUp else { return }
@@ -49,7 +54,9 @@ final class ActivityMonitor: DeviceActivityMonitor {
         }
         // A time-out's break is over: lift it and start counting toward the next one. Then look again at what was
         // waiting for it to end (deletion protection may switch off once a strict break is over).
-        if Monitoring.finishBreaks(state, slack: Names.breakRuleID(activity) != nil ? Engine.edge : 0) {
+        // (their shields come off first: registering the next stretch can keep iOS busy)
+        if Monitoring.finishBreaks(state, slack: Names.breakRuleID(activity) != nil ? Engine.edge : 0,
+                                   lift: { Engine.reconcile(StateStore.load(), skip: skip) }) {
             let (fresh, changed) = Engine.housekeep()
             if changed { Monitoring.sync(fresh) }
             state = fresh
@@ -63,16 +70,21 @@ final class ActivityMonitor: DeviceActivityMonitor {
         defer { Self.serial.unlock() }
         super.eventDidReachThreshold(event, activity: activity)
         Diag.log("threshold \(event.rawValue) in \(activity.rawValue)")
+        // Reported while Arc Lock is registering this monitor (iOS can report thresholds at once, a limit's earlier use
+        // among them): judged as usual against the registration under way (Monitoring.sync saves it first), but no
+        // monitor calls of its own — iOS would wait for them behind that registration.
+        let echo = Monitors.isEcho(activity)
         let (state, changed) = Engine.housekeep()
         // an unreadable state has no rules: this block would look deleted and its monitor be stopped
         guard state.isSetUp else { return }
-        if changed { Monitoring.sync(state) }
+        if changed && !echo { Monitoring.sync(state) }
+        if changed { Engine.reconcile(state) }          // what housekeeping changed shows at once, whatever follows
         let now = Date()
         guard let id = Names.ruleID(activity) else { return }
         guard let rule = state.rules.first(where: { $0.id == id }), Engine.counts(rule, now: now) else {
             // deleted or switched off by a change that took effect at midnight
             Diag.log("  → not counting now")
-            if !state.rules.contains(where: { $0.id == id }) { DeviceActivityCenter().stopMonitoring([activity]) }
+            if !state.rules.contains(where: { $0.id == id }), !echo { Monitors.stop([activity]) }
             Engine.reconcile(state)
             return
         }
@@ -80,8 +92,8 @@ final class ActivityMonitor: DeviceActivityMonitor {
         // Arc Lock): these thresholds don't mean what they say — re-register, don't block.
         guard let registered = Monitoring.registration(id), registered.serves(Monitoring.plan(for: rule, now: now).registration, now: now),
               let tenth = Names.tenth(of: event), let minutes = registered.thresholds[event.rawValue] else {
-            Diag.log("  → registered for a different version: re-sync")
-            Monitoring.sync(state, now: now)
+            Diag.log(echo ? "  → from before the registration under way: ignored" : "  → registered for a different version: re-sync")
+            if !echo { Monitoring.sync(state, now: now) }
             Engine.reconcile(state)
             return
         }
@@ -91,8 +103,18 @@ final class ActivityMonitor: DeviceActivityMonitor {
         // iOS won't send that event again this period, so the monitor is registered again and counts afresh.
         let since = Monitoring.countingSince(id, resetAt: rule.plan.resetAt, now: now)
         guard Plausibility.thresholdIsReal(minutes: minutes, countingSince: since, now: now) else {
-            Diag.log("  → too early (\(minutes) min since \(since)): re-arm")
-            if tenth >= 10 { Monitoring.rearm(rule, state: state, now: now) }
+            Diag.log("  → too early (\(minutes) min since \(since))\(tenth >= 10 ? (echo ? ": re-arm once registered" : ": re-arm") : "")")
+            if tenth >= 10 {
+                if echo {
+                    // iOS won't report this registration's limit again: re-arm it once the call is done (no nested
+                    // call now, iOS would wait for it), or right here if it has returned meanwhile
+                    Monitoring.rearmAfterCall(id)
+                    if !Monitors.isEcho(activity) { Monitoring.settleRearm(rule, state: state, now: now) }
+                } else {
+                    Monitoring.rearm(rule, state: state, now: now)
+                }
+                Engine.reconcile(StateStore.load(), now: now)
+            }
             return
         }
         if rule.plan.kind == .timeout {
@@ -108,7 +130,7 @@ final class ActivityMonitor: DeviceActivityMonitor {
             }
             guard !onBreak else { Diag.log("  → already on a break"); return }
             Diag.log("  → break for \(rule.plan.breakMinutes) min")
-            Monitoring.startBreak(rule, now: now)
+            Monitoring.markBreak(rule, now: now)
             let back = now.addingTimeInterval(TimeInterval(rule.plan.breakMinutes * 60))
             // Strict lock is off but this time-out still keeps it until its reset: a break that starts now runs to
             // its end, strict, even past the reset
@@ -116,9 +138,11 @@ final class ActivityMonitor: DeviceActivityMonitor {
             if !current.strictLock, let held = current.strictUntil[id.uuidString], held > now, held < back {
                 _ = StateStore.update { _ = $0.holdThroughBreak(id, until: back, now: now) }
             }
+            // the shield first, then the break's end monitor (an iOS call that can be slow)
+            Engine.reconcile(StateStore.load(), now: now)
             Notify.post(id: "break.\(id)", title: rule.plan.displayName,
                         body: L("Time for a %@ break. Back at %@.", minutesLabel(rule.plan.breakMinutes), Fmt.time(back)))
-            Engine.reconcile(StateStore.load(), now: now)
+            Monitoring.watchBreak(rule, now: now)
             return
         }
         Diag.log("  → limit at tenth \(tenth)")

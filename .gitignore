@@ -9,3 +9,7 @@ xcuserdata/
 # local working notes (not part of the public project)
 /CLAUDE.md
 /STATE.md
+
+# the test copy
+ArcLockQA.xcodeproj/
+project-qa.yml

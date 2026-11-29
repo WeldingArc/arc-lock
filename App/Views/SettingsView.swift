@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Settings as a native form: Strict lock, deletion protection, heads-ups, Appearance (theme and app icon), About.
+/// Settings as a native form: Strict lock, deletion protection, Close the gaps (guides), heads-ups, Appearance (theme
+/// and app icon), About.
 struct SettingsTab: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
@@ -11,13 +12,16 @@ struct SettingsTab: View {
     @AppStorage(ArcTheme.key, store: AppGroup.defaults) private var themeRaw = ArcTheme.navy.rawValue
     @State private var icon = SettingsTab.currentIcon
     @State private var aboutOpen = false
+    /// The guide's pages pushed on this tab (Close the gaps › one gap).
+    @State private var path: [GuideRoute] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollViewReader { proxy in
                 Form {
                     strictSection
                     protectionSection
+                    gapsSection
                     Section {
                         Toggle("Heads-up notifications", isOn: Binding(get: { model.state.headsUp }, set: { on in
                             model.setHeadsUp(on)
@@ -40,6 +44,7 @@ struct SettingsTab: View {
                 }
                 .themedList()
                 .navigationTitle("Settings")
+                .guideDestinations()
                 .task { await readNotifications() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await readNotifications() } }      // back from iOS's Settings
@@ -48,6 +53,10 @@ struct SettingsTab: View {
                 .task {
                     if Demo.shot == "appearance" { try? await Task.sleep(for: .milliseconds(400)); proxy.scrollTo("appearance", anchor: .top) }
                     if Demo.shot == "guide" { showGuide = true }
+                    if Demo.shot == "gaps" { path = [.gaps] }
+                    if let shot = Demo.shot, shot.hasPrefix("gap-"), let gap = Gap(rawValue: String(shot.dropFirst(4))) {
+                        path = [.gaps, .gap(gap)]
+                    }
                 }
                 #endif
             }
@@ -128,6 +137,19 @@ struct SettingsTab: View {
             } else {
                 Text(Device.isPad ? "No app can be deleted from this iPad, Arc Lock included." : "No app can be deleted from this iPhone, Arc Lock included.")
             }
+        }
+        .listRowBackground(Palette.card)
+    }
+
+    // MARK: close the gaps
+
+    private var gapsSection: some View {
+        Section {
+            NavigationLink(value: GuideRoute.gaps) {
+                Label { Text("Close the gaps").foregroundStyle(Palette.ink) } icon: { Image(systemName: "checklist") }
+            }
+        } footer: {
+            Text("Step-by-step guides that help a block cover more: YouTube in the Google app, Brave, links in other apps and more.")
         }
         .listRowBackground(Palette.card)
     }

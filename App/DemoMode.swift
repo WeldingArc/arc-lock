@@ -1,5 +1,5 @@
 // Debug builds only: sample blocks for screenshots and UI checks in the simulator, without touching Screen Time.
-//   xcrun simctl launch booted io.github.weldingarc.arclock -demo YES -shot home|editor|limit|timeout|timeouts|blocknow|settings|lockin|guide|onboarding
+//   xcrun simctl launch booted io.github.weldingarc.arclock -demo YES -shot home|editor|editor-gaps|editor-gap|limit|timeout|timeouts|blocknow|settings|lockin|blocks-lockin|guide|gaps|gap-<googleApp…>|onboarding
 #if DEBUG
 import FamilyControls
 import Foundation
@@ -7,10 +7,14 @@ import Foundation
 enum Demo {
     static var isOn: Bool { UserDefaults.standard.bool(forKey: "demo") }
     static var shot: String? { UserDefaults.standard.string(forKey: "shot") }
+    /// `-slow <seconds>`: each change's Screen Time work takes this long (as on Josh's iPhone, 2026-11-30: up to 31 s),
+    /// to check that no screen waits for it.
+    static var slow: Double { UserDefaults.standard.double(forKey: "slow") }
     /// The tab a screenshot starts on.
     static var tab: AppTab {
-        switch shot {
-        case "blocks", "limits", "timeouts", "editor", "limit", "timeout", "places", "place", "placenew", "placepicker": .blocks
+        if let shot, shot == "gaps" || shot.hasPrefix("gap-") { return .settings }
+        return switch shot {
+        case "blocks", "blocks-lockin", "limits", "timeouts", "editor", "editor-gaps", "editor-gap", "limit", "timeout", "places", "place", "placenew", "placepicker": .blocks
         case "settings", "appearance", "guide": .settings
         default: .home
         }

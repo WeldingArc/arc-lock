@@ -205,8 +205,12 @@ struct PlacePicker: View {
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
+    /// Done went through: a second tap while the sheet closes must not add the place twice.
+    @State private var finished = false
+
     private func done() {
-        guard let center else { return }
+        guard !finished, let center else { return }
+        finished = true
         let label = name.trimmingCharacters(in: .whitespacesAndNewlines)
         onDone(PlaceSpot(latitude: center.latitude, longitude: center.longitude, radius: radius,
                          name: label.isEmpty ? String(localized: "Pinned place") : label))

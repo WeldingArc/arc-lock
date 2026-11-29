@@ -341,12 +341,32 @@
         }
       }
     },
+    "A block covers exactly the apps and websites in it. These are the usual ways around one, and how to cover each with Arc Lock's own settings.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단은 그 안에 넣은 앱과 웹사이트만 막습니다. 차단을 피해 가는 흔한 방법과, Arc Lock 설정으로 각각을 막는 방법을 모았습니다."
+          }
+        }
+      }
+    },
     "A block must last at least 15 minutes.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "차단 시간은 15분 이상이어야 합니다."
+          }
+        }
+      }
+    },
+    "A daily limit blocks these addresses once its time is used up, and a time-out during each break. To count time on a site, also pick it from Apple's list.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일일 한도는 시간을 다 쓰면, 타임아웃은 휴식 시간마다 이 주소들을 차단합니다. 사이트 사용 시간도 계산하려면 Apple 목록에서 그 사이트도 고르세요."
           }
         }
       }
@@ -391,12 +411,32 @@
         }
       }
     },
+    "A small video window can keep playing": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작은 영상 창이 계속 재생될 수 있습니다"
+          }
+        }
+      }
+    },
     "A strict block can't be stopped while it runs, and Arc Lock can't be deleted.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "강제 잠금이 켜진 차단은 실행 중에 중지할 수 없으며 Arc Lock도 삭제할 수 없습니다."
+          }
+        }
+      }
+    },
+    "A video playing in a small window when a block starts can keep playing over other apps.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단이 시작될 때 작은 창에서 재생 중이던 영상은 다른 앱 위에서 계속 재생될 수 있습니다."
           }
         }
       }
@@ -447,6 +487,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "앱 및 웹사이트 추가"
+          }
+        }
+      }
+    },
+    "Add the Google app to the same block (Change, or Add apps & websites while it's locked).": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같은 차단에 Google 앱을 추가하세요(‘변경’, 잠겨 있을 때는 ‘앱 및 웹사이트 추가’)."
+          }
+        }
+      }
+    },
+    "Add the app's address": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 주소 추가"
+          }
+        }
+      }
+    },
+    "Add the site by address": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주소로 사이트 추가"
+          }
+        }
+      }
+    },
+    "Add youtube.com by address": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "youtube.com 주소 추가"
           }
         }
       }
@@ -547,6 +627,16 @@
         }
       }
     },
+    "Already covered": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 막혀 있는 방법"
+          }
+        }
+      }
+    },
     "App icon": {
       "localizations": {
         "ko": {
@@ -633,6 +723,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arc Lock은 Apple의 스크린 타임을 통해 앱을 차단합니다. iOS에서 Face ID 또는 암호를 요청합니다."
+          }
+        }
+      }
+    },
+    "Arc Lock blocks only the device it's on. On an iPad, install it there too.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arc Lock은 설치된 기기에서만 차단합니다. iPad도 막으려면 iPad에도 설치하세요."
+          }
+        }
+      }
+    },
+    "Arc Lock blocks only the device it's on. On an iPhone, install it there too.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arc Lock은 설치된 기기에서만 차단합니다. iPhone도 막으려면 iPhone에도 설치하세요."
           }
         }
       }
@@ -840,6 +950,16 @@
         }
       }
     },
+    "Blocking an app doesn't block its website, and most apps people block also work in Safari.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱을 차단해도 그 앱의 웹사이트는 막히지 않습니다. 흔히 차단하는 앱은 대부분 Safari⁠에서도 열립니다."
+          }
+        }
+      }
+    },
     "Blocking now": {
       "localizations": {
         "ko": {
@@ -900,6 +1020,56 @@
         }
       }
     },
+    "Blocks › the block with YouTube › Websites by address: type youtube.com, then Add.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단 › YouTube가 들어 있는 차단 › 주소로 웹사이트 차단에서 youtube.com을 입력하고 ‘추가’를 누르세요."
+          }
+        }
+      }
+    },
+    "Blocks › the block with the app.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단 › 그 앱이 들어 있는 차단."
+          }
+        }
+      }
+    },
+    "Brave and other browsers": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brave와 다른 브라우저"
+          }
+        }
+      }
+    },
+    "Brave reports time in batches, so a limit or a break can start a few minutes late there.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brave는 사용 시간을 몰아서 알려 주기 때문에 한도나 휴식이 몇 분 늦게 시작될 수 있습니다."
+          }
+        }
+      }
+    },
+    "Brave: share sites with Screen Time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brave: 스크린 타임과 사이트 공유"
+          }
+        }
+      }
+    },
     "Break until %@": {
       "localizations": {
         "ko": {
@@ -936,6 +1106,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "변경 사항은 %@부터 적용됩니다. 그전까지는 현재 설정이 유지됩니다."
+          }
+        }
+      }
+    },
+    "Changing the date or time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "날짜나 시간 변경"
+          }
+        }
+      }
+    },
+    "Check it": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인하기"
           }
         }
       }
@@ -1056,6 +1246,16 @@
         }
       }
     },
+    "Close the gaps": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빈틈 막기"
+          }
+        }
+      }
+    },
     "Confirmation": {
       "localizations": {
         "ko": {
@@ -1136,6 +1336,16 @@
         }
       }
     },
+    "Deleting apps": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 삭제"
+          }
+        }
+      }
+    },
     "Deletion protection": {
       "localizations": {
         "ko": {
@@ -1152,16 +1362,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "삭제 방지가 %@에 해제됩니다."
-          }
-        }
-      }
-    },
-    "Don't restore these": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "복원하지 않기"
           }
         }
       }
@@ -1416,6 +1616,26 @@
         }
       }
     },
+    "If the page still loads there, add that app to the block too. Messages is the exception: no app can block it, so the address is the only step there.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그래도 페이지가 열리면 그 앱도 차단에 추가하세요. 단, 메시지는 어떤 앱도 차단할 수 없어서 주소 추가가 유일한 방법입니다."
+          }
+        }
+      }
+    },
+    "In Brave, open Settings › Shields & Privacy and turn on Enable Screen Time. Time on sites you picked from Apple's list then counts in Brave too.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brave에서 설정 › Shields & Privacy로 가서 스크린 타임(Screen Time) 스위치를 켜세요. 그러면 Apple 목록에서 고른 사이트를 Brave에서 쓴 시간도 계산됩니다."
+          }
+        }
+      }
+    },
     "In a real emergency your friend can always give you the code. That's the point: a pause long enough for the urge to pass.": {
       "localizations": {
         "ko": {
@@ -1426,12 +1646,52 @@
         }
       }
     },
+    "In the block, add the site under Websites by address (youtube.com, for example).": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단의 ‘주소로 웹사이트 차단’에 사이트를 추가하세요(예: youtube.com)."
+          }
+        }
+      }
+    },
+    "In the block, add the site under Websites by address. A site added by address is blocked in every browser.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단의 ‘주소로 웹사이트 차단’에 사이트를 추가하세요. 주소로 추가한 사이트는 모든 브라우저에서 차단됩니다."
+          }
+        }
+      }
+    },
+    "Instagram, TikTok and YouTube work in a browser": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram, TikTok, YouTube는 브라우저에서도 열립니다"
+          }
+        }
+      }
+    },
     "It buzzes as it fills. One strong buzz means you're locked in.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "버튼이 채워지는 동안 진동이 점점 강해집니다. 마지막에 강한 진동이 오면 규칙이 고정된 것입니다."
+          }
+        }
+      }
+    },
+    "It can play YouTube videos itself": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 안에서 YouTube 영상을 바로 재생할 수 있습니다"
           }
         }
       }
@@ -1452,16 +1712,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "다음번에는 자동으로 다시 시작됩니다."
-          }
-        }
-      }
-    },
-    "It starts whenever you're at one of its places on a day it runs — right away if you're there now.": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "선택한 요일에 해당 장소에 있으면 시작됩니다. 지금 그 장소에 있다면 바로 시작됩니다."
           }
         }
       }
@@ -1593,6 +1843,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "한도"
+          }
+        }
+      }
+    },
+    "Links inside other apps": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱 속 링크"
           }
         }
       }
@@ -1790,12 +2050,22 @@
         }
       }
     },
-    "Missing blocks": {
+    "Many apps open links in their own built-in browser, and Messages can play a YouTube link right in the chat. Blocking an app doesn't block links to it.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사라진 차단"
+            "value": "많은 앱이 링크를 앱 안의 브라우저로 열고, 메시지 앱은 YouTube 링크를 대화 안에서 바로 재생하기도 합니다. 앱을 차단해도 그 앱으로 가는 링크는 막히지 않습니다."
+          }
+        }
+      }
+    },
+    "Messages, Instagram, Discord, KakaoTalk…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메시지, Instagram, Discord, 카카오톡…"
           }
         }
       }
@@ -2040,12 +2310,42 @@
         }
       }
     },
+    "On this iPad": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iPad에서"
+          }
+        }
+      }
+    },
+    "On this iPhone": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iPhone에서"
+          }
+        }
+      }
+    },
     "Once it starts, it can't be stopped.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "시작한 뒤에는 중지할 수 없습니다."
+          }
+        }
+      }
+    },
+    "Open Blocks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단 탭 열기"
           }
         }
       }
@@ -2070,6 +2370,26 @@
         }
       }
     },
+    "Open a link to that site from inside the other app.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱 안에서 그 사이트로 가는 링크를 열어 보세요."
+          }
+        }
+      }
+    },
+    "Open the block": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단 열기"
+          }
+        }
+      }
+    },
     "Optional. Without a name it's called": {
       "localizations": {
         "ko": {
@@ -2086,6 +2406,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "선택 사항입니다. 이름을 입력하지 않으면 처음 선택한 앱 이름으로 표시됩니다."
+          }
+        }
+      }
+    },
+    "Other browsers may not share their sites with Screen Time. For a daily limit or time-out, add the browser app itself.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 브라우저는 사이트 사용 기록을 스크린 타임과 공유하지 않을 수 있습니다. 일일 한도나 타임아웃에는 브라우저 앱 자체를 추가하세요."
+          }
+        }
+      }
+    },
+    "Other browsers: add the app": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 브라우저: 앱 추가"
           }
         }
       }
@@ -2126,6 +2466,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "믿을 수 있는 사람을 선택하세요. 그 사람이 4자리 암호를 입력하며, 암호는 내게 표시되지 않습니다."
+          }
+        }
+      }
+    },
+    "Picked sites are blocked in Safari only": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "목록에서 고른 사이트는 Safari⁠에서만 차단됩니다"
+          }
+        }
+      }
+    },
+    "Picture in Picture": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 속 화면"
           }
         }
       }
@@ -2261,46 +2621,6 @@
         }
       }
     },
-    "Restore": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "복원"
-          }
-        }
-      }
-    },
-    "Restore and lock until %@": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "복원하고 %@까지 잠그기"
-          }
-        }
-      }
-    },
-    "Restore this place block?": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 장소 차단을 복원할까요?"
-          }
-        }
-      }
-    },
-    "Restored. It works again from now on.": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "복원했습니다. 지금부터 다시 작동합니다."
-          }
-        }
-      }
-    },
     "Save": {
       "localizations": {
         "ko": {
@@ -2411,6 +2731,16 @@
         }
       }
     },
+    "Search for a video in the Google app and tap it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google 앱에서 영상을 검색해 눌러 보세요."
+          }
+        }
+      }
+    },
     "Search, or tap the map where the block should start.": {
       "localizations": {
         "ko": {
@@ -2427,6 +2757,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "설정"
+          }
+        }
+      }
+    },
+    "Settings › General › Picture in Picture: turn off Start PiP Automatically.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 › 일반 › 화면 속 화면에서 ‘화면 속 화면 자동 시작’을 끄세요."
+          }
+        }
+      }
+    },
+    "Settings › Multitasking & Gestures: turn off Start PiP Automatically.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 › 멀티태스킹 및 제스처에서 ‘화면 속 화면 자동 시작’을 끄세요."
           }
         }
       }
@@ -2548,6 +2898,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "선택한 요일에 도착하면 시작되고, 떠나면 끝납니다(늦어도 12시간 후). iOS가 도착과 출발을 감지하기까지 몇 분 정도 걸릴 수 있습니다."
+          }
+        }
+      }
+    },
+    "Step-by-step guides that help a block cover more: YouTube in the Google app, Brave, links in other apps and more.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단이 더 많은 곳을 막도록 돕는 단계별 안내: Google 앱 속 YouTube, Brave, 다른 앱 속 링크 등."
+          }
+        }
+      }
+    },
+    "Still opens? Add that app": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그래도 열리나요? 그 앱 추가"
+          }
+        }
+      }
+    },
+    "Still plays? Add the Google app": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그래도 재생되나요? Google 앱 추가"
           }
         }
       }
@@ -2772,6 +3152,26 @@
         }
       }
     },
+    "The Google app plays YouTube videos inside its own results and Videos tab, even while the YouTube app is blocked.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google 앱은 YouTube 앱이 차단된 동안에도 검색 결과와 동영상 탭 안에서 YouTube 영상을 재생합니다."
+          }
+        }
+      }
+    },
+    "The app's website": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱의 웹사이트"
+          }
+        }
+      }
+    },
     "The apps open now and the count starts over.": {
       "localizations": {
         "ko": {
@@ -2822,6 +3222,16 @@
         }
       }
     },
+    "The block screen has one button: Close.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단 화면에는 ‘닫기’ 버튼 하나만 있습니다."
+          }
+        }
+      }
+    },
     "The break for %@ is over.": {
       "localizations": {
         "ko": {
@@ -2858,16 +3268,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "중간에 해제할 수 없습니다. %@까지 이어진 뒤 자동으로 끝납니다."
-          }
-        }
-      }
-    },
-    "These blocks were saved before an update, but they're not in your list anymore. If you didn't delete them yourself, restore them here.": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "업데이트 전에 저장된 차단이지만 지금은 목록에 없습니다. 직접 삭제한 것이 아니라면 여기에서 복원하세요."
           }
         }
       }
@@ -3228,6 +3628,16 @@
         }
       }
     },
+    "Turn off automatic Picture in Picture": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 속 화면 자동 시작 끄기"
+          }
+        }
+      }
+    },
     "Turns off at %@": {
       "localizations": {
         "ko": {
@@ -3244,6 +3654,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "확인하려면 %@ 입력"
+          }
+        }
+      }
+    },
+    "Type sites by address": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주소로 사이트 입력"
+          }
+        }
+      }
+    },
+    "Under Websites by address, type the address and tap Add. Common ones:": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘주소로 웹사이트 차단’에 주소를 입력하고 ‘추가’를 누르세요. 자주 쓰는 주소:"
           }
         }
       }
@@ -3318,6 +3748,16 @@
         }
       }
     },
+    "Videos embedded in other pages, like Google's search results in a browser, can still play because they belong to that page. If that matters, add google.com to the block too.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "브라우저의 Google 검색 결과처럼 다른 페이지에 들어간 영상은 그 페이지의 일부라서 재생될 수 있습니다. 신경 쓰인다면 google.com도 차단에 추가하세요."
+          }
+        }
+      }
+    },
     "Website": {
       "localizations": {
         "ko": {
@@ -3348,12 +3788,32 @@
         }
       }
     },
+    "Websites and apps": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "웹사이트와 앱"
+          }
+        }
+      }
+    },
     "Websites by address": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "주소로 웹사이트 차단"
+          }
+        }
+      }
+    },
+    "Websites picked from Apple's list are blocked in Safari, and their time counts only in browsers that share it with Screen Time.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 목록에서 고른 웹사이트는 Safari⁠에서 차단되며, 사용 시간은 스크린 타임과 공유하는 브라우저에서만 계산됩니다."
           }
         }
       }
@@ -3448,6 +3908,16 @@
         }
       }
     },
+    "While a strict block is on, the clock stays automatic.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "강제 잠금이 켜진 차단이 있는 동안에는 날짜와 시간이 자동으로 유지됩니다."
+          }
+        }
+      }
+    },
     "While it runs, it can't be stopped, loosened or deleted.": {
       "localizations": {
         "ko": {
@@ -3474,6 +3944,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@에 삭제 예정"
+          }
+        }
+      }
+    },
+    "With Deletion protection on, no app can be deleted, Arc Lock included.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제 방지를 켜 두면 Arc Lock을 포함해 어떤 앱도 삭제할 수 없습니다."
+          }
+        }
+      }
+    },
+    "With it off, a video goes into a small window only when you tap its button, and a window that's already open keeps playing until you close it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끄면 영상의 화면 속 화면 버튼을 눌렀을 때만 작은 창이 열립니다. 이미 열린 작은 창은 닫을 때까지 계속 재생됩니다."
           }
         }
       }
@@ -3574,6 +4064,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "현재 이 장소에 있습니다"
+          }
+        }
+      }
+    },
+    "YouTube in the Google app": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google 앱 속 YouTube"
           }
         }
       }
@@ -3714,6 +4214,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "youtube.com"
+          }
+        }
+      }
+    },
+    "“One more minute”": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘1분 더’"
           }
         }
       }

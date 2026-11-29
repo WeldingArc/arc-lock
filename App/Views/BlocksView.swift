@@ -1,19 +1,21 @@
 import FamilyControls
 import SwiftUI
 
-/// Every schedule, daily limit and time-out. Tap one to change it; + adds a new one. A running block without
-/// Strict lock shows Stop (and can be swiped to stop).
+/// Lock in (the same row as on Home), then every schedule, daily limit, time-out and place block. Tap one to change
+/// it; + adds a new one. A running block without Strict lock shows Stop (and can be swiped to stop).
 struct BlocksTab: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject private var places = PlaceWatcher.shared
     let openBlockNow: () -> Void
     @State private var editing: EditorTarget?
     @State private var stopping: StopTarget?
+    @State private var showLockIn = false
 
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
             List {
+                LockInSection { showLockIn = true }
                 section("Schedules", kind: .schedule, rules: model.schedules,
                         empty: "Pick apps and websites and the hours they stay locked.")
                 section("Daily limits", kind: .limit, rules: model.limits,
@@ -46,6 +48,7 @@ struct BlocksTab: View {
                 }
             }
             .sheet(item: $editing) { target in RuleEditor(target: target).environmentObject(model) }
+            .sheet(isPresented: $showLockIn) { LockInSheet().environmentObject(model) }
             .confirmationDialog(Text(stopping?.title ?? ""), isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
                                 titleVisibility: .visible, presenting: stopping) { target in
                 Button(target.action) { stop(target) }
@@ -62,10 +65,11 @@ struct BlocksTab: View {
             .onAppear {
                 switch Demo.shot {
                 case "placenew", "placepicker": editing = .new(.place)
-                case "editor": editing = .edit(Demo.study)
+                case "editor", "editor-gaps", "editor-gap": editing = .edit(Demo.study)
                 case "limit": editing = .edit(Demo.social)
                 case "timeout": editing = .edit(Demo.shorts)
                 case "place": editing = .edit(Demo.library)
+                case "blocks-lockin": showLockIn = true
                 default: break
                 }
             }

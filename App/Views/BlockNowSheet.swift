@@ -9,6 +9,8 @@ struct BlockNowSheet: View {
     @State private var loaded = false
     /// Why Start was refused, shown by this sheet itself (see problemAlert).
     @State private var refusal: String?
+    /// Started: the sheet is closing, and another tap must not start it again.
+    @State private var started = false
     @State private var minutes = 60
     @State private var showPicker = false
     @State private var confirm = false
@@ -89,6 +91,8 @@ struct BlockNowSheet: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
+            // started: the sheet is closing; a tap now could open the app picker and leave this sheet stuck on screen
+            .allowsHitTesting(!started)
             .themedList()
             .navigationTitle(Text("Block now"))
             .navigationBarTitleDisplayMode(.inline)
@@ -152,9 +156,12 @@ struct BlockNowSheet: View {
     }
 
     private func start() {
+        guard !started else { return }
         switch model.startSession(selection: selection, domains: domains, minutes: minutes, strict: strict) {
         case .refused(let why): refusal = why
-        default: dismiss()
+        default:
+            started = true
+            dismiss()
         }
     }
 }

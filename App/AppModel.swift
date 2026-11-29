@@ -30,8 +30,6 @@ final class AppModel: ObservableObject {
     /// first unlock after a restart, and iOS can keep answering empty until Arc Lock starts again. The app asks for
     /// that instead of showing setup (whose last step must never save over the real blocks, so it can't finish).
     @Published private(set) var needsRelaunch = false
-    /// Blocks an older version lost (MissingBlocks): Home offers them back until each is restored or dismissed.
-    @Published private(set) var missing: [Rule] = []
 
     /// Debug screenshots: sample state, fixed clock, no Screen Time calls.
     private var demo = false
@@ -244,19 +242,58 @@ final class AppModel: ObservableObject {
         // before the first unlock after a restart the shared state can't be read and looks empty: acting on it
         // would lift every block
         guard UIApplication.shared.isProtectedDataAvailable else { return }
-        var (s, _) = Engine.housekeep()
+        var (s, _) = Engine.housekeep(cleanUp: ScreenTimeWork.cleanUp)
         if s.rules.contains(where: { s.slot(of: $0.id) == nil }) { s = StateStore.update { $0.assignSlots() } }
         state = s
         now = Date()
         checkStale()
-        missing = MissingBlocks.list(missingFrom: s)
         guard isAuthorized else { return }
-        report(Monitoring.sync(s))
-        Monitoring.finishBreaks(s)
-        Engine.reconcile(s)
         PlaceWatcher.shared.sync(s)
-        Diag.dumpMonitors()
+        // iOS's part can take half a minute: no screen waits for it (ScreenTimeWork)
+        ScreenTimeWork.shields { Engine.reconcile(s) }
+        // one monitor refresh waiting to run is enough (it works from the freshest state): a slow iOS doesn't pile
+        // them up
+        guard refreshesQueued < 2 else { return }
+        refreshesQueued += 1
+        ScreenTimeWork.monitors({
+            var errors = ScreenTimeWork.sync(s)
+            // a break that ended meanwhile: its shield comes off in shield order (this job can run after the shield
+            // work above), and a failed re-registration counts for the retry
+            Monitoring.finishBreaks(s, lift: { ScreenTimeWork.shields { Engine.reconcile(StateStore.load()) } },
+                                    failed: { errors += $0 })
+            Diag.dumpMonitors()
+            return errors
+        }, done: { [weak self] errors in
+            self?.refreshesQueued -= 1
+            self?.monitorsDone(errors)
+        })
     }
+
+    /// Refreshes whose monitor part is queued or running (at most one running and one waiting).
+    private var refreshesQueued = 0
+
+    /// Hands monitor work (DeviceActivity: registering can take half a minute) to ScreenTimeWork instead of waiting for
+    /// it; a screen waiting for it froze with its sheet open. Shields go to ScreenTimeWork.shields, which never waits
+    /// for these.
+    private func monitors(_ work: @escaping () -> [Error]) {
+        ScreenTimeWork.monitors(work) { [weak self] errors in self?.monitorsDone(errors) }
+    }
+
+    /// Monitor work finished: its problems, and the screens redraw (it can end a break or clear a mark).
+    private func monitorsDone(_ errors: [Error]) {
+        report(errors)
+        if errors.contains(where: ScreenTimeWork.dropped), retryAt == nil, retriesLeft > 0 {
+            retriesLeft -= 1
+            retryAt = Date().addingTimeInterval(20)
+        }
+        objectWillChange.send()
+    }
+
+    /// iOS's helper dropped a monitor call even after ScreenTimeWork's retry (it can, while it's busy): the next tick
+    /// after this syncs again, so a new block doesn't wait for the next opening or midnight to be registered. At most
+    /// 3 times a launch.
+    private var retryAt: Date?
+    private var retriesLeft = 3
 
     /// See `needsRelaunch`: nothing at all comes back from the shared data, yet the file on disk holds a set-up state
     /// (a state that's there but can't be decoded is a different case, kept as `.unreadable`).
@@ -267,9 +304,15 @@ final class AppModel: ObservableObject {
     private func report(_ errors: [Error]) {
         if errors.contains(where: { ($0 as? DeviceActivityCenter.MonitoringError) == .unauthorized }) {
             accessLost = true
+            // reported by background work, after this launch's access check: ask again as that check would have
+            Task { await checkAccess() }
             return
         }
-        if let e = errors.first { problem = Self.describe(e) }
+        // iOS's helper dropping the connection twice in a row isn't something to act on ("Couldn't communicate with a
+        // helper application"), and an alert arriving late could close a sheet opened meanwhile: the next refresh, or
+        // the monitor's own midnight check, registers what's missing
+        if let e = errors.first(where: { !ScreenTimeWork.dropped($0) }) { problem = Self.describe(e) }
+        for e in errors where ScreenTimeWork.dropped(e) { Diag.log("monitor call dropped by iOS: \(e)") }
     }
 
     /// iOS 26.5+: Apple can expire the opaque app tokens; swap in fresh ones and re-apply.
@@ -307,6 +350,12 @@ final class AppModel: ObservableObject {
         let before = blockingNow.map(\.until)
         let previous = now
         now = Date()
+        if let r = retryAt, r <= now {
+            retryAt = nil
+            Diag.log("monitors synced again after a dropped call")
+            refresh()
+            return
+        }
         // re-check when a block, a session or a lock-in has just ended, or a pending change is due; a switch-off
         // that has to wait (for a lock-in or a running strict block) is re-checked when that ends
         let ended = before.contains { $0 <= now }
@@ -320,7 +369,15 @@ final class AppModel: ObservableObject {
     /// Saves a change and makes the monitors and shields match it. `force` = blocks whose monitors are registered
     /// again even if unchanged (see Monitoring.sync).
     private func commit(force: Set<UUID> = [], _ change: (inout ArcState) -> Void) {
-        if demo { change(&state); state.assignSlots(); return }
+        if demo {
+            change(&state)
+            state.assignSlots()
+            #if DEBUG
+            // `-slow <seconds>`: monitors as slow as on Josh's iPhone (2026-11-30), to check that no screen waits for them
+            if Demo.slow > 0 { let s = Demo.slow; monitors { Thread.sleep(forTimeInterval: s); return [] } }
+            #endif
+            return
+        }
         // setting up (onboarding) writes a state that isn't set up yet: only while the iPhone is unlocked, and only if no
         // set-up state is saved on disk — a process that read the shared data before the first unlock after a restart
         // can keep getting it empty after the unlock (shown as onboarding to someone with blocks), and would replace it
@@ -331,8 +388,10 @@ final class AppModel: ObservableObject {
         reportEpoch += 1
         PlaceWatcher.shared.sync(state)
         guard isAuthorized else { return }
-        report(Monitoring.sync(state, force: force))
-        Engine.reconcile(state)
+        // the change is saved: the sheet that made it closes now; shields follow at once, monitors when iOS gets to them
+        let saved = state
+        ScreenTimeWork.shields { Engine.reconcile(saved) }
+        monitors { ScreenTimeWork.sync(saved, force: force) }
     }
 
     // MARK: onboarding & permissions
@@ -433,22 +492,23 @@ final class AppModel: ObservableObject {
             return .refused(String(localized: "This block has Strict lock. It can't be stopped while it runs."))
         }
         if demo { return .saved }
+        let st = state
         if rule.plan.kind == .place {
             // over for this visit: it starts again the next time you arrive
             PlaceVisits.set(id, PlaceRules.stop(PlaceVisits.get(id), now: now))
-            Monitoring.stopPlaceEnd(id)
-            Engine.reconcile(state, now: now)
+            ScreenTimeWork.shields { Engine.reconcile(st) }
+            monitors { Monitoring.stopPlaceEnd(id); return [] }
             objectWillChange.send()
             return .saved
         }
         guard let until = status(rule).blockingUntil else { return .saved }
         Stops.set(id, until: until)
-        if rule.plan.kind == .timeout {
-            // the break is over now: start counting toward the next one
-            Breaks.set(id, until: now)
-            Monitoring.finishBreaks(state, now: now)
-        }
-        Engine.reconcile(state, now: now)
+        let breakOver = rule.plan.kind == .timeout
+        // the break is over now: start counting toward the next one (registered when the monitor queue gets to it,
+        // with that moment as the count's start)
+        if breakOver { Breaks.set(id, until: now) }
+        ScreenTimeWork.shields { Engine.reconcile(st) }
+        if breakOver { monitors { var errors: [Error] = []; Monitoring.finishBreaks(st, failed: { errors += $0 }); return errors } }
         objectWillChange.send()
         return .saved
     }
@@ -458,7 +518,7 @@ final class AppModel: ObservableObject {
         if !demo { now = Date() }
         guard canStopSession else { return .refused(String(localized: "This Block now has Strict lock. It can't be stopped early.")) }
         commit { $0.session = nil }
-        if !demo { DeviceActivityCenter().stopMonitoring([Names.session]) }
+        if !demo { monitors { Monitors.stop([Names.session]); return [] } }
         return .saved
     }
 
@@ -563,7 +623,7 @@ final class AppModel: ObservableObject {
         let placeRestarts = !demo && existing.plan.kind == .place && PlaceRules.restartsVisit(from: existing.plan, to: plan)
         if placeRestarts {
             PlaceVisits.clear(id)
-            Monitoring.stopPlaceEnd(id)
+            monitors { Monitoring.stopPlaceEnd(id); return [] }
         }
         defer { if placeRestarts { PlaceWatcher.shared.recheck(id) } }
         var breakNow = false
@@ -610,34 +670,21 @@ final class AppModel: ObservableObject {
             }
         }
         if breakNow, let rule = state.rules.first(where: { $0.id == id }), (Breaks.until(id) ?? .distantPast) <= now {
-            Monitoring.startBreak(rule, now: now)
+            // the break shows (and shields) at once; its monitor follows when iOS gets to it
+            let at = now
+            Monitoring.markBreak(rule, now: at)
+            monitors { Monitoring.watchBreak(rule, now: at); return [] }
             // as for a break the monitor starts: a time-out still keeping Strict lock after it was switched off stays
             // strict until this break ends, even past its reset
             let back = now.addingTimeInterval(TimeInterval(rule.plan.breakMinutes * 60))
             if !state.strictLock, let held = state.strictUntil[id.uuidString], held > now, held < back {
                 commit { _ = $0.holdThroughBreak(id, until: back, now: now) }
             }
-            Engine.reconcile(state, now: now)
+            let st = state
+            ScreenTimeWork.shields { Engine.reconcile(st) }
             toast = L("Time for a %@ break. Back at %@.", minutesText(rule.plan.breakMinutes), Fmt.time(back))
         }
         return .saved
-    }
-
-    /// Puts a lost block back as it was saved (a change it had waiting is dropped), checked like a new block. It starts
-    /// working at once.
-    func restore(_ id: UUID) -> Outcome {
-        guard let r = missing.first(where: { $0.id == id }) else { return .saved }
-        let outcome = save(plan: r.plan, selection: r.selection, id: nil)
-        if case .refused = outcome { return outcome }
-        if !demo { MissingBlocks.markHandled([id]) }
-        missing.removeAll { $0.id == id }
-        return outcome
-    }
-
-    /// Stops offering the lost blocks back (they stay in the backup copy).
-    func dismissMissing() {
-        if !demo { MissingBlocks.markHandled(missing.map(\.id)) }
-        missing = []
     }
 
     func delete(_ id: UUID) -> Outcome {
@@ -656,7 +703,6 @@ final class AppModel: ObservableObject {
             let store = Engine.store(for: id, in: state)
             commit { $0.rules.removeAll { $0.id == id } }
             if demo { return .saved }
-            if let store { Shielding.clear(store) }
             Marks.clear(id)
             Credits.clear(id)
             Restarts.clear(id)
@@ -664,8 +710,14 @@ final class AppModel: ObservableObject {
             Breaks.clear(id)
             Stops.clear(id)
             PlaceVisits.clear(id)
-            DeviceActivityCenter().stopMonitoring([Names.breakActivity(id), Names.placeActivity(id)])
-            Monitoring.forget(id)
+            // the slot in shield order (a new block may take it next); the monitors and the registration record after
+            // the queued sync, so a registration of this block still under way can't leave its record behind
+            if let store { ScreenTimeWork.shields { Shielding.clear(store) } }
+            monitors {
+                Monitors.stop([Names.breakActivity(id), Names.placeActivity(id)])
+                Monitoring.forget(id)
+                return []
+            }
             return .saved
         }
     }
@@ -704,8 +756,9 @@ final class AppModel: ObservableObject {
             st.lastSessionMinutes = minutes
         }
         if demo { return .saved }
-        Shielding.apply(selection, domains: domains, to: Names.sessionStore, hold: state.isStrict(session, now: now))
-        do { try Monitoring.startSession(session) } catch { problem = Self.describe(error) }
+        let hold = state.isStrict(session, now: now)
+        ScreenTimeWork.shields { Shielding.apply(selection, domains: domains, to: Names.sessionStore, hold: hold) }
+        monitors { ScreenTimeWork.retrying { try Monitoring.startSession(session) } }
         return .saved
     }
 
@@ -758,7 +811,8 @@ final class AppModel: ObservableObject {
         // a lock-in keeps every block as it is: blocks stopped by hand run again
         if !demo {
             for r in state.rules { Stops.clear(r.id) }
-            Engine.reconcile(state)
+            let st = state
+            ScreenTimeWork.shields { Engine.reconcile(st) }
         }
         return .saved
     }

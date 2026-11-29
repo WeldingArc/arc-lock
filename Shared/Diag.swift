@@ -7,6 +7,9 @@ import DeviceActivity
 import Foundation
 
 enum Diag {
+    /// How long an iOS call took, for the log ("0.4 s").
+    static func seconds(since start: Date) -> String { String(format: "%.1f s", Date().timeIntervalSince(start)) }
+
     #if DEBUG
     private static let logKey = "diag.log"
     private static let dumpKey = "diag.monitors"

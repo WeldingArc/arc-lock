@@ -103,6 +103,8 @@ struct SessionSheet: View {
     /// The picker's choice when adding to the running Block now (it starts from what's blocked; nothing is taken out).
     @State private var adding = FamilyActivitySelection()
     @State private var showPicker = false
+    /// Stopped: the sheet is closing, and its buttons do nothing more.
+    @State private var stopped = false
 
     var body: some View {
         NavigationStack {
@@ -133,6 +135,8 @@ struct SessionSheet: View {
                         .listRowBackground(Palette.card)
                 }
             }
+            // a tap while it closes could open the app picker and leave this sheet stuck on screen
+            .allowsHitTesting(!stopped)
             .themedList()
             .navigationTitle("Block now")
             .navigationBarTitleDisplayMode(.inline)
@@ -144,9 +148,13 @@ struct SessionSheet: View {
             }
             .confirmationDialog(Text("Stop Block now?"), isPresented: $confirmStop, titleVisibility: .visible) {
                 Button("Stop Block now", role: .destructive) {
+                    guard !stopped else { return }
                     switch model.stopSession() {
                     case .refused(let why): refusal = why
-                    default: model.toast = String(localized: "Block now is stopped."); dismiss()
+                    default:
+                        stopped = true
+                        model.toast = String(localized: "Block now is stopped.")
+                        dismiss()
                     }
                 }
             } message: {
