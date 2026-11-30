@@ -71,6 +71,34 @@ enum Diag {
         log("probes removed")
     }
 
+    /// How many usage events one monitor can hold (iOS documents no number; the widgets' screen-time tracker wants
+    /// about 64): registers a test monitor with 64, 128, then 256 events that watch nothing (so they never fire),
+    /// logs what iOS accepted, kept and how long it took, then removes it. Started with `-probe events` at launch.
+    static let eventProbe = DeviceActivityName("probe.events")
+    static func probeEventCap() {
+        let center = DeviceActivityCenter()
+        let day = DeviceActivitySchedule(intervalStart: DateComponents(hour: 0, minute: 0),
+                                         intervalEnd: DateComponents(hour: 23, minute: 59), repeats: true)
+        for count in [64, 128, 256] {
+            var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
+            for i in 1...count {
+                let minutes = i * 5
+                events[DeviceActivityEvent.Name("p.\(minutes)")] = DeviceActivityEvent(
+                    applications: [], categories: [], webDomains: [],
+                    threshold: DateComponents(hour: minutes / 60, minute: minutes % 60), includesPastActivity: false)
+            }
+            let asked = Date()
+            do {
+                try Monitors.start(eventProbe, day, events: events)
+                log("probe events \(count): registered in \(seconds(since: asked)), iOS kept \(center.events(for: eventProbe).count)")
+            } catch {
+                log("probe events \(count) FAILED in \(seconds(since: asked)): \(error)")
+            }
+        }
+        Monitors.stop([eventProbe])
+        log("probe events: test monitor removed")
+    }
+
     private static func comps(_ c: DateComponents) -> String {
         [c.hour.map { "\($0)h" }, c.minute.map { "\($0)m" }, c.second.map { "\($0)s" }].compactMap { $0 }.joined()
     }

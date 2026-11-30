@@ -83,6 +83,7 @@ final class AppModel: ObservableObject {
         switch UserDefaults.standard.string(forKey: "probe") {
         case "start": Diag.startProbes(state); Diag.dumpMonitors()
         case "stop": Diag.stopProbes(); Diag.dumpMonitors()
+        case "events": Diag.probeEventCap(); Diag.dumpMonitors()
         default: break
         }
         #endif
