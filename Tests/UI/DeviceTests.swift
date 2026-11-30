@@ -39,9 +39,14 @@ final class DeviceTests: QATestCase {
             site.tap()
             site.typeText("example.com")
             app.buttons["Add"].firstMatch.tap()
-            for _ in 0..<4 where !app.buttons["Start"].firstMatch.isHittable { app.swipeUp() }
+            XCTAssertTrue(app.staticTexts["example.com"].firstMatch.waitForExistence(timeout: 3), "example.com added")
+            // on an iPhone the keyboard stays up after Add and covers Start (the 2026-12-01 run tapped the keyboard)
+            hideKeyboard()
+            app.buttons["15 min"].firstMatch.tap()          // the shortest, in case a later step fails
+            let start = app.buttons["Start"].firstMatch
+            for _ in 0..<4 where !start.isHittable || start.frame.maxY > app.frame.maxY - 30 { app.swipeUp() }
             let started = Date()
-            app.buttons["Start"].firstMatch.tap()
+            start.tap()
             let confirm = app.buttons.matching(NSPredicate(format: "label == 'Start'")).element(boundBy: 1)
             if confirm.waitForExistence(timeout: 3) { confirm.tap() }
             let running = app.buttons["Block now is running"].firstMatch
@@ -109,6 +114,53 @@ final class DeviceTests: QATestCase {
         Thread.sleep(forTimeInterval: 1)
         let editorCancel = app.navigationBars.buttons["Cancel"].firstMatch
         if editorCancel.exists { editorCancel.tap() }
+    }
+
+    /// The save that was slowest on Josh's iPhone (21–31 s before 1.2.0): a time-out, whose all-day monitor iOS reports
+    /// back while it registers it. Chooses the Games category in Apple's real picker (test4 showed UI tests can see
+    /// inside it on an iPhone). Nothing locks: 20 minutes of use can't pass before the block is deleted, seconds later.
+    func test5_TimeoutSaveAndDelete() {
+        launch()
+        newBlock("New time-out", name: "QA phone time-out")
+        let open = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Choose apps'")).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "the picker's button")
+        open.tap()
+        let games = app.buttons["Games"].firstMatch
+        XCTAssertTrue(games.waitForExistence(timeout: 8), "Apple's picker shows Games")
+        // the row's selection circle near the screen's left edge (the rest of the row may open the category instead)
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 44, dy: games.frame.midY)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        attach("Games chosen")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars.buttons["Save"].waitForExistence(timeout: 5), "back in the editor")
+        guard !app.staticTexts["Nothing chosen yet."].exists else {
+            attach("nothing chosen")
+            app.navigationBars.buttons["Cancel"].firstMatch.tap()
+            XCTFail("Games wasn't chosen")
+            return
+        }
+        XCTAssertLessThan(save(doubleTap: false), 3.5, "the editor closed at once")
+        let row = app.cells.containing(NSPredicate(format: "label CONTAINS 'QA phone time-out'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "saved once")
+        XCTAssertEqual(rows("QA phone time-out"), 1, "exactly one")
+        Thread.sleep(forTimeInterval: 5)          // iOS's callbacks for the new monitor land in the log
+        attach("time-out saved")
+        row.tap()
+        let delete = app.buttons["Delete block"].firstMatch
+        for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        let confirm = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        confirm.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 6), "deleted")
+    }
+
+    /// The keyboard's ✓ (an empty field's submit adds nothing), tapped by position: XCUITest can't scroll a key into view.
+    private func hideKeyboard() {
+        guard app.keyboards.firstMatch.exists else { return }
+        let key = app.keyboards.buttons.matching(NSPredicate(format: "label IN {'done', 'Done', 'return', 'Return'}")).firstMatch
+        if key.exists { key.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "the keyboard is gone")
     }
 
     private func confirmOffIfAsked() {

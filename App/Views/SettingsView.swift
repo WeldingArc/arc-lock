@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Settings as a native form: Strict lock, deletion protection, Close the gaps (guides), heads-ups, Appearance (theme
-/// and app icon), About.
+/// Settings as a native form: Strict lock, deletion protection, heads-ups, Appearance (theme and app icon), Close the
+/// gaps (guides), About.
 struct SettingsTab: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
@@ -21,7 +21,6 @@ struct SettingsTab: View {
                 Form {
                     strictSection
                     protectionSection
-                    gapsSection
                     Section {
                         Toggle("Heads-up notifications", isOn: Binding(get: { model.state.headsUp }, set: { on in
                             model.setHeadsUp(on)
@@ -40,6 +39,8 @@ struct SettingsTab: View {
                     .listRowBackground(Palette.card)
                     appearanceSection
                         .id("appearance")
+                    // the guides sit at the bottom, above About (Josh 2026-12-01)
+                    gapsSection
                     aboutSection
                 }
                 .themedList()

@@ -32,10 +32,17 @@ spec = sub(r"CODE_SIGN_ENTITLEMENTS: \S+", "CODE_SIGN_ENTITLEMENTS: qa/QA.entitl
 spec = sub(r"INFOPLIST_FILE: App/Info\.plist", "INFOPLIST_FILE: qa/Info-QA.plist", spec, 1)
 # its Home Screen name comes from qa/Info-QA.plist alone (the catalog would translate it back to "Arc Lock")
 spec = sub(r"^      - path: App/Resources/InfoPlist\.xcstrings\n        buildPhase: resources\n", "", spec, 1)
-# the QA flag (App Group) on top of each configuration's own (DEBUG in Debug)
+# the QA flag (App Group), per configuration: a project-wide value would replace XcodeGen's own DEBUG in Debug (no
+# inheriting it), and without DEBUG the Debug build on an iPhone keeps no diag.log (2026-12-01 phone run)
 spec = sub(r"^    OTHER_SWIFT_FLAGS: (.*)$",
-           r'    OTHER_SWIFT_FLAGS: \1\n    SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) QA"'
-           r'\n    "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]": "$(inherited) QA FAKE_SCREEN_TIME"', spec, 1)
+           r'    OTHER_SWIFT_FLAGS: \1'
+           r'\n  configs:'
+           r'\n    Debug:'
+           r'\n      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG QA"'
+           r'\n      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]": "DEBUG QA FAKE_SCREEN_TIME"'
+           r'\n    Release:'
+           r'\n      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "QA"'
+           r'\n      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]": "QA FAKE_SCREEN_TIME"', spec, 1)
 # in the simulator the app carries the fake iOS (Tests/Fakes) and runs the monitor extension's code in-process, since
 # the simulator can't run Screen Time at all; on an iPhone these compile to nothing and the real iOS is used
 spec = sub(r"^(      - path: Extensions/Report/UsageView\.swift\n)",
