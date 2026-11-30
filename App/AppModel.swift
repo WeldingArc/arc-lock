@@ -385,6 +385,7 @@ final class AppModel: ObservableObject {
             change(&st)
             st.assignSlots()
         }
+        WidgetSummary.reload()          // the Home Screen widget shows the change
         reportEpoch += 1
         PlaceWatcher.shared.sync(state)
         guard isAuthorized else { return }

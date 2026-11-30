@@ -1,0 +1,76 @@
+#if DEBUG
+import SwiftUI
+import WidgetKit
+
+/// Debug builds only: the Home Screen widget's views at their real sizes (6.9-inch iPhone), for screenshots and
+/// checks in the simulator. `-demo YES -shot widgets` (page 1) or `-shot widgets2` (page 2).
+struct WidgetGallery: View {
+    let page: Int
+
+    static var page: Int? {
+        switch Demo.shot {
+        case "widgets": 1
+        case "widgets2": 2
+        default: nil
+        }
+    }
+
+    var body: some View {
+        let s = Self.samples
+        ZStack {
+            Color(white: 0.07).ignoresSafeArea()
+            VStack(spacing: 18) {
+                if page == 1 {
+                    HStack(spacing: 18) { small(s[0]); small(s[1]) }
+                    medium(s[0])
+                    medium(s[1])
+                } else {
+                    HStack(spacing: 18) { small(s[2]); small(s[3]) }
+                    medium(s[2])
+                    medium(s[3])
+                    HStack(spacing: 18) { small(s[4]); small(s[5]) }
+                }
+            }
+        }
+    }
+
+    private func small(_ e: BlocksEntry) -> some View { tile(e, .systemSmall).frame(width: 170, height: 170) }
+    private func medium(_ e: BlocksEntry) -> some View { tile(e, .systemMedium).frame(width: 364, height: 170) }
+
+    /// WidgetKit's own margins and background, drawn by hand outside it.
+    private func tile(_ e: BlocksEntry, _ family: WidgetFamily) -> some View {
+        BlocksWidgetView(entry: e, family: family)
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(WidgetPalette(e.theme.colors).night, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    static var samples: [BlocksEntry] {
+        let now = Date()
+        func at(_ minutes: Double) -> Date { now.addingTimeInterval(minutes * 60) }
+        let t = ArcTheme.current
+        let midnight = Calendar.current.startOfDay(for: now).addingTimeInterval(86400)
+        let games = WidgetRow(id: "g", name: "Games", kind: .limit, left: .minutesLeft(42), strict: false, used: 3,
+                              resets: midnight)
+        var shorts = WidgetRow(id: "s", name: "Shorts", kind: .timeout, left: .breakIn(12), strict: false, used: 4)
+        shorts.stretch = (20, 10)
+        let study = WidgetRow(id: "t", name: "Study", kind: .schedule, left: .until(at(247)), strict: true, since: at(-180))
+        let sleep = WidgetRow(id: "z", name: "Sleep", kind: .schedule, left: .startsAt(at(780)), strict: true)
+        return [
+            BlocksEntry(date: now, rows: [
+                WidgetRow(id: "1", name: L("Block now"), kind: .blockNow, left: .until(at(23)), strict: true, since: at(-22)),
+                study, WidgetRow(id: "3", name: "Games", kind: .limit, left: .minutesLeft(18), strict: false, used: 7), sleep,
+            ], setUp: true, theme: t),
+            BlocksEntry(date: now, rows: [
+                WidgetRow(id: "1", name: "Shorts", kind: .timeout, left: .until(at(6)), strict: false, since: at(-4)),
+                WidgetRow(id: "2", name: "Library", kind: .place, left: .untilYouLeave, strict: true),
+                WidgetRow(id: "3", name: "Instagram", kind: .limit, left: .minutesLeft(9), strict: false, used: 8),
+            ], setUp: true, theme: t),
+            BlocksEntry(date: now, rows: [games, shorts, sleep], setUp: true, theme: t),
+            BlocksEntry(date: now, rows: [study, shorts, games], setUp: true, theme: t),
+            BlocksEntry(date: now, rows: [], setUp: true, theme: t),
+            BlocksEntry(date: now, rows: [shorts, sleep], setUp: true, theme: t),
+        ]
+    }
+}
+#endif

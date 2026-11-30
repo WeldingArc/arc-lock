@@ -17,6 +17,7 @@ final class ActivityMonitor: DeviceActivityMonitor {
         // iOS reporting Arc Lock's own call, and waiting for this callback before that call returns: the caller
         // reconciles. Taking the lock here would hold iOS up behind a callback that's making the call (Monitors).
         if Monitors.isEcho(activity) { Diag.log("start \(activity.rawValue) (Arc Lock's own call)"); return }
+        defer { WidgetSummary.reload() }            // after the lock below is released
         Self.serial.lock()
         defer { Self.serial.unlock() }
         Diag.log("start \(activity.rawValue)")
@@ -34,6 +35,7 @@ final class ActivityMonitor: DeviceActivityMonitor {
         super.intervalDidEnd(for: activity)
         // see intervalDidStart: a stopped or re-registered monitor's end, reported while Arc Lock's call is under way
         if Monitors.isEcho(activity) { Diag.log("end \(activity.rawValue) (Arc Lock's own call)"); return }
+        defer { WidgetSummary.reload() }            // after the lock below is released
         Self.serial.lock()
         defer { Self.serial.unlock() }
         Diag.log("end \(activity.rawValue)")
@@ -66,6 +68,7 @@ final class ActivityMonitor: DeviceActivityMonitor {
     }
 
     override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {
+        defer { WidgetSummary.reload() }                // after the lock below is released
         Self.serial.lock()
         defer { Self.serial.unlock() }
         super.eventDidReachThreshold(event, activity: activity)

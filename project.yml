@@ -32,6 +32,9 @@ targets:
       - path: Shared
       - path: Core
       - path: Extensions/Report/UsageView.swift
+      - path: Extensions/Widgets/BlocksViews.swift
+      - path: Extensions/Widgets/Widgets.xcstrings
+        buildPhase: resources
       - path: App/PrivacyInfo.xcprivacy
         buildPhase: resources
       - path: App/Resources/Localizable.xcstrings
@@ -45,6 +48,7 @@ targets:
       - target: ArcLockShieldConfig
       - target: ArcLockShieldAction
       - target: ArcLockReport
+      - target: ArcLockWidgets
     scheme: {}
     settings:
       base:
@@ -145,4 +149,25 @@ targets:
         INFOPLIST_FILE: Extensions/Report/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: Extensions/Report/Report.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+  ArcLockWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/Widgets
+        excludes: ["Info.plist", "*.entitlements"]
+      - path: Shared
+      - path: Core
+      - path: Extensions/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: App/Resources/Localizable.xcstrings
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: ArcLockWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.weldingarc.arclock.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: Extensions/Widgets/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Extensions/Widgets/Widgets.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES

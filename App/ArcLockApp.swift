@@ -8,12 +8,20 @@ struct ArcLockApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(model)
-                .onChange(of: phase) { _, p in
-                    if p == .active { model.didBecomeActive(); Task { await model.checkAccess() } }
-                }
+            #if DEBUG
+            if let page = WidgetGallery.page { WidgetGallery(page: page) } else { root }
+            #else
+            root
+            #endif
         }
+    }
+
+    private var root: some View {
+        RootView()
+            .environmentObject(model)
+            .onChange(of: phase) { _, p in
+                if p == .active { model.didBecomeActive(); Task { await model.checkAccess() } }
+            }
     }
 }
 
