@@ -31,27 +31,9 @@ final class DeviceTests: QATestCase {
     func test2_BlockNowStartsAndStops() {
         launch()
         for round in 1...2 {
-            tab("Home")
-            app.buttons["Block now"].firstMatch.tap()
-            let site = app.textFields.firstMatch
-            for _ in 0..<4 where !site.isHittable { app.swipeUp() }
-            XCTAssertTrue(site.waitForExistence(timeout: 5), "the website field (round \(round))")
-            site.tap()
-            site.typeText("example.com")
-            app.buttons["Add"].firstMatch.tap()
-            XCTAssertTrue(app.staticTexts["example.com"].firstMatch.waitForExistence(timeout: 3), "example.com added")
-            // on an iPhone the keyboard stays up after Add and covers Start (the 2026-12-01 run tapped the keyboard)
-            hideKeyboard()
-            app.buttons["15 min"].firstMatch.tap()          // the shortest, in case a later step fails
-            let start = app.buttons["Start"].firstMatch
-            for _ in 0..<4 where !start.isHittable || start.frame.maxY > app.frame.maxY - 30 { app.swipeUp() }
-            let started = Date()
-            start.tap()
-            let confirm = app.buttons.matching(NSPredicate(format: "label == 'Start'")).element(boundBy: 1)
-            if confirm.waitForExistence(timeout: 3) { confirm.tap() }
-            let running = app.buttons["Block now is running"].firstMatch
-            XCTAssertTrue(running.waitForExistence(timeout: 5), "Block now runs (round \(round))")
+            let started = startBlockNow("round \(round)")
             XCTAssertLessThan(Date().timeIntervalSince(started), 6, "the sheet closed at once")
+            let running = app.buttons["Block now is running"].firstMatch
             Thread.sleep(forTimeInterval: 4)
             running.tap()
             let stop = app.buttons["Stop Block now"].firstMatch
@@ -153,6 +135,41 @@ final class DeviceTests: QATestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 3))
         confirm.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 6), "deleted")
+    }
+
+    /// iOS's own callback rather than an echo of Arc Lock's call: a 15-minute Block now of example.com, left to run out
+    /// with Arc Lock QA in the background, so iOS has to end it by itself. Afterwards the log must show "end session"
+    /// (without "Arc Lock's own call") at its end time. Run it alone and last: it leaves that Block now running.
+    func test6_BlockNowLeftToRunOut() {
+        launch()
+        _ = startBlockNow("left to run out")
+        attach("Block now left running for 15 min")
+        XCUIDevice.shared.press(.home)
+    }
+
+    /// Home › Block now › example.com typed › 15 min › Start (and its confirmation, if asked), until Home shows it
+    /// running. Returns when Start was tapped.
+    private func startBlockNow(_ what: String) -> Date {
+        tab("Home")
+        app.buttons["Block now"].firstMatch.tap()
+        let site = app.textFields.firstMatch
+        for _ in 0..<4 where !site.isHittable { app.swipeUp() }
+        XCTAssertTrue(site.waitForExistence(timeout: 5), "the website field (\(what))")
+        site.tap()
+        site.typeText("example.com")
+        app.buttons["Add"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["example.com"].firstMatch.waitForExistence(timeout: 3), "example.com added")
+        // on an iPhone the keyboard stays up after Add and covers Start (the 2026-12-01 run tapped the keyboard)
+        hideKeyboard()
+        app.buttons["15 min"].firstMatch.tap()          // the shortest, in case a later step fails
+        let start = app.buttons["Start"].firstMatch
+        for _ in 0..<4 where !start.isHittable || start.frame.maxY > app.frame.maxY - 30 { app.swipeUp() }
+        let started = Date()
+        start.tap()
+        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Start'")).element(boundBy: 1)
+        if confirm.waitForExistence(timeout: 3) { confirm.tap() }
+        XCTAssertTrue(app.buttons["Block now is running"].firstMatch.waitForExistence(timeout: 5), "Block now runs (\(what))")
+        return started
     }
 
     /// The keyboard's ✓ (an empty field's submit adds nothing), tapped by position: XCUITest can't scroll a key into view.
