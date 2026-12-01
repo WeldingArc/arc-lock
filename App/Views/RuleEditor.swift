@@ -33,12 +33,20 @@ struct RuleEditor: View {
         return nil
     }
     private var access: EditAccess { existing.map { model.access($0) } ?? .free }
-    /// Locked (running with Strict lock, used up, on a break, a lock-in): only apps and websites can be added.
+    /// Locked (running with Strict lock, used up, on a break, at its place): only apps and websites can be added.
     private var readOnly: Bool { if case .locked = access { return true }; return false }
-    /// What a locked block is saved with now: the version that runs.
+    /// During a lock-in, when nothing locks this block: until when. Anything stricter saves; nothing looser.
+    private var lockedInUntil: Date? { if case .lockedIn(let u) = access { return u }; return nil }
+    /// The version that runs now of a locked or locked-in block: nothing can be taken out of it.
     private var locked: (plan: RulePlan, selection: FamilyActivitySelection)? {
-        guard readOnly, let r = existing else { return nil }
+        guard readOnly || lockedInUntil != nil, let r = existing else { return nil }
         return (r.plan, r.selection)
+    }
+    /// During a lock-in, the edits so far loosen the block somewhere: Save waits until that part is undone.
+    private var looserDuringLockIn: Bool {
+        guard lockedInUntil != nil, let r = existing else { return false }
+        return Change.direction(from: r.plan, to: plan, selectionLost: selection.lost(from: r.selection),
+                                selectionGained: selection.gained(over: r.selection)) == .looser
     }
     /// Something was added to a locked block (Save is offered for that only).
     private var addsSomething: Bool {
@@ -74,11 +82,11 @@ struct RuleEditor: View {
                 if plan.kind == .place {
                     // stays tappable on a running block: location access is what lets it end when you leave
                     locationSection
-                    placeSection.disabled(readOnly)
+                    placeSection.disabled(readOnly || lockedInUntil != nil)   // any change to a place is looser
                 }
                 Group {
                     strictSection
-                    if existing != nil && !readOnly { deleteSection }
+                    if existing != nil && !readOnly && lockedInUntil == nil { deleteSection }
                 }
                 .disabled(readOnly)
             }
@@ -87,6 +95,21 @@ struct RuleEditor: View {
             // one stuck on screen
             .allowsHitTesting(!done)
             .themedList()
+            .safeAreaInset(edge: .bottom) {
+                // why Save is off: pinned, so it shows wherever the looser edit was made
+                if looserDuringLockIn {
+                    Text("This change loosens the block. While you're locked in, only stricter changes can be saved.")
+                        .font(.p(14, .regular, .subheadline))
+                        .foregroundStyle(Palette.ink)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Palette.cardHi, in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.rose.opacity(0.6), lineWidth: 1))
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                        .accessibilityIdentifier("lockin.looser")
+                }
+            }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(existing == nil ? newTitle : plan.displayName)
             .navigationBarTitleDisplayMode(.inline)
@@ -96,11 +119,11 @@ struct RuleEditor: View {
                 }
                 if !readOnly || addsSomething {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") { save() }.fontWeight(.semibold).disabled(!problems.isEmpty || done)
+                        Button("Save") { save() }.fontWeight(.semibold).disabled(!problems.isEmpty || done || looserDuringLockIn)
                     }
                 }
             }
-            .familyActivityPicker(headerText: readOnly ? String(localized: "Choose apps, categories and websites to add.")
+            .familyActivityPicker(headerText: locked != nil ? String(localized: "Choose apps, categories and websites to add.")
                                                        : String(localized: "Choose the apps, categories and websites to block."),
                                   isPresented: $showPicker, selection: $selection)
             .onChange(of: selection) { _, picked in
@@ -149,7 +172,7 @@ struct RuleEditor: View {
         if let r = existing {
             // a waiting change is what the user last saved, so editing continues from it; a locked rule shows
             // the version that is running
-            let isLocked: Bool = { if case .locked = model.access(r) { return true }; return false }()
+            let isLocked: Bool = { switch model.access(r) { case .locked, .lockedIn: return true; default: return false } }()
             plan = isLocked ? r.plan : (r.pending?.plan ?? r.plan)
             selection = isLocked ? r.selection : (r.pending?.selection ?? r.selection)
         } else if case .new(let kind) = target {
@@ -175,6 +198,8 @@ struct RuleEditor: View {
         switch access {
         case .locked(let until, let reason):
             notice("lock.fill", AppModel.addOnlyMessage(until: until, reason: reason, now: model.now))
+        case .lockedIn(let until):
+            notice("lock.fill", AppModel.lockInEditMessage(until: until))
         case .stricterOnly(let from) where plan.kind == .timeout:
             notice("clock.arrow.circlepath",
                    String(localized: "This time-out is locked in until it resets. Stricter changes apply now; anything else — more minutes of use, a shorter break, fewer apps or days, the reset time, deleting — starts at \(Fmt.moment(from, now: model.now))."))
@@ -271,7 +296,7 @@ struct RuleEditor: View {
                 }
                 .padding(.vertical, 4)
             }
-            if readOnly {
+            if locked != nil {
                 Button("Add apps & websites") { showPicker = true }
             } else {
                 Button(selection.isEmpty ? "Choose apps & websites" : "Change") { showPicker = true }
@@ -280,7 +305,7 @@ struct RuleEditor: View {
             Text("Apps & websites")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                if readOnly {
+                if locked != nil {
                     Text("While it's locked you can add apps and websites, but not take any out.")
                 }
                 if plan.kind.countsUse {
@@ -323,7 +348,7 @@ struct RuleEditor: View {
                 Label(d, systemImage: "globe")
                     .swipeActions {
                         // a locked block keeps the websites it has; one added just now can still be taken back
-                        if !readOnly || !(locked?.plan.domains.contains(d) ?? false) {
+                        if !(locked?.plan.domains.contains(d) ?? false) {
                             Button(role: .destructive) { plan.domains.removeAll { $0 == d } } label: { Label("Remove", systemImage: "trash") }
                         }
                     }

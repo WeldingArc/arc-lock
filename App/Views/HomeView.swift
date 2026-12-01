@@ -91,7 +91,7 @@ struct LockInSection: View {
             }
             .buttonStyle(.plain)
         } footer: {
-            Text(model.lockInActive ? "No rule can be loosened or deleted, and no app can be deleted. You can still add blocks, apps and websites."
+            Text(model.lockInActive ? "No rule can be loosened or deleted, and no app can be deleted. You can still add blocks and make them stricter."
                                     : "Freeze every rule for days. No early exit.")
         }
         .listRowBackground(Palette.card)

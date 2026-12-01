@@ -60,6 +60,65 @@ final class SetupAndSettingsTests: QATestCase {
         attach("locked in")
     }
 
+    /// During a lock-in a block takes stricter changes (Save works) and refuses looser ones: Save goes off, a note says
+    /// why, and Delete isn't offered (Josh, 2026-12-01).
+    func testLockInTakesStricterChangesOnly() {
+        launch("strict")
+        newBlock("New daily limit", name: "QA lockin")
+        pick(apps: [4])
+        save(doubleTap: false)
+        tab("Home")
+        let entry = app.buttons["Lock in"].firstMatch
+        for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
+        entry.tap()
+        let word = app.textFields.firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 5), "the LOCK field")
+        word.tap()
+        word.typeText("LOCK")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lock in through'")).firstMatch.tap()
+        let hold = app.buttons["I am sure"].firstMatch
+        XCTAssertTrue(hold.waitForExistence(timeout: 5), "the hold-to-confirm button")
+        hold.press(forDuration: 3.6)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Locked in through'")).firstMatch
+                        .waitForExistence(timeout: 5), "locked in")
+        // the confirmation closes by itself 1.6 s after the hold
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 8), "the confirmation closes")
+        for _ in 0..<20 where !mainTabs().isHittable { Thread.sleep(forTimeInterval: 0.25) }
+
+        func openBlock() {
+            tab("Blocks")
+            app.cells.containing(NSPredicate(format: "label CONTAINS 'QA lockin'")).firstMatch.tap()
+            XCTAssertTrue(app.navigationBars.buttons["Save"].firstMatch.waitForExistence(timeout: 5), "the editor opens")
+        }
+        func stepper() -> XCUIElement {
+            let s = app.steppers.firstMatch
+            for _ in 0..<4 where !s.isHittable { app.swipeUp() }
+            return s
+        }
+
+        // stricter: 30 → 25 minutes saves
+        openBlock()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Stricter changes apply now'")).firstMatch.exists,
+                      "the lock-in note says stricter changes apply")
+        stepper().buttons["Decrement"].tap()
+        XCTAssertFalse(app.otherElements["lockin.looser"].exists || app.staticTexts["lockin.looser"].exists, "no looser note")
+        save(doubleTap: false)
+
+        // looser: 25 → 35 minutes can't be saved, and says why; no Delete
+        openBlock()
+        let step = stepper()
+        step.buttons["Increment"].tap()
+        step.buttons["Increment"].tap()
+        let note = app.descendants(matching: .any)["lockin.looser"].firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 3), "the note says only stricter changes can be saved")
+        XCTAssertFalse(app.navigationBars.buttons["Save"].firstMatch.isEnabled, "Save is off for a looser change")
+        for _ in 0..<5 { app.swipeUp() }
+        XCTAssertFalse(app.buttons["Delete block"].exists, "no Delete during a lock-in")
+        attach("looser change during a lock-in")
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(mainTabs().waitForExistence(timeout: 5) && mainTabs().isHittable, "back on the list, nothing stuck")
+    }
+
     private func dismissDialogIfAny() {
         let sheetButtons = app.sheets.buttons
         if sheetButtons.firstMatch.waitForExistence(timeout: 1) {

@@ -165,7 +165,7 @@ final class AppModel: ObservableObject {
         return Marks.reachedAt(id)
     }
     func access(_ r: Rule) -> EditAccess {
-        Policy.access(status: status(r), lockInUntil: state.lockInUntil, strict: state.isStrict(r, now: now), now: now, calendar: calendar,
+        Policy.access(status: status(r), lockInUntil: state.lockInUntil, strict: state.isStrictByItself(r, now: now), now: now, calendar: calendar,
                       nextReset: r.plan.kind.countsUse ? nextReset(r.plan) : nil)
     }
     /// A running block (or break) that may be stopped by hand: not strict, or Strict lock is off in Settings.
@@ -489,6 +489,7 @@ final class AppModel: ObservableObject {
         guard let rule = state.rules.first(where: { $0.id == id }), status(rule).isBlocking else { return .saved }
         guard access(rule) == .free else {
             if case .locked(let u, let reason) = access(rule) { return .refused(Self.lockedMessage(until: u, reason: reason, now: now)) }
+            if case .lockedIn(let u) = access(rule) { return .refused(Self.lockInStopMessage(until: u)) }
             return .refused(String(localized: "This block has Strict lock. It can't be stopped while it runs."))
         }
         if demo { return .saved }
@@ -564,6 +565,12 @@ final class AppModel: ObservableObject {
                 return .refused(Self.lockedMessage(until: until, reason: reason, now: now))
             }
             return apply(plan, selection, to: existing, keepPending: true)
+        case .lockedIn(let until):
+            // A lock-in: anything stricter applies now; nothing looser until it ends. Only added apps and websites
+            // also join a change waiting for its reset; any other change replaces it (it was looser than this one).
+            if dir == .looser { return .refused(Self.lockInLooserMessage(until: until)) }
+            let adds = Change.onlyAdds(from: existing.plan, to: plan, selectionLost: lost, selectionGained: gained)
+            return apply(plan, selection, to: existing, keepPending: adds)
         case .stricterOnly(let from) where dir == .looser:
             // The editor shows the change waiting for the reset; if this save only adds apps or websites to it, those
             // apply to the running version now (and the waiting change keeps them), like any addition.
@@ -693,6 +700,8 @@ final class AppModel: ObservableObject {
         switch access(rule) {
         case .locked(let until, let reason):
             return .refused(Self.lockedMessage(until: until, reason: reason, now: now))
+        case .lockedIn(let until):
+            return .refused(Self.lockInDeleteMessage(until: until))
         case .stricterOnly(let from):
             commit { st in
                 guard let i = st.rules.firstIndex(where: { $0.id == id }) else { return }
@@ -828,6 +837,26 @@ final class AppModel: ObservableObject {
         case .onBreak: return String(localized: "This time-out is on a break. It can't be changed until \(when).")
         case .lockIn: return String(localized: "You're locked in through \(Fmt.lastDay(endingAt: until)). Until then you can only add apps and websites to a block.")
         }
+    }
+
+    /// A looser change refused during a lock-in.
+    static func lockInLooserMessage(until: Date) -> String {
+        String(localized: "You're locked in through \(Fmt.lastDay(endingAt: until)). Until then a block can only get stricter, not looser.")
+    }
+
+    /// Deleting refused during a lock-in.
+    static func lockInDeleteMessage(until: Date) -> String {
+        String(localized: "You're locked in through \(Fmt.lastDay(endingAt: until)). Blocks can't be deleted until then.")
+    }
+
+    /// Stopping refused during a lock-in.
+    static func lockInStopMessage(until: Date) -> String {
+        String(localized: "You're locked in through \(Fmt.lastDay(endingAt: until)). Blocks can't be stopped until then.")
+    }
+
+    /// The editor's note on a block during a lock-in.
+    static func lockInEditMessage(until: Date) -> String {
+        String(localized: "You're locked in through \(Fmt.lastDay(endingAt: until)). Stricter changes apply now. Nothing can be loosened or deleted until then.")
     }
 
     /// A setting (Strict lock, deletion protection) refused during a lock-in.

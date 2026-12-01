@@ -209,6 +209,12 @@ final class World {
     }
     func fail(_ what: String, _ line: Int) { failures.append("line \(line) [\(now())]: \(what)") }
 
+    /// The permutation tests run one world per case: this one takes over another's checks and failures.
+    func absorb(_ other: World, as label: String) {
+        checks += other.checks
+        failures += other.failures.map { "\(label): \($0)" }
+    }
+
     /// iOS never had to wait on Arc Lock (each stall would be ~31 s on a real iPhone).
     func checkNoStalls(_ line: Int = #line) {
         check(stalls.isEmpty, "iOS waited on Arc Lock's monitor \(stalls.count)× (~\(stalls.count * 31) s on a phone): \(stalls.prefix(4))", line)

@@ -73,7 +73,7 @@ struct CoreTests {
         check(Policy.access(status: .counting, lockInUntil: nil, now: monNoon, calendar: seoul) == .stricterOnly(loosenFrom: date("2026-10-13 00:00", seoul)), "counting → stricter only until midnight")
         check(Policy.access(status: .waiting(next: nil), lockInUntil: nil, now: monNoon, calendar: seoul) == .free, "waiting → free")
         let lockIn = date("2026-10-20 12:00", seoul)
-        check(Policy.access(status: .waiting(next: nil), lockInUntil: lockIn, now: monNoon, calendar: seoul) == .locked(until: lockIn, reason: .lockIn), "lock-in → locked")
+        check(Policy.access(status: .waiting(next: nil), lockInUntil: lockIn, now: monNoon, calendar: seoul) == .lockedIn(until: lockIn), "lock-in → stricter changes only, until it ends")
         check(Policy.access(status: .running(until: runUntil), lockInUntil: date("2026-10-12 13:00", seoul), now: monNoon, calendar: seoul) == .locked(until: runUntil, reason: .running), "later of running/lock-in wins")
         check(Policy.access(status: .counting, lockInUntil: date("2026-10-12 11:00", seoul), now: monNoon, calendar: seoul) == .stricterOnly(loosenFrom: date("2026-10-13 00:00", seoul)), "expired lock-in ignored")
 
@@ -344,9 +344,49 @@ struct CoreTests {
         check(Policy.access(status: .reached(until: date("2026-10-13 00:00", seoul)), lockInUntil: nil, strict: false, now: monNoon,
                             calendar: seoul) == .free, "a used-up limit without Strict lock can be changed")
         let lockInEnd = date("2026-10-15 00:00", seoul)
-        if case .locked(let until, .lockIn) = Policy.access(status: running, lockInUntil: lockInEnd, strict: false, now: monNoon, calendar: seoul) {
-            check(until == lockInEnd, "lock-in holds even blocks without Strict lock")
-        } else { check(false, "lock-in holds even blocks without Strict lock") }
+        check(Policy.access(status: running, lockInUntil: lockInEnd, strict: false, now: monNoon, calendar: seoul) == .lockedIn(until: lockInEnd),
+              "lock-in holds even blocks without Strict lock (stricter changes only)")
+
+        // 1.3 (Josh, 2026-12-01): a lock-in takes anything stricter. Every status × Strict lock × lock-in (none,
+        // running, over), against the rule as agreed: a strict block that is running, used up, on a break or at its
+        // place takes only added apps and websites until that ends; otherwise a running lock-in takes anything that
+        // isn't looser until it ends; otherwise a strict counting block takes stricter changes now and looser ones at
+        // its reset; otherwise anything goes.
+        let nextMidnight = date("2026-10-13 00:00", seoul)
+        let laterRun = date("2026-10-12 17:00", seoul), breakOver = date("2026-10-12 12:20", seoul)
+        let placeLatest = date("2026-10-12 20:00", seoul)
+        let states: [(String, RuleStatus)] = [
+            ("waiting", .waiting(next: nil)), ("counting", .counting), ("running", .running(until: laterRun)),
+            ("used up", .reached(until: nextMidnight)), ("on a break", .onBreak(until: breakOver)), ("at its place", .atPlace(latest: placeLatest)),
+        ]
+        let lockIns: [(String, Date?)] = [("no lock-in", nil), ("locked in", date("2026-10-14 00:00", seoul)),
+                                         ("lock-in over", date("2026-10-12 11:00", seoul))]
+        var cases = 0
+        for (sName, st) in states {
+            for strict in [false, true] {
+                for (lName, li) in lockIns {
+                    let got = Policy.access(status: st, lockInUntil: li, strict: strict, now: monNoon, calendar: seoul)
+                    var hold: (Date, LockReason)?
+                    if strict {
+                        switch st {
+                        case .running(let u): hold = (u, .running)
+                        case .reached(let u): hold = (u, .reached)
+                        case .onBreak(let u): hold = (u, .onBreak)
+                        case .atPlace(let l): hold = (l, .atPlace)
+                        default: break
+                        }
+                    }
+                    let lockInRuns = (li ?? .distantPast) > monNoon
+                    var counting = false
+                    if case .counting = st { counting = true }
+                    let want: EditAccess = hold.map { .locked(until: $0.0, reason: $0.1) }
+                        ?? (lockInRuns ? .lockedIn(until: li!) : (strict && counting ? .stricterOnly(loosenFrom: nextMidnight) : .free))
+                    check(got == want, "\(sName), \(strict ? "strict" : "not strict"), \(lName): got \(got), want \(want)")
+                    cases += 1
+                }
+            }
+        }
+        check(cases == 36, "all 36 status × Strict lock × lock-in cases checked")
         var relaxed = work; relaxed.strict = false
         check(Change.direction(from: work, to: relaxed) == .looser, "switching Strict lock off is looser")
         check(Change.direction(from: relaxed, to: work) == .stricter, "switching Strict lock on is stricter")

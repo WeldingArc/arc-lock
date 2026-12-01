@@ -101,6 +101,13 @@ struct ArcState: Codable, Equatable {
         guard plan.strict else { return false }
         return strictLock || (strictUntil[id.uuidString] ?? .distantPast) > now
     }
+    /// Strict by its own Strict lock (the one in Settings on, or held after it went off), a lock-in aside. What edits
+    /// may do (`Policy.access`) takes a lock-in separately: a lock-in lets any block get stricter, while a block that
+    /// is strict by itself stays held while it runs. Everything else asks `isStrict` (a lock-in counts there).
+    func isStrictByItself(_ rule: Rule, now: Date = Date()) -> Bool {
+        guard rule.plan.strict else { return false }
+        return strictLock || (strictUntil[rule.id.uuidString] ?? .distantPast) > now
+    }
     func isStrict(_ session: FocusSession, now: Date = Date()) -> Bool {
         if Policy.lockInActive(lockInUntil, now: now) { return true }
         guard session.strict else { return false }

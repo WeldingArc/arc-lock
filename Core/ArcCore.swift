@@ -409,27 +409,34 @@ public enum EditAccess: Equatable, Sendable {
     case stricterOnly(loosenFrom: Date)
     /// Read-only until `until`, except that apps and websites can be added (`Change.onlyAdds`).
     case locked(until: Date, reason: LockReason)
+    /// During a lock-in, a block that no strict hold covers: stricter changes apply now (`Change.direction` not
+    /// `.looser`); anything looser, deleting and stopping are refused until `until`, the lock-in's end.
+    case lockedIn(until: Date)
 }
 
 public enum Policy {
     /// `strict` = the block is strict right now: its own Strict lock with the global one on, or still held after the
-    /// global one went off (see StrictHold). A lock-in freezes every block, strict or not; otherwise a block that
-    /// isn't strict can always be changed, stopped or deleted.
+    /// global one went off (see StrictHold). A strict block that is running, used up, on a break or at its place is
+    /// locked (only apps and websites can be added) until that ends. A lock-in holds every other block, strict or not:
+    /// it can only get stricter until the lock-in ends (Josh, 2026-12-01: "stricter rules can be added"). Otherwise a
+    /// block that isn't strict can always be changed, stopped or deleted.
     /// `nextReset` = when a counting limit or time-out starts over (default: the next midnight).
     public static func access(status: RuleStatus, lockInUntil: Date?, strict: Bool = true, now: Date,
                               calendar: Calendar, nextReset: Date? = nil) -> EditAccess {
         let lockIn = lockInActive(lockInUntil, now: now)
         if !strict && !lockIn { return .free }
-        var lock: (Date, LockReason)?
-        switch status {
-        case .running(let u): lock = (u, .running)
-        case .reached(let u): lock = (u, .reached)
-        case .onBreak(let u): lock = (u, .onBreak)
-        case .atPlace(let latest): lock = (latest, .atPlace)      // until you leave (the message says so)
-        default: break
+        if strict {
+            var lock: (Date, LockReason)?
+            switch status {
+            case .running(let u): lock = (u, .running)
+            case .reached(let u): lock = (u, .reached)
+            case .onBreak(let u): lock = (u, .onBreak)
+            case .atPlace(let latest): lock = (latest, .atPlace)      // until you leave (the message says so)
+            default: break
+            }
+            if let (until, reason) = lock { return .locked(until: until, reason: reason) }
         }
-        if let l = lockInUntil, l > now, l > (lock?.0 ?? .distantPast) { lock = (l, .lockIn) }
-        if let (until, reason) = lock { return .locked(until: until, reason: reason) }
+        if lockIn, let until = lockInUntil { return .lockedIn(until: until) }
         if case .counting = status {
             return .stricterOnly(loosenFrom: nextReset ?? ScheduleMath.startOfNextDay(after: now, calendar: calendar))
         }

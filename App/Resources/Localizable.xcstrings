@@ -1010,12 +1010,12 @@
         }
       }
     },
-    "Blocks you stopped start again, and none can be stopped, loosened or deleted. You can only add apps and websites to them.": {
+    "Blocks you stopped start again, and none can be stopped, loosened or deleted. You can still make them stricter.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "직접 중지한 차단도 다시 작동하며, 어떤 차단도 중지하거나 완화하거나 삭제할 수 없습니다. 차단에는 앱과 웹사이트를 추가하는 것만 할 수 있습니다."
+            "value": "직접 중지한 차단도 다시 작동하며, 어떤 차단도 중지하거나 완화하거나 삭제할 수 없습니다. 더 제한적으로 바꾸는 것은 할 수 있습니다."
           }
         }
       }
@@ -1486,12 +1486,12 @@
         }
       }
     },
-    "For the days you choose, no rule can be loosened, stopped or deleted — you can only add to them — and no app can be deleted. There is no early exit.": {
+    "For the days you choose, rules can only get stricter: none can be loosened, stopped or deleted, and no app can be deleted. There is no early exit.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택한 기간에는 규칙을 완화하거나 중지하거나 삭제할 수 없고(추가만 할 수 있습니다), 앱도 삭제할 수 없습니다. 기간이 끝나기 전에 잠금을 해제할 수 없습니다."
+            "value": "선택한 기간에는 규칙을 더 제한적으로만 바꿀 수 있습니다. 완화하거나 중지하거나 삭제할 수 없고, 앱도 삭제할 수 없습니다. 기간이 끝나기 전에 잠금을 해제할 수 없습니다."
           }
         }
       }
@@ -2220,12 +2220,12 @@
         }
       }
     },
-    "No rule can be loosened or deleted, and no app can be deleted. You can still add blocks, apps and websites.": {
+    "No rule can be loosened or deleted, and no app can be deleted. You can still add blocks and make them stricter.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "규칙을 완화하거나 삭제할 수 없고 앱도 삭제할 수 없습니다. 차단, 앱, 웹사이트는 추가할 수 있습니다."
+            "value": "규칙을 완화하거나 삭제할 수 없고 앱도 삭제할 수 없습니다. 차단을 추가하거나 더 제한적으로 바꾸는 것은 할 수 있습니다."
           }
         }
       }
@@ -3414,6 +3414,16 @@
         }
       }
     },
+    "This change loosens the block. While you're locked in, only stricter changes can be saved.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 변경은 차단을 완화합니다. 규칙이 고정된 동안에는 더 제한적인 변경만 저장할 수 있습니다."
+          }
+        }
+      }
+    },
     "This limit is locked in until it resets. Stricter changes apply now; anything else — more time, fewer apps or days, the reset time, deleting — starts at %@.": {
       "localizations": {
         "ko": {
@@ -4018,12 +4028,52 @@
         }
       }
     },
+    "You're locked in through %@. Blocks can't be deleted until then.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지 규칙이 고정됩니다. 그때까지 차단을 삭제할 수 없습니다."
+          }
+        }
+      }
+    },
+    "You're locked in through %@. Blocks can't be stopped until then.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지 규칙이 고정됩니다. 그때까지 차단을 중지할 수 없습니다."
+          }
+        }
+      }
+    },
+    "You're locked in through %@. Stricter changes apply now. Nothing can be loosened or deleted until then.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지 규칙이 고정됩니다. 더 제한적인 변경은 바로 적용되고, 그때까지 완화하거나 삭제할 수는 없습니다."
+          }
+        }
+      }
+    },
     "You're locked in through %@. This setting can't be changed until then.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "%@까지 규칙이 고정됩니다. 그때까지 이 설정을 변경할 수 없습니다."
+          }
+        }
+      }
+    },
+    "You're locked in through %@. Until then a block can only get stricter, not looser.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지 규칙이 고정됩니다. 그때까지 차단은 더 제한적으로만 바꿀 수 있고 완화할 수 없습니다."
           }
         }
       }
