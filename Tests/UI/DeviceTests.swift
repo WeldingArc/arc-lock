@@ -94,8 +94,7 @@ final class DeviceTests: QATestCase {
         let cancel = app.buttons["Cancel"].firstMatch
         if cancel.exists { cancel.tap() } else { app.swipeDown(velocity: .fast) }
         Thread.sleep(forTimeInterval: 1)
-        let editorCancel = app.navigationBars.buttons["Cancel"].firstMatch
-        if editorCancel.exists { editorCancel.tap() }
+        if app.navigationBars.buttons["Cancel"].firstMatch.exists { cancelAndDiscard() }
     }
 
     /// The save that was slowest on Josh's iPhone (21–31 s before 1.2.0): a time-out, whose all-day monitor iOS reports
@@ -115,9 +114,9 @@ final class DeviceTests: QATestCase {
         attach("Games chosen")
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars.buttons["Save"].waitForExistence(timeout: 5), "back in the editor")
-        guard !app.staticTexts["Nothing chosen yet."].exists else {
+        guard app.buttons["Change apps & websites"].firstMatch.exists else {      // 1.3: the tile says Change once chosen
             attach("nothing chosen")
-            app.navigationBars.buttons["Cancel"].firstMatch.tap()
+            cancelAndDiscard()
             XCTFail("Games wasn't chosen")
             return
         }
@@ -243,7 +242,7 @@ final class DeviceTests: QATestCase {
         for _ in 0..<5 { app.swipeUp() }
         XCTAssertFalse(app.buttons["Delete block"].exists, "no Delete during the lock-in")
         attach("looser change during the lock-in")
-        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        cancelAndDiscard()          // 1.3: Cancel asks before throwing a change away
 
         // the lock-in ends by itself (Arc Lock QA stays open: its tick notices)
         tab("Home")

@@ -1,5 +1,6 @@
 // Debug builds only: sample blocks for screenshots and UI checks in the simulator, without touching Screen Time.
 //   xcrun simctl launch booted io.github.weldingarc.arclock -demo YES -shot home|editor|editor-gaps|editor-gap|limit|timeout|timeouts|blocknow|settings|lockin|blocks-lockin|guide|gaps|gap-<googleApp…>|onboarding
+//   1.3: newblock|schedule|schedulenew|editor-time|limit-type|timeout-break|timeout-reset|place|placenew|session-sheet|home-edit
 #if DEBUG
 import FamilyControls
 import Foundation
@@ -14,7 +15,8 @@ enum Demo {
     static var tab: AppTab {
         if let shot, shot == "gaps" || shot.hasPrefix("gap-") { return .settings }
         return switch shot {
-        case "blocks", "blocks-lockin", "limits", "timeouts", "editor", "editor-gaps", "editor-gap", "limit", "timeout", "places", "place", "placenew", "placepicker": .blocks
+        case "blocks", "blocks-lockin", "limits", "timeouts", "editor", "editor-gaps", "editor-gap", "limit", "timeout", "places", "place", "placenew",
+             "placepicker", "newblock", "timeout-break", "timeout-reset", "editor-time", "schedule", "schedulenew", "limit-type": .blocks
         case "settings", "appearance", "guide": .settings
         default: .home
         }
@@ -64,7 +66,7 @@ enum Demo {
                                              untilLeave: true),
                  selection: FamilyActivitySelection()),
         ]
-        if shot == "session" {
+        if shot == "session" || shot == "session-sheet" {
             s.session = FocusSession(startedAt: now.addingTimeInterval(-15 * 60), endsAt: now.addingTimeInterval(75 * 60),
                                      selection: FamilyActivitySelection(), domains: [])
         }
@@ -81,6 +83,21 @@ enum Demo {
         case "Shorts", "쇼츠": return [("play.rectangle.fill", 0.0), ("music.note", 0.95), ("camera.fill", 0.85)]
         case "Library", "도서관": return [("gamecontroller.fill", 0.75), ("play.rectangle.fill", 0.0), ("bubble.left.and.bubble.right.fill", 0.58)]
         default: return []
+        }
+    }
+
+    /// Generic names under the stand-in icons (the time-out editor shows names; never real apps' names).
+    static func appName(_ symbol: String) -> String {
+        switch symbol {
+        case "play.rectangle.fill": n("Video", "동영상")
+        case "camera.fill": n("Photos", "사진")
+        case "bubble.left.and.bubble.right.fill": n("Chat", "채팅")
+        case "music.note": n("Music", "음악")
+        case "gamecontroller.fill": n("Games", "게임")
+        case "dice.fill": n("Puzzles", "퍼즐")
+        case "at": n("Mail", "메일")
+        case "person.2.fill": n("Friends", "친구")
+        default: n("App", "앱")
         }
     }
 

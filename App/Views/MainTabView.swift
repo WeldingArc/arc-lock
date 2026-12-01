@@ -11,6 +11,24 @@ struct MainTabView: View {
     @State private var showBlockNow = false
     @State private var showSession = false
 
+    init() { Self.styleTitles() }
+
+    /// The theme and text size the large titles were last styled for (styling them again on every redraw is wasted
+    /// work).
+    @MainActor private static var styledFor: String?
+
+    /// 1.3: thin large titles ("Blocks", "Settings") in the theme's ink, like the dials' numbers.
+    @MainActor private static func styleTitles() {
+        let key = "\(ArcTheme.current.rawValue)|\(UIApplication.shared.preferredContentSizeCategory.rawValue)"
+        guard styledFor != key else { return }
+        styledFor = key
+        let large = UIFont.systemFont(ofSize: 34, weight: .light)
+        UINavigationBar.appearance().largeTitleTextAttributes = [
+            .font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: large),
+            .foregroundColor: UIColor(Palette.ink),
+        ]
+    }
+
     var body: some View {
         TabView(selection: $model.tab) {
             Tab("Home", systemImage: "house", value: AppTab.home) {
@@ -55,7 +73,7 @@ struct BlockNowButton: View {
                 Image(systemName: model.activeSession == nil ? "lock" : "lock.fill")
                     .font(.system(size: 15, weight: .semibold))
                 if let s = model.activeSession {
-                    Text(durationText(s.endsAt.timeIntervalSince(model.now))).monospacedDigit()
+                    Text("Block now · until \(Fmt.moment(s.endsAt, now: model.now))").monospacedDigit()
                 } else {
                     Text("Block now")
                 }
@@ -93,7 +111,8 @@ extension View {
     }
 }
 
-/// A running Block now: when it ends, what it blocks, and Stop when it isn't strict.
+/// A running Block now (1.3): a ring of the time left, what it blocks (more can be added, nothing taken out), and Stop
+/// when it isn't strict.
 struct SessionSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -108,36 +127,74 @@ struct SessionSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                if let s = model.activeSession {
-                    Section {
-                        LabeledContent("Ends") { Text(Fmt.moment(s.endsAt, now: model.now)) }
-                        LabeledContent("Time left") { Text(durationText(s.endsAt.timeIntervalSince(model.now))) }
-                        if !s.selection.isEmpty { TokenIcons(selection: s.selection, max: 8).padding(.vertical, 4) }
-                        if !s.domains.isEmpty { LabeledContent("Websites") { Text(s.domains.joined(separator: ", ")) } }
-                        Button("Add apps & websites") { adding = s.selection; showPicker = true }
-                    } footer: {
-                        Text("You can add apps and websites while it runs, but not take any out.")
-                    }
-                    .listRowBackground(Palette.card)
-                    Section {
-                        if model.canStopSession {
-                            Button("Stop Block now", role: .destructive) { confirmStop = true }
+            ScrollView {
+                VStack(spacing: 14) {
+                    if let s = model.activeSession {
+                        let total = max(s.endsAt.timeIntervalSince(s.startedAt), 60)
+                        let left = max(s.endsAt.timeIntervalSince(model.now), 0)
+                        ZStack {
+                            Canvas { ctx, size in
+                                let c = CGPoint(x: size.width / 2, y: size.height / 2), k = size.width / 240, r = 88 * k
+                                ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                                           with: .color(Palette.track), lineWidth: 16 * k)
+                                ctx.stroke(Dial.arc(around: c, radius: r, from: 0, sweep: left / total * 360),
+                                           with: .color(Palette.brass), lineWidth: 16 * k)
+                            }
+                            VStack(spacing: 2) {
+                                DurationNumber(minutes: Int((left / 60).rounded(.up)))
+                                Text("left, ends \(Fmt.moment(s.endsAt, now: model.now))").font(.p(13, .regular, .footnote))
+                                    .foregroundStyle(Palette.muted)
+                            }
                         }
-                    } footer: {
-                        Text(model.canStopSession ? "Strict lock is off for this Block now, so it can be stopped."
-                             : model.lockInActive ? "You're locked in, so it can't be stopped."
-                             : "This Block now has Strict lock, so it can't be stopped. It ends on its own.")
+                        .frame(width: 230, height: 230)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("Time left"))
+                        .accessibilityValue(Text("\(durationText(left)), ends \(Fmt.moment(s.endsAt, now: model.now))"))
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Blocking").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
+                            if !s.selection.isEmpty { TokenIcons(selection: s.selection, max: 8) }
+                            if !s.domains.isEmpty {
+                                FlowLayout(spacing: 6, lineSpacing: 6) {
+                                    ForEach(s.domains, id: \.self) { d in
+                                        Text(verbatim: d).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.ink)
+                                            .padding(.horizontal, 10).frame(minHeight: 32)
+                                            .background(Capsule().fill(Palette.cardHi))
+                                    }
+                                }
+                            }
+                            Button { adding = s.selection; showPicker = true } label: {
+                                Label("Add apps & websites", systemImage: "plus").font(.p(15, .regular, .subheadline))
+                                    .foregroundStyle(Palette.brass).frame(minHeight: 36)
+                            }
+                            .buttonStyle(.plain)
+                            Text("You can add apps and websites while it runs, but not take any out.")
+                                .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+                        }
+                        .card()
+
+                        if model.canStopSession {
+                            Button("Stop Block now") { confirmStop = true }
+                                .buttonStyle(DangerButtonStyle())
+                            Text("Strict lock is off for this Block now, so it can be stopped.").hint()
+                        } else {
+                            Text(model.lockInActive ? "You're locked in, so it can't be stopped."
+                                 : "This Block now has Strict lock, so it can't be stopped. It ends on its own.").hint()
+                        }
+                    } else {
+                        Text("Block now isn't running.").font(.p(15, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                            .padding(.top, 40)
                     }
-                    .listRowBackground(Palette.card)
-                } else {
-                    Section { Text("Block now isn't running.").foregroundStyle(.secondary) }
-                        .listRowBackground(Palette.card)
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
             }
             // a tap while it closes could open the app picker and leave this sheet stuck on screen
             .allowsHitTesting(!stopped)
-            .themedList()
+            .background(Palette.night)
             .navigationTitle("Block now")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

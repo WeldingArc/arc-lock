@@ -1,13 +1,25 @@
+import DeviceActivity
 import FamilyControls
 import SwiftUI
 
-/// Lock in (the same row as on Home), then every schedule, daily limit, time-out and place block. Tap one to change
-/// it; + adds a new one. A running block without Strict lock shows Stop (and can be swiped to stop).
+/// What the Blocks tab shows in its sheet: the New block choice, or the editor.
+enum BlocksRoute: Identifiable, Hashable {
+    case add
+    case editor(EditorTarget)
+    var id: String {
+        switch self { case .add: "add"; case .editor(let t): t.id }
+    }
+}
+
+/// Blocks (1.3, list style C): Lock in, then every schedule, daily limit, time-out and place block. Each row leads with
+/// a big number in its kind's color: a schedule's length, a limit's minutes left, a time-out's use + break, a place's
+/// pin. Tap one to change it; + (or a section's New row) adds one. A running block without Strict lock can be swiped to
+/// stop (its editor has Stop too).
 struct BlocksTab: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject private var places = PlaceWatcher.shared
     let openBlockNow: () -> Void
-    @State private var editing: EditorTarget?
+    @State private var route: BlocksRoute?
     @State private var stopping: StopTarget?
     @State private var showLockIn = false
 
@@ -15,7 +27,7 @@ struct BlocksTab: View {
         NavigationStack {
             ScrollViewReader { proxy in
             List {
-                LockInSection { showLockIn = true }
+                LockInSection(bordered: true) { showLockIn = true }
                 section("Schedules", kind: .schedule, rules: model.schedules,
                         empty: "Pick apps and websites and the hours they stay locked.")
                 section("Daily limits", kind: .limit, rules: model.limits,
@@ -29,25 +41,26 @@ struct BlocksTab: View {
                     Text(model.strictLockActive
                          ? "Blocks with Strict lock can't be stopped or loosened while they run, but you can always add apps and websites to them. With deletion protection on, no app can be deleted."
                          : "Strict lock is off: blocks can be stopped. One that was running or counting when you turned it off stays strict until its own reset, or until it ends.")
+                        .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
                 }
             }
+            .listRowSpacing(6)
             .themedList()
             .blockNowButton(openBlockNow)
             .navigationTitle("Blocks")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        ForEach(RuleKind.allCases, id: \.self) { kind in
-                            Button { editing = .new(kind) } label: { Label(addTitle(kind), systemImage: icon(kind)) }
-                                .disabled(!model.canAdd(kind))
-                        }
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel(Text("Add a block"))
+                    Button { route = .add } label: { Image(systemName: "plus") }
+                        .accessibilityLabel(Text("Add a block"))
+                        .disabled(!model.canAddRule && !RuleKind.allCases.contains(where: model.canAdd))
                 }
             }
-            .sheet(item: $editing) { target in RuleEditor(target: target).environmentObject(model) }
+            .sheet(item: $route) { r in
+                switch r {
+                case .add: NewBlockSheet { kind in route = .editor(.new(kind)) }.environmentObject(model)
+                case .editor(let target): RuleEditor(target: target).environmentObject(model)
+                }
+            }
             .sheet(isPresented: $showLockIn) { LockInSheet().environmentObject(model) }
             .confirmationDialog(Text(stopping?.title ?? ""), isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
                                 titleVisibility: .visible, presenting: stopping) { target in
@@ -64,11 +77,14 @@ struct BlocksTab: View {
             #if DEBUG
             .onAppear {
                 switch Demo.shot {
-                case "placenew", "placepicker": editing = .new(.place)
-                case "editor", "editor-gaps", "editor-gap": editing = .edit(Demo.study)
-                case "limit": editing = .edit(Demo.social)
-                case "timeout": editing = .edit(Demo.shorts)
-                case "place": editing = .edit(Demo.library)
+                case "placenew", "placepicker": route = .editor(.new(.place))
+                case "editor", "editor-gaps", "editor-gap": route = .editor(.edit(Demo.study))
+                case "schedule", "editor-time": route = .editor(.edit(Demo.sleep))
+                case "schedulenew": route = .editor(.new(.schedule))
+                case "limit", "limit-type": route = .editor(.edit(Demo.social))
+                case "timeout", "timeout-break", "timeout-reset": route = .editor(.edit(Demo.shorts))
+                case "place": route = .editor(.edit(Demo.library))
+                case "newblock": route = .add
                 case "blocks-lockin": showLockIn = true
                 default: break
                 }
@@ -82,8 +98,9 @@ struct BlocksTab: View {
         Section {
             ForEach(rules) { rule in
                 let stoppable = model.canStop(rule)
-                BlockRow(rule: rule, onEdit: { editing = .edit(rule.id) },
-                         onStop: stoppable ? { stopping = StopTarget(rule, model.status(rule)) } : nil)
+                Button { route = .editor(.edit(rule.id)) } label: { BlockRow(rule: rule) }
+                    .buttonStyle(.plain)
+                    .cardRow()
                     .swipeActions(edge: .trailing) {
                         if stoppable {
                             Button { stopping = StopTarget(rule, model.status(rule)) } label: { Label("Stop", systemImage: "stop.circle") }
@@ -91,19 +108,31 @@ struct BlocksTab: View {
                         }
                     }
             }
-            // always there, so a second (or tenth) limit or time-out is one tap away — the same apps can be in several
-            Button { editing = .new(kind) } label: { Label(addTitle(kind), systemImage: "plus.circle") }
-                .disabled(!model.canAdd(kind))
+            // always there, so a second (or tenth) limit or time-out is one tap away: the same apps can be in several
+            Button { route = .editor(.new(kind)) } label: {
+                Label { Text(NewBlockSheet.title(kind)) } icon: { Image(systemName: "plus") }
+                    .font(.p(15, .regular, .subheadline))
+                    .foregroundStyle(model.canAdd(kind) ? Palette.brass : Palette.faint)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                    // the list rounds each row's corners more than 16 points: a rounder box stays inside them
+                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).inset(by: 1)
+                        .strokeBorder(Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.canAdd(kind))
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
         } header: {
-            Text(title)
+            Text(title).sectionHeader()
         } footer: {
             if rules.isEmpty {
-                Text(empty)
+                Text(empty).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
             } else if kind == .place, let note = placesNote {
-                Text(note).foregroundStyle(Palette.rose)
+                Text(note).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
             }
         }
-        .listRowBackground(Palette.card)
     }
 
     /// What's missing for place blocks to work, if anything.
@@ -131,24 +160,6 @@ struct BlocksTab: View {
         #endif
     }
 
-    private func addTitle(_ kind: RuleKind) -> LocalizedStringKey {
-        switch kind {
-        case .schedule: "New schedule"
-        case .limit: "New daily limit"
-        case .timeout: "New time-out"
-        case .place: "New place block"
-        }
-    }
-
-    private func icon(_ kind: RuleKind) -> String {
-        switch kind {
-        case .schedule: "calendar.badge.clock"
-        case .limit: "hourglass"
-        case .timeout: "cup.and.saucer"
-        case .place: "mappin.and.ellipse"
-        }
-    }
-
     private func stop(_ target: StopTarget) {
         let outcome: AppModel.Outcome
         switch target {
@@ -162,120 +173,213 @@ struct BlocksTab: View {
     }
 }
 
-/// One block in the list: name and state, its hours or limits, what it blocks, and today's use.
+/// The + sheet: which kind of block to make.
+struct NewBlockSheet: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    let choose: (RuleKind) -> Void
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(RuleKind.allCases, id: \.self) { kind in
+                    Button { choose(kind) } label: {
+                        HStack(spacing: 14) {
+                            MiniRing(style: Self.sample(kind))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Self.title(kind)).font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
+                                Text(Self.subtitle(kind)).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!model.canAdd(kind))
+                    .opacity(model.canAdd(kind) ? 1 : 0.5)
+                    .cardRow()
+                    .accessibilityLabel(Text(Self.title(kind)))
+                    .accessibilityHint(Text(Self.subtitle(kind)))
+                    .accessibilityIdentifier("newblock.\(kind.rawValue)")
+                }
+            }
+            .listRowSpacing(6)
+            .themedList()
+            .navigationTitle("New block")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Palette.night)
+    }
+
+    static func title(_ kind: RuleKind) -> LocalizedStringKey {
+        switch kind {
+        case .schedule: "New schedule"
+        case .limit: "New daily limit"
+        case .timeout: "New time-out"
+        case .place: "New place block"
+        }
+    }
+
+    static func subtitle(_ kind: RuleKind) -> LocalizedStringKey {
+        switch kind {
+        case .schedule: "Lock apps during set hours"
+        case .limit: "A set amount of time each day"
+        case .timeout: "Short breaks after a stretch of use"
+        case .place: "Lock apps at a place"
+        }
+    }
+
+    static func sample(_ kind: RuleKind) -> MiniRing.Style {
+        switch kind {
+        case .schedule: .schedule(start: 9 * 60, length: 8 * 60)
+        case .limit: .limit(used: 0.6)
+        case .timeout: .timeout(use: 20, pause: 10)
+        case .place: .place
+        }
+    }
+}
+
+/// One block in the list (style C): its big number, name, a line about it, notes, and its state at the end.
 struct BlockRow: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject private var places = PlaceWatcher.shared
+    @Environment(\.dynamicTypeSize) private var typeSize
     let rule: Rule
-    let onEdit: () -> Void
-    /// Set when the block isn't strict and is blocking right now.
-    var onStop: (() -> Void)?
 
     var body: some View {
-        // two separate buttons (plain/borderless), so a tap on Stop never opens the editor
-        VStack(alignment: .leading, spacing: 8) {
-            Button(action: onEdit) { details.contentShape(Rectangle()) }
-                .buttonStyle(.borderless)
-                .tint(Palette.ink)
-            if let onStop {
-                Button(action: onStop) { Label("Stop", systemImage: "stop.circle") }
-                    .buttonStyle(.borderless)
-                    .font(.p(14, .medium, .subheadline))
-                    .tint(Palette.brass)
-            }
-        }
-        .padding(.vertical, 6)
-        .opacity(rule.plan.isOn ? 1 : 0.7)
-    }
-
-    private var details: some View {
         let status = model.status(rule)
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                BlockName(rule: rule).font(.p(17, .semibold, .headline))
-                    .foregroundStyle(rule.plan.isOn ? Palette.ink : Palette.faint)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                statusPill(status)
-            }
-            Text(summary).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
-            if !rule.selection.isEmpty || !rule.plan.domains.isEmpty || isDemo {
-                HStack(spacing: 8) {
-                    TokenIcons(selection: rule.selection, demoName: rule.plan.name)
-                    if !rule.plan.domains.isEmpty {
-                        Pill(text: rule.plan.domains.count == 1 ? rule.plan.domains[0] : String(localized: "\(rule.plan.domains.count) websites"), icon: "globe")
+        Group {
+            if typeSize.isAccessibilitySize {
+                // very large text: one thing under the other
+                VStack(alignment: .leading, spacing: 4) {
+                    KindNumber(rule: rule, status: status)
+                    words
+                    if let (t, c) = trailing(status) { Text(t).font(.p(13, .regular, .footnote)).foregroundStyle(c) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    KindNumber(rule: rule, status: status)
+                        .frame(minWidth: 84, alignment: .leading)
+                    words
+                    Spacer(minLength: 6)
+                    if let (t, c) = trailing(status) {
+                        Text(t).font(.p(13, .regular, .footnote)).foregroundStyle(c).multilineTextAlignment(.trailing).lineLimit(2)
                     }
                 }
             }
-            if rule.plan.kind.countsUse, rule.plan.isOn {
-                switch status {
-                case .reached(let until):
-                    Text("All used. Locked until \(Fmt.moment(until, now: model.now)).")
-                        .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
-                case .counting, .onBreak:
-                    UsageLine(rule: rule)
-                default:
-                    EmptyView()
-                }
-            }
-            if rule.plan.kind == .place, places.cantWatch(rule.id) {
-                Text("iOS couldn't watch this place, so this block can't start when you arrive. Arc Lock tries again each time you open it.")
-                    .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
-            }
-            if let until = model.strictHold(rule) {
-                Label("Strict until \(model.holdText(rule, until))", systemImage: "lock")
-                    .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.brass)
-            }
-            if let p = rule.pending {
-                Label(p.plan == nil ? "Will be deleted at \(Fmt.moment(model.effectiveDate(p, plan: rule.plan), now: model.now))"
-                                    : "Your changes start at \(Fmt.moment(model.effectiveDate(p, plan: rule.plan), now: model.now))",
-                      systemImage: "clock.arrow.circlepath")
-                    .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.brass)
-            }
+        }
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+        .opacity(rule.plan.isOn ? 1 : 0.7)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            BlockName(rule: rule).font(.p(16, .medium, .body))
+                .foregroundStyle(rule.plan.isOn ? Palette.ink : Palette.faint)
+                .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            Text(BlockSummary.text(rule.plan)).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+            notes
         }
     }
 
-    private var isDemo: Bool {
+    @ViewBuilder private var notes: some View {
+        if rule.plan.kind == .place, places.cantWatch(rule.id) {
+            Text("iOS couldn't watch this place, so this block can't start when you arrive. Arc Lock tries again each time you open it.")
+                .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
+        }
+        if let until = model.strictHold(rule) {
+            Label("Strict until \(model.holdText(rule, until))", systemImage: "lock")
+                .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.brass)
+        }
+        if let p = rule.pending {
+            Label(p.plan == nil ? "Will be deleted at \(Fmt.moment(model.effectiveDate(p, plan: rule.plan), now: model.now))"
+                                : "Your changes start at \(Fmt.moment(model.effectiveDate(p, plan: rule.plan), now: model.now))",
+                  systemImage: "clock.arrow.circlepath")
+                .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.brass)
+        }
+    }
+
+    /// The state at the end of the row (a counting limit has none: its number says how much is left).
+    private func trailing(_ s: RuleStatus) -> (String, Color)? {
+        let tint = Palette.kind(rule.plan.kind)
+        switch s {
+        case .off: return (String(localized: "Off"), Palette.faint)
+        case .waiting(let next):
+            guard let next else { return (String(localized: "No days"), Palette.faint) }
+            if Calendar.current.isDate(next, inSameDayAs: model.now) { return (String(localized: "at \(shortTime(next))"), Palette.muted) }
+            return (String(localized: "Not today"), Palette.faint)
+        case .running(let until):
+            return rule.plan.kind == .schedule ? (String(localized: "On now"), tint)
+                                               : (String(localized: "Until \(Fmt.moment(until, now: model.now))"), tint)
+        case .counting: return rule.plan.kind == .limit ? nil : (String(localized: "Counting"), tint)
+        case .resting: return (String(localized: "Not today"), Palette.faint)
+        case .reached: return (String(localized: "Used up"), tint)
+        case .onBreak(let until): return (String(localized: "Break, back \(Fmt.time(until))"), tint)
+        case .stopped(let until): return (String(localized: "Stopped until \(Fmt.moment(until, now: model.now))"), Palette.faint)
+        case .atPlace: return (String(localized: "You're there"), tint)
+        case .away: return model.isAtPlace(rule) ? (String(localized: "Done for now"), Palette.faint) : (String(localized: "Away"), Palette.muted)
+        }
+    }
+}
+
+/// The big number at the start of a row, in the block's color: a schedule's length, a daily limit's minutes left
+/// (drawn by the usage report: only it knows the minutes), a time-out's use + break, a place's pin.
+struct KindNumber: View {
+    @EnvironmentObject private var model: AppModel
+    let rule: Rule
+    let status: RuleStatus
+
+    var body: some View {
+        let color = Palette.kind(rule.plan.kind)
+        switch rule.plan.kind {
+        case .schedule:
+            DurationNumber(minutes: ScheduleMath.length(rule.plan.start, rule.plan.end), size: .row, color: color, oneLine: true)
+        case .limit:
+            if case .reached = status {
+                NumberUnit(number: "0", unit: String(localized: "min left"), size: .row, color: color)
+            } else if case .counting = status {
+                LimitLeft(rule: rule)
+            } else {
+                DurationNumber(minutes: rule.plan.limitMinutes, size: .row, color: color, oneLine: true)
+            }
+        case .timeout:
+            Text(verbatim: "\(rule.plan.limitMinutes)+\(rule.plan.breakMinutes)")
+                .font(.p(21, .light, .title3)).monospacedDigit().foregroundStyle(color)
+                .accessibilityLabel(Text("\(minutesText(rule.plan.limitMinutes)) use, \(minutesText(rule.plan.breakMinutes)) break"))
+        case .place:
+            Image(systemName: "mappin.and.ellipse").font(.system(size: 24, weight: .light)).foregroundStyle(color)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// A counting daily limit's minutes left today, drawn by the usage report extension (Arc Lock never sees the minutes).
+struct LimitLeft: View {
+    @EnvironmentObject private var model: AppModel
+    let rule: Rule
+
+    var body: some View {
+        content.frame(width: 96, height: 30, alignment: .leading)
+    }
+
+    @ViewBuilder private var content: some View {
         #if DEBUG
-        return Demo.isOn
+        if Demo.isOn { UsageLeftView(usage: Demo.usage(rule.id)) } else { report }
         #else
-        return false
+        report
         #endif
     }
 
-    private var summary: String {
-        let p = rule.plan
-        let reset = p.resetAt == .midnight ? "" : " · " + String(localized: "resets \(p.resetAt.text)")
-        switch p.kind {
-        case .schedule: return "\(p.start.text) – \(p.end.text) · \(p.days.dayText)"
-        case .limit: return String(localized: "\(minutesText(p.limitMinutes)) a day · \(p.days.dayText)") + reset
-        case .timeout: return String(localized: "\(minutesText(p.breakMinutes)) break after \(minutesText(p.limitMinutes)) · \(p.days.dayText)") + reset
-        case .place:
-            let place: String = switch p.places.count {
-            case 0: String(localized: "No place yet")
-            case 1: p.places[0].name
-            default: String(localized: "\(p.places[0].name) + \(p.places.count - 1) more")
-            }
-            let ending = p.untilLeave ? String(localized: "until you leave") : String(localized: "for \(minutesText(p.placeMinutes))")
-            return "\(place) · \(ending) · \(p.days.dayText)"
-        }
-    }
-
-    @ViewBuilder private func statusPill(_ s: RuleStatus) -> some View {
-        switch s {
-        case .off: Pill(text: String(localized: "Off"), tint: Palette.faint)
-        case .waiting(let next):
-            if let next { Pill(text: String(localized: "Starts \(Fmt.moment(next, now: model.now))")) } else { Pill(text: String(localized: "No days")) }
-        case .running(let until): Pill(text: String(localized: "Until \(Fmt.moment(until, now: model.now))"), tint: Palette.brass, icon: "lock.fill")
-        case .counting: Pill(text: String(localized: "Counting"), tint: Palette.sage)
-        case .resting: Pill(text: String(localized: "Not today"), tint: Palette.faint)
-        case .reached: Pill(text: String(localized: "Used up"), tint: Palette.rose, icon: "lock.fill")
-        case .onBreak(let until): Pill(text: String(localized: "Break until \(Fmt.time(until))"), tint: Palette.brass, icon: "cup.and.saucer.fill")
-        case .stopped(let until): Pill(text: String(localized: "Stopped until \(Fmt.moment(until, now: model.now))"), tint: Palette.faint, icon: "pause.fill")
-        case .atPlace: Pill(text: String(localized: "Until you leave"), tint: Palette.brass, icon: "lock.fill")
-        case .away:
-            if model.isAtPlace(rule) { Pill(text: String(localized: "Done for now"), tint: Palette.faint) }
-            else { Pill(text: String(localized: "When you arrive"), icon: "mappin") }
+    @ViewBuilder private var report: some View {
+        if let slot = model.state.slot(of: rule.id) {
+            // the usage line's own report, in a narrow frame: it draws the minutes left as a number (UsageView)
+            DeviceActivityReport(.init(UsageSummary.context(slot: slot)), filter: UsageLine.filter(for: rule, model: model))
+                .id(model.reportEpoch)
         }
     }
 }

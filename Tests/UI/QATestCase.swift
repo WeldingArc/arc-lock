@@ -67,11 +67,12 @@ class QATestCase: XCTestCase {
         (bar.exists ? bar : app.buttons[name].firstMatch).tap()
     }
 
-    /// Blocks tab → + → "New …".
+    /// Blocks tab → + → "New …" (1.3: the New block sheet's rows are named newblock.<kind>).
     func newBlock(_ item: String, name: String) {
         tab("Blocks")
         app.buttons["Add a block"].firstMatch.tap()
-        let entry = app.buttons[item].firstMatch
+        let kind = ["New schedule": "schedule", "New daily limit": "limit", "New time-out": "timeout", "New place block": "place"][item] ?? item
+        let entry = app.buttons["newblock.\(kind)"].firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 5), item)
         entry.tap()
         XCTAssertTrue(app.navigationBars.buttons["Save"].waitForExistence(timeout: 5), "the editor opens")
@@ -119,6 +120,39 @@ class QATestCase: XCTestCase {
         }
         XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the editor closes after Save", file: file, line: line)
         return Date().timeIntervalSince(started)
+    }
+
+    /// Replaces what a text field holds with `text` (tapped at its end, so every old character is deleted).
+    func replace(_ field: XCUIElement, with text: String) {
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        // (a value can look like the placeholder: the hour 9 under the prompt 9; deleting from an empty box is harmless)
+        let old = (field.value as? String) ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(old.count, 4) + 1))
+        field.typeText(text)
+    }
+
+    /// The value VoiceOver reads for a control ("9:00 AM", "30 min"), with iOS's narrow spaces made plain.
+    func value(_ element: XCUIElement) -> String {
+        ((element.value as? String) ?? "").replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{00A0}", with: " ")
+    }
+
+    /// An element anywhere by its label (dial knobs and rings aren't buttons).
+    func any(_ label: String) -> XCUIElement { app.descendants(matching: .any)[label].firstMatch }
+
+    /// Cancel on a sheet with changes asks first: answers Discard.
+    func cancelAndDiscard() {
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        let discard = app.buttons["Discard"].firstMatch
+        if discard.waitForExistence(timeout: 2) { discard.tap() }
+    }
+
+    /// Closes "Discard your changes?" without discarding (iOS 26 and later show it as a popover with only Discard:
+    /// a tap outside keeps editing).
+    func keepEditing() {
+        let keep = app.buttons["Keep editing"].firstMatch
+        if keep.exists && keep.isHittable { keep.tap(); return }
+        let outside = app.otherElements["PopoverDismissRegion"].firstMatch
+        if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap() }
     }
 
     /// Flips a switch (tapping the middle of its row only selects the row).

@@ -13,8 +13,47 @@ struct UsageSummary: Equatable {
     static func context(slot: Int) -> String { "slot.\(slot)" }
 }
 
+/// A daily limit's minutes left, big and thin in the limit color (rose): "13 min left", or "0 min left" once it's used
+/// up. Drawn by the report extension at the start of the limit's row on the Blocks list.
+struct UsageLeftView: View {
+    let usage: UsageSummary
+    /// Frames narrower than this get the number instead of the line.
+    static let maxWidth: CGFloat = 130
+
+    var body: some View {
+        let left = max(0, (usage.limit ?? 0) - usage.minutes)
+        let rose = Color(.sRGB, red: Double((ArcTheme.current.colors.rose >> 16) & 0xFF) / 255,
+                         green: Double((ArcTheme.current.colors.rose >> 8) & 0xFF) / 255,
+                         blue: Double(ArcTheme.current.colors.rose & 0xFF) / 255)
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(verbatim: "\(left)")
+                .font(.system(size: 21, weight: .light))
+                .monospacedDigit()
+            Text(String(localized: "min left"))
+                .font(.system(size: 13))
+        }
+        .foregroundStyle(rose)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct UsageView: View {
     let usage: UsageSummary
+
+    /// 1.3: given a narrow frame (the start of a daily limit's row on the Blocks list), the same count is drawn as a
+    /// big "13 min left" (UsageLeftView); a report extension may declare only 20 scenes, so both use one.
+    var body: some View {
+        GeometryReader { g in
+            if g.size.width < UsageLeftView.maxWidth, usage.limit != nil {
+                UsageLeftView(usage: usage)
+            } else {
+                line
+            }
+        }
+    }
 
     // the chosen theme's colors (Shared/Themes.swift)
     private static func color(_ hex: UInt32) -> Color {
@@ -25,7 +64,7 @@ struct UsageView: View {
     private static var faint: Color { color(ArcTheme.current.colors.faint) }
     private static var track: Color { ArcTheme.current.isLight ? .black.opacity(0.06) : .white.opacity(0.07) }
 
-    var body: some View {
+    private var line: some View {
         VStack(alignment: .leading, spacing: 7) {
             if let limit = usage.limit, limit > 0 {
                 let part = min(1, Double(usage.minutes) / Double(limit))

@@ -302,11 +302,12 @@ struct TokenIcons: View {
 struct DayChips: View {
     @Binding var days: Set<Int>
     var disabled = false
+    var color: Color = Palette.brass
     var body: some View {
         let cal = Calendar.current
         let symbols = cal.veryShortStandaloneWeekdaySymbols
         let order = (0..<7).map { (cal.firstWeekday - 1 + $0) % 7 + 1 }
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             ForEach(order, id: \.self) { day in
                 let on = days.contains(day)
                 Button {
@@ -315,12 +316,13 @@ struct DayChips: View {
                     Text(symbols[day - 1])
                         .font(.p(14, on ? .semibold : .regular, .callout))
                         .foregroundStyle(on ? Palette.night : Palette.muted)
-                        .frame(width: 38, height: 38)
-                        .background(Circle().fill(on ? Palette.brass : Palette.wash(0.04)))
-                        .overlay(Circle().strokeBorder(on ? .clear : Palette.line, lineWidth: 1))
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(on ? color : Palette.card))
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(disabled)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityLabel(cal.standaloneWeekdaySymbols[day - 1])
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
@@ -366,6 +368,14 @@ extension TimeOfDay {
         self.init(c.hour ?? 0, c.minute ?? 0)
     }
     var text: String { Fmt.time(date) }
+    /// "9 AM" on the hour, else "9:30 AM" (the reader's clock style).
+    var short: String {
+        guard minute == 0 else { return text }
+        let f = DateFormatter()
+        f.locale = .current
+        f.setLocalizedDateFormatFromTemplate("j")
+        return f.string(from: date)
+    }
 }
 
 func durationText(_ seconds: TimeInterval) -> String {
@@ -377,3 +387,261 @@ func durationText(_ seconds: TimeInterval) -> String {
 }
 
 func minutesText(_ minutes: Int) -> String { durationText(TimeInterval(minutes * 60)) }
+
+/// "11 PM" on the hour, else "11:30 PM" (rows' short times, 1.3).
+func shortTime(_ d: Date) -> String {
+    let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+    return TimeOfDay(c.hour ?? 0, c.minute ?? 0).short
+}
+
+// MARK: - 1.3: the arc look (prototype v6, build/prototype-1.3)
+
+extension Palette {
+    /// A kind of block's own color (Shared/Themes.swift): the accent (brass) for schedules, rose for daily limits, sage
+    /// for time-outs and places.
+    static func kind(_ k: RuleKind) -> Color { Color(hex: ArcTheme.current.colors.kind(k)) }
+    /// A schedule's window that runs past midnight, on the dials.
+    static var overnight: Color { accentDark }
+    /// The unfilled part of a ring (on Paper the raised card color is almost the background, so a light grey).
+    static var track: Color { ArcTheme.current.isLight ? Color.black.opacity(0.09) : cardHi }
+    /// Borders of typing boxes and dashed rows.
+    static var edge: Color { wash(0.16) }
+}
+
+/// The sizes of the big, thin numbers inside dials and at the start of rows.
+enum NumberSize {
+    case dial, row, sheet
+    var number: CGFloat { switch self { case .dial: 40; case .row: 21; case .sheet: 30 } }
+    var unit: CGFloat { switch self { case .dial: 15; case .row: 13; case .sheet: 14 } }
+    var weight: PWeight { switch self { case .dial, .sheet: .extraLight; case .row: .light } }
+}
+
+/// "8 hr", "45 min" or "1 hr" + "30 min" under it: a big thin number with its unit small beside it (the prototype's
+/// bigDur). Hours and minutes are words of their own, so Korean reads "8 시간".
+struct DurationNumber: View {
+    let minutes: Int
+    var size: NumberSize = .dial
+    var color: Color = Palette.ink
+    /// One line ("1 hr 30 min") instead of the minutes under the hours.
+    var oneLine = false
+
+    var body: some View {
+        let h = minutes / 60, m = minutes % 60
+        if minutes < 60 {
+            NumberUnit(number: "\(minutes)", unit: String(localized: "min"), size: size, color: color)
+        } else if oneLine || m == 0 {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                NumberUnit(number: "\(h)", unit: String(localized: "hr"), size: size, color: color)
+                if m > 0 { NumberUnit(number: "\(m)", unit: String(localized: "min"), size: size, color: color) }
+            }
+        } else {
+            VStack(spacing: 0) {
+                NumberUnit(number: "\(h)", unit: String(localized: "hr"), size: size, color: color)
+                Text("\(m) min").font(.p(size == .dial ? 18 : 15, .light)).monospacedDigit().foregroundStyle(color)
+            }
+        }
+    }
+}
+
+/// A number with a small unit after it ("150 m", "7 days").
+struct NumberUnit: View {
+    let number: String
+    let unit: String
+    var size: NumberSize = .dial
+    var color: Color = Palette.ink
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(verbatim: number)
+                .font(.p(size.number, size.weight, .largeTitle))
+                .monospacedDigit()
+                .tracking(-0.5)
+                .foregroundStyle(color)
+            Text(verbatim: unit)
+                .font(.p(size.unit, .regular, .footnote))
+                .foregroundStyle(size == .row ? color.opacity(0.85) : Palette.muted)
+                .padding(.trailing, 4)
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+}
+
+extension View {
+    /// A card: the theme's card color with soft corners, for the parts of a sheet.
+    func card(padding: CGFloat = 14, color: Color = Palette.card) -> some View {
+        self.padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(color, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    /// A row of a list drawn as its own card (the lists use listRowSpacing for the gaps between them).
+    func cardRow(_ color: Color = Palette.card) -> some View {
+        listRowBackground(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color))
+    }
+
+    /// A section header in the prototype's style: small, plain case, muted.
+    func sectionHeader() -> some View {
+        font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).textCase(nil)
+    }
+}
+
+/// A round − or + button for stepping a number (48 points, so it's easy to hit).
+struct StepButton: View {
+    let plus: Bool
+    let label: LocalizedStringKey
+    var color: Color = Palette.brass
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: plus ? "plus" : "minus")
+                .font(.system(size: 20, weight: .regular))
+                .foregroundStyle(color)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(Palette.card))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
+        .buttonRepeatBehavior(.enabled)
+    }
+}
+
+/// A small rounded choice (presets like "1 hr", "7 days"): filled with the color when chosen.
+struct ChipButton: View {
+    let title: String
+    let on: Bool
+    var color: Color = Palette.brass
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.p(14, on ? .medium : .regular, .subheadline))
+                .foregroundStyle(on ? Palette.night : Palette.muted)
+                .padding(.horizontal, 13)
+                .frame(minHeight: 38)
+                .background(Capsule().fill(on ? color : Palette.card))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Two or three choices side by side in one capsule; the chosen one is filled with `color`.
+struct SegmentedChoice<Value: Hashable>: View {
+    let options: [(Value, LocalizedStringKey)]
+    @Binding var value: Value
+    var color: Color = Palette.brass
+    var disabled = false
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                let on = option.0 == value
+                Button { value = option.0 } label: {
+                    Text(option.1)
+                        .font(.p(14, on ? .medium : .regular, .subheadline))
+                        .foregroundStyle(on ? Palette.night : Palette.muted)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? color : .clear))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Palette.track))
+        .disabled(disabled)
+    }
+}
+
+/// A switch in a card: its name, a short line under it, and the switch (tinted with the accent).
+struct ToggleCard: View {
+    let title: LocalizedStringKey
+    var subtitle: String?
+    @Binding var isOn: Bool
+    var disabled = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Toggle(isOn: $isOn) {
+                Text(title).font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
+            }
+            .tint(Palette.brass)
+            .disabled(disabled)
+            if let subtitle {
+                Text(subtitle).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.trailing, 60)
+            }
+        }
+    }
+}
+
+/// A note about what can't change right now: thin accent border, light accent text.
+struct LockNote: View {
+    let text: String
+    var icon = "lock.fill"
+    var tint = Palette.brass
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(tint)
+            Text(text).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(tint.opacity(0.6), lineWidth: 1))
+    }
+}
+
+/// A full-width button for deleting or stopping: a card with the warning color.
+struct DangerButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.p(16, .regular, .body))
+            .foregroundStyle(Palette.rose)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card.opacity(configuration.isPressed ? 0.7 : 1)))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+/// A typing box: the raised card color with a thin border.
+struct FieldBox: ViewModifier {
+    var focused = false
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 12)
+            .frame(minHeight: 46)
+            .background(Palette.cardHi, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(focused ? Palette.brass.opacity(0.8) : Palette.edge, lineWidth: 1))
+    }
+}
+
+extension View {
+    func fieldBox(focused: Bool = false) -> some View { modifier(FieldBox(focused: focused)) }
+}
+
+/// The small accent button inside a typing row ("Set", "Add").
+struct SetButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.p(15, .medium, .subheadline))
+            .foregroundStyle(Palette.night)
+            .padding(.horizontal, 14)
+            .frame(minWidth: 52, minHeight: 44)
+            .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(Palette.brass.opacity(configuration.isPressed ? 0.8 : (enabled ? 1 : 0.4))))
+            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+    }
+}

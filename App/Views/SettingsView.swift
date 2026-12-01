@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Settings as a native form: Strict lock, deletion protection, heads-ups, Appearance (theme and app icon), Close the
-/// gaps (guides), About.
+/// Settings (1.3): each switch in its own card with what it does under its name (Strict lock, deletion protection,
+/// heads-ups), Appearance (theme and app icon), Close the gaps (guides), About.
 struct SettingsTab: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
@@ -18,31 +18,17 @@ struct SettingsTab: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollViewReader { proxy in
-                Form {
+                List {
                     strictSection
                     protectionSection
-                    Section {
-                        Toggle("Heads-up notifications", isOn: Binding(get: { model.state.headsUp }, set: { on in
-                            model.setHeadsUp(on)
-                            if on { Task { await model.headsUpOn(); await readNotifications() } }
-                        }))
-                        if model.state.headsUp && notificationsOff {
-                            Text("Notifications are off for Arc Lock, so heads-ups can't arrive. You can turn them on in Settings › Notifications › Arc Lock.")
-                                .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.rose)
-                            Button("Open Settings") {
-                                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
-                            }
-                        }
-                    } footer: {
-                        Text("Before a block starts, a daily limit runs out, or a time-out's break begins.")
-                    }
-                    .listRowBackground(Palette.card)
+                    headsUpSection
                     appearanceSection
                         .id("appearance")
                     // the guides sit at the bottom, above About (Josh 2026-12-01)
                     gapsSection
                     aboutSection
                 }
+                .listRowSpacing(6)
                 .themedList()
                 .navigationTitle("Settings")
                 .guideDestinations()
@@ -76,70 +62,106 @@ struct SettingsTab: View {
 
     private var strictSection: some View {
         Section {
-            Toggle("Strict lock", isOn: Binding(get: { model.state.strictLock },
-                                                set: { on in
-                                                    switch model.setStrictLock(on) {
-                                                    case .refused(let why): model.problem = why
-                                                    case .saved, .scheduled:
-                                                        if !on, !model.heldRules.isEmpty || model.sessionHeld {
-                                                            model.toast = String(localized: "Strict lock is off. Blocks running now stay strict until they reset or end.")
-                                                        }
-                                                    }
-                                                }))
-            ForEach(model.heldRules) { rule in
-                if let until = model.strictHold(rule) {
-                    LabeledContent {
-                        Text("Strict until \(model.holdText(rule, until))").foregroundStyle(Palette.brass)
-                    } label: {
-                        Label { BlockName(rule: rule) } icon: { Image(systemName: "lock") }
+            VStack(alignment: .leading, spacing: 8) {
+                ToggleCard(title: "Strict lock",
+                           subtitle: model.state.strictLock
+                           ? String(localized: "Blocks set to Strict lock can't be stopped, loosened or deleted while they run. Turning it off works right away; a block that's running or counting stays strict until its own reset, or until it ends.")
+                           : String(localized: "Off: blocks can be stopped or changed any time. A block that was running or counting when you turned it off stays strict until its own reset, or until it ends. Lock-in needs it on."),
+                           isOn: Binding(get: { model.state.strictLock }, set: { on in
+                               switch model.setStrictLock(on) {
+                               case .refused(let why): model.problem = why
+                               case .saved, .scheduled:
+                                   if !on, !model.heldRules.isEmpty || model.sessionHeld {
+                                       model.toast = String(localized: "Strict lock is off. Blocks running now stay strict until they reset or end.")
+                                   }
+                               }
+                           }))
+                ForEach(model.heldRules) { rule in
+                    if let until = model.strictHold(rule) {
+                        HStack {
+                            Label { BlockName(rule: rule) } icon: { Image(systemName: "lock") }
+                            Spacer()
+                            Text("Strict until \(model.holdText(rule, until))").foregroundStyle(Palette.brass)
+                        }
+                        .font(.p(14, .regular, .subheadline))
+                        .foregroundStyle(Palette.ink)
                     }
-                    .font(.p(15, .regular, .subheadline))
+                }
+                if let s = model.activeSession, model.sessionHeld {
+                    HStack {
+                        Label("Block now", systemImage: "lock")
+                        Spacer()
+                        Text("Strict until \(Fmt.moment(s.endsAt, now: model.now))").foregroundStyle(Palette.brass)
+                    }
+                    .font(.p(14, .regular, .subheadline))
+                    .foregroundStyle(Palette.ink)
                 }
             }
-            if let s = model.activeSession, model.sessionHeld {
-                LabeledContent {
-                    Text("Strict until \(Fmt.moment(s.endsAt, now: model.now))").foregroundStyle(Palette.brass)
-                } label: {
-                    Label("Block now", systemImage: "lock")
-                }
-                .font(.p(15, .regular, .subheadline))
-            }
-        } footer: {
-            Text(model.state.strictLock
-                 ? "Blocks set to Strict lock can't be stopped, loosened or deleted while they run. Turning it off works right away; a block that's running or counting stays strict until its own reset, or until it ends."
-                 : "Off: blocks can be stopped or changed any time. A block that was running or counting when you turned it off stays strict until its own reset, or until it ends. Lock-in needs it on.")
+            .padding(.vertical, 6)
+            .cardRow()
         }
-        .listRowBackground(Palette.card)
     }
 
     private var protectionSection: some View {
         Section {
-            Toggle("Deletion protection", isOn: Binding(get: { model.state.deletionProtection && model.state.deletionProtectionOffAt == nil },
-                                                        set: { on in
-                                                            switch model.setDeletionProtection(on) {
-                                                            case .refused(let why): model.problem = why
-                                                            case .scheduled(let at): model.toast = String(localized: "Deletion protection turns off at \(Fmt.moment(at, now: model.now)).")
-                                                            case .saved: break
-                                                            }
-                                                        }))
-            if model.state.deletionProtection, let off = model.state.deletionProtectionOffAt {
-                HStack {
-                    Text("Turns off at \(Fmt.moment(model.lockInActive ? max(off, model.state.lockInUntil ?? off) : off, now: model.now))")
-                        .foregroundStyle(Palette.brass)
-                    Spacer()
-                    Button("Keep it on") { _ = model.setDeletionProtection(true) }.buttonStyle(.borderless)
+            VStack(alignment: .leading, spacing: 8) {
+                ToggleCard(title: "Deletion protection", subtitle: protectionNote,
+                           isOn: Binding(get: { model.state.deletionProtection && model.state.deletionProtectionOffAt == nil },
+                                         set: { on in
+                                             switch model.setDeletionProtection(on) {
+                                             case .refused(let why): model.problem = why
+                                             case .scheduled(let at): model.toast = String(localized: "Deletion protection turns off at \(Fmt.moment(at, now: model.now)).")
+                                             case .saved: break
+                                             }
+                                         }))
+                if model.state.deletionProtection, let off = model.state.deletionProtectionOffAt {
+                    HStack {
+                        Text("Turns off at \(Fmt.moment(model.lockInActive ? max(off, model.state.lockInUntil ?? off) : off, now: model.now))")
+                            .foregroundStyle(Palette.brass)
+                        Spacer()
+                        Button("Keep it on") { _ = model.setDeletionProtection(true) }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(Palette.brass)
+                    }
+                    .font(.p(14, .regular, .subheadline))
                 }
-                .font(.p(15, .regular, .subheadline))
             }
-        } footer: {
-            if model.state.strictLock || !model.heldRules.isEmpty || model.sessionHeld {
-                Text(Device.isPad ? "No app can be deleted from this iPad, Arc Lock included. Turning it off waits until your strict blocks running or counting now reset or end."
-                                  : "No app can be deleted from this iPhone, Arc Lock included. Turning it off waits until your strict blocks running or counting now reset or end.")
-            } else {
-                Text(Device.isPad ? "No app can be deleted from this iPad, Arc Lock included." : "No app can be deleted from this iPhone, Arc Lock included.")
-            }
+            .padding(.vertical, 6)
+            .cardRow()
         }
-        .listRowBackground(Palette.card)
+    }
+
+    private var protectionNote: String {
+        if model.state.strictLock || !model.heldRules.isEmpty || model.sessionHeld {
+            return Device.isPad ? String(localized: "No app can be deleted from this iPad, Arc Lock included. Turning it off waits until your strict blocks running or counting now reset or end.")
+                                : String(localized: "No app can be deleted from this iPhone, Arc Lock included. Turning it off waits until your strict blocks running or counting now reset or end.")
+        }
+        return Device.isPad ? String(localized: "No app can be deleted from this iPad, Arc Lock included.")
+                            : String(localized: "No app can be deleted from this iPhone, Arc Lock included.")
+    }
+
+    private var headsUpSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                ToggleCard(title: "Heads-up notifications",
+                           subtitle: String(localized: "Before a block starts, a daily limit runs out, or a time-out's break begins."),
+                           isOn: Binding(get: { model.state.headsUp }, set: { on in
+                               model.setHeadsUp(on)
+                               if on { Task { await model.headsUpOn(); await readNotifications() } }
+                           }))
+                if model.state.headsUp && notificationsOff {
+                    Text("Notifications are off for Arc Lock, so heads-ups can't arrive. You can turn them on in Settings › Notifications › Arc Lock.")
+                        .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(Palette.brass)
+                }
+            }
+            .padding(.vertical, 6)
+            .cardRow()
+        }
     }
 
     // MARK: close the gaps
@@ -147,12 +169,15 @@ struct SettingsTab: View {
     private var gapsSection: some View {
         Section {
             NavigationLink(value: GuideRoute.gaps) {
-                Label { Text("Close the gaps").foregroundStyle(Palette.ink) } icon: { Image(systemName: "checklist") }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Close the gaps").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
+                    Text("Step-by-step guides that help a block cover more: YouTube in the Google app, Brave, links in other apps and more.")
+                        .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+                }
+                .padding(.vertical, 4)
             }
-        } footer: {
-            Text("Step-by-step guides that help a block cover more: YouTube in the Google app, Brave, links in other apps and more.")
+            .cardRow()
         }
-        .listRowBackground(Palette.card)
     }
 
     // MARK: appearance
@@ -160,7 +185,7 @@ struct SettingsTab: View {
     private var appearanceSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Theme")
+                Text("Theme").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
                 HStack(spacing: 2) {
                     ForEach(ArcTheme.allCases) { t in
                         let on = t.rawValue == themeRaw
@@ -179,9 +204,10 @@ struct SettingsTab: View {
                     }
                 }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
+            .cardRow()
             VStack(alignment: .leading, spacing: 10) {
-                Text("App icon")
+                Text("App icon").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
                 HStack(spacing: 2) {
                     ForEach(ArcTheme.allCases) { t in
                         let on = t == icon
@@ -202,14 +228,13 @@ struct SettingsTab: View {
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
+                Text("iOS shows a short message when the icon changes.").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
+            .cardRow()
         } header: {
-            Text("Appearance")
-        } footer: {
-            Text("iOS shows a short message when the icon changes.")
+            Text("Appearance").sectionHeader()
         }
-        .listRowBackground(Palette.card)
     }
 
     private static var currentIcon: ArcTheme {
@@ -232,26 +257,32 @@ struct SettingsTab: View {
     private var aboutSection: some View {
         Section {
             DisclosureGroup(isExpanded: $aboutOpen) {
-                link("How Arc Lock works", "https://github.com/WeldingArc/arc-lock#how-it-works")
-                link("Source code (MIT)", "https://github.com/WeldingArc/arc-lock")
-                link("Privacy: Arc Lock collects nothing", "https://github.com/WeldingArc/arc-lock/blob/main/PRIVACY.md")
-                link("Report a problem", "https://github.com/WeldingArc/arc-lock/issues")
-                Button { showGuide = true } label: {
-                    HStack {
-                        Text("Extra protection with a friend").foregroundStyle(Palette.ink)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary)
+                VStack(spacing: 0) {
+                    link("How Arc Lock works", "https://github.com/WeldingArc/arc-lock#how-it-works")
+                    link("Source code (MIT)", "https://github.com/WeldingArc/arc-lock")
+                    link("Privacy: Arc Lock collects nothing", "https://github.com/WeldingArc/arc-lock/blob/main/PRIVACY.md")
+                    link("Report a problem", "https://github.com/WeldingArc/arc-lock/issues")
+                    Button { showGuide = true } label: {
+                        HStack {
+                            Text("Extra protection with a friend").foregroundStyle(Palette.ink)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.faint)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                .font(.p(15, .regular, .subheadline))
             } label: {
-                Text("About").foregroundStyle(Palette.ink)
+                Text("About").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
             }
+            .padding(.vertical, 4)
+            .cardRow()
         } footer: {
             Text("Arc Lock \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · Open source, no account, no ads.")
+                .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
         }
-        .listRowBackground(Palette.card)
     }
 
     private func link(_ title: LocalizedStringKey, _ url: String) -> some View {
@@ -259,87 +290,112 @@ struct SettingsTab: View {
             HStack {
                 Text(title).foregroundStyle(Palette.ink)
                 Spacer()
-                Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary)
+                Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.faint)
             }
+            .frame(minHeight: 44)
         }
     }
 }
 
-/// Lock in, step 1: how many days (14 at most) and LOCK typed; step 2 (LockInConfirm) says what it does and asks for
-/// "I am sure" held for 3 seconds.
+/// Lock in, step 1 (1.3): how many days on a 14-day ring (typed, stepped or a chip), what that means, and LOCK typed;
+/// step 2 (LockInConfirm) says what it does and asks for "I am sure" held for 3 seconds.
 struct LockInSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var days = 7
     @State private var typed = ""
+    @State private var typingDays = false
     @State private var confirming = false
     /// The end shown when Lock in was tapped: the warning page and the lock-in keep it, even past midnight.
     @State private var shownEnd: Date?
     @State private var refusal: String?
+    @State private var askDiscard = false
     @FocusState private var wordFocused: Bool
+    /// Days typed but not Set yet: Lock in applies them first.
+    @StateObject private var pending = PendingEntry()
     private let choices = [1, 3, 7, 14]
     private var end: Date { model.lockInEnd(days: days) }
     private var word: String { String(localized: "LOCK") }
+    private var wordTyped: Bool { typed.trimmingCharacters(in: .whitespaces).uppercased() == word.uppercased() }
+    private var changed: Bool { days != 7 || !typed.isEmpty || typingDays }
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                Backdrop()
-                ScrollView {
-                    VStack(spacing: 20) {
-                        ArcMark(size: 64).padding(.top, 12)
-                        Text("Lock in").font(.p(32, .extraLight, .largeTitle)).foregroundStyle(Palette.ink)
-                        Text("For the days you choose, rules can only get stricter: none can be loosened, stopped or deleted, and no app can be deleted. There is no early exit.")
-                            .font(.p(15, .regular)).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-                        HStack(spacing: 8) {
-                            ForEach(choices, id: \.self) { d in
-                                Button { days = d } label: {
-                                    Text("\(d)d")
-                                        .font(.p(15, days == d ? .semibold : .regular))
-                                        .foregroundStyle(days == d ? Palette.night : Palette.muted)
-                                        .frame(maxWidth: .infinity, minHeight: 42)
-                                        .background(Capsule().fill(days == d ? Palette.brass : Palette.wash(0.04)))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(Text("\(d) days"))
-                            }
+            ScrollView {
+                VStack(spacing: 16) {
+                    DaysDial(days: $days) {
+                        Button { typingDays.toggle() } label: {
+                            NumberUnit(number: "\(days)", unit: days == 1 ? String(localized: "day") : String(localized: "days"))
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(typingDays ? Palette.brass : .clear, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                                .contentShape(Rectangle())
                         }
-                        Text("Through \(Fmt.lastDay(endingAt: end))").font(.p(20, .light)).foregroundStyle(Palette.ink)
-                        if !model.state.strictLock {
-                            Text("Lock-in needs Strict lock. Turn it on in Settings first.")
-                                .font(.p(14, .regular)).foregroundStyle(Palette.rose).multilineTextAlignment(.center)
-                        }
-                        Card {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("Type \(word) to confirm").font(.p(14, .regular)).foregroundStyle(Palette.muted)
-                                TextField(text: $typed, prompt: Text(word).foregroundStyle(Palette.faint)) { Text("Confirmation") }
-                                    .font(.p(20, .light))
-                                    .textInputAutocapitalization(.characters)
-                                    .autocorrectionDisabled()
-                                    .focused($wordFocused)
-                                    .submitLabel(.done)
-                                    .onSubmit { wordFocused = false }
-                                    .onChange(of: typed) { _, t in
-                                        // typed: the keyboard closes, so the button under it shows (on an iPhone the
-                                        // keyboard covered it, and Return didn't close it; found on Josh's phone)
-                                        if t.trimmingCharacters(in: .whitespaces).uppercased() == word.uppercased() { wordFocused = false }
-                                    }
-                            }
-                        }
-                        Button("Lock in through \(Fmt.lastDay(endingAt: end))") {
-                            // the warning and the hold come next; say now if it can't start at all
-                            if let why = model.lockInRefusal(days: days) { refusal = why } else { shownEnd = end; confirming = true }
-                        }
-                        .buttonStyle(BrassButton())
-                        .disabled(typed.trimmingCharacters(in: .whitespaces).uppercased() != word.uppercased())
-                        .opacity(typed.trimmingCharacters(in: .whitespaces).uppercased() == word.uppercased() ? 1 : 0.5)
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Number of days"))
+                        .accessibilityValue(Text("\(days) days"))
+                        .accessibilityHint(Text("Tap to type a value."))
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 32)
+                    .padding(.top, 8)
+                    if typingDays {
+                        NumberEntry(caption: "Type a number of days, 1 to 14.", unit: "days", range: Limits.lockInDays, initial: days,
+                                    outside: String(localized: "Choose from 1 to 14 days."), pending: pending,
+                                    set: { days = $0; typingDays = false }, cancel: { typingDays = false })
+                    } else {
+                        Text("Drag the ring, or tap the number to type.").hint()
+                        FlowLayout(spacing: 6, lineSpacing: 6, centered: true) {
+                            ForEach(choices, id: \.self) { d in
+                                ChipButton(title: d == 1 ? String(localized: "1 day") : String(localized: "\(d) days"), on: days == d) { days = d }
+                            }
+                        }
+                    }
+                    Text("Through \(Fmt.lastDay(endingAt: end)). Rules can only get stricter: nothing can be loosened or deleted, and no app can be deleted. There is no early exit.")
+                        .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !model.state.strictLock {
+                        Text("Lock-in needs Strict lock. Turn it on in Settings first.")
+                            .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.rose).multilineTextAlignment(.center)
+                    }
+                    TextField(text: $typed, prompt: Text("Type \(word)").foregroundStyle(Palette.faint)) { Text("Type \(word) to confirm") }
+                        .font(.p(18, .regular, .body))
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .focused($wordFocused)
+                        .submitLabel(.done)
+                        .onSubmit { wordFocused = false }
+                        .onChange(of: typed) { _, t in
+                            // typed: the keyboard closes, so the button under it shows (on an iPhone the keyboard covered
+                            // it, and Return didn't close it; found on Josh's phone)
+                            if t.trimmingCharacters(in: .whitespaces).uppercased() == word.uppercased() { wordFocused = false }
+                        }
+                        .fieldBox(focused: wordFocused)
+                    Button("Lock in through \(Fmt.lastDay(endingAt: end))") {
+                        // days typed but not Set count (or say why not); the warning and the hold come next; say now if it
+                        // can't start at all
+                        guard pending.commit() else { return }
+                        if let why = model.lockInRefusal(days: days) { refusal = why } else { shownEnd = end; confirming = true }
+                    }
+                    .buttonStyle(BrassButton())
+                    .disabled(!wordTyped)
+                    .opacity(wordTyped ? 1 : 0.5)
                 }
-                .scrollDismissesKeyboard(.interactively)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 32)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
             }
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.foregroundStyle(Palette.muted) } }
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: days) { _, _ in typingDays = false }       // the ring: the typed days are stale
+            .background(Palette.night)
+            .navigationTitle("Lock in")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { if changed { askDiscard = true } else { dismiss() } }
+                }
+            }
+            .discardQuestion($askDiscard) { dismiss() }
             .navigationDestination(isPresented: $confirming) {
                 LockInConfirm(days: days, end: shownEnd ?? end, done: { dismiss() }).environmentObject(model)
             }
@@ -348,6 +404,7 @@ struct LockInSheet: View {
             .onAppear { if Demo.shot == "lockin-confirm" { typed = word; confirming = true } }
             #endif
         }
+        .interactiveDismissDisabled(changed)
         .presentationBackground(Palette.night)
     }
 }

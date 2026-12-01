@@ -29,10 +29,10 @@ struct PlacePicker: View {
                     UserAnnotation()
                     if let center {
                         MapCircle(center: center, radius: radius)
-                            .foregroundStyle(Palette.brass.opacity(0.22))
-                            .stroke(Palette.brass, lineWidth: 2)
+                            .foregroundStyle(Palette.kind(.place).opacity(0.22))
+                            .stroke(Palette.kind(.place), lineWidth: 2)
                         Marker(name.isEmpty ? String(localized: "Place") : name, systemImage: "lock.fill", coordinate: center)
-                            .tint(Palette.brass)
+                            .tint(Palette.kind(.place))
                     }
                 }
                 .mapControls {
@@ -235,10 +235,10 @@ struct PlacesPreview: View {
             ForEach(Array(spots.enumerated()), id: \.offset) { _, spot in
                 let c = CLLocationCoordinate2D(latitude: spot.latitude, longitude: spot.longitude)
                 MapCircle(center: c, radius: spot.radius)
-                    .foregroundStyle(Palette.brass.opacity(0.22))
-                    .stroke(Palette.brass, lineWidth: 2)
+                    .foregroundStyle(Palette.kind(.place).opacity(0.22))
+                    .stroke(Palette.kind(.place), lineWidth: 2)
                 Marker(spot.name, systemImage: "lock.fill", coordinate: c)
-                    .tint(Palette.brass)
+                    .tint(Palette.kind(.place))
             }
         }
         .id(spots)            // other places redraw the map around them
@@ -255,5 +255,91 @@ struct PlacesPreview: View {
         let latSpan = min((lats.max()! - lats.min()!) * 111_000 * 1.3 + margin, 15_000_000)
         let lonSpan = min((lons.max()! - lons.min()!) * 111_000 * max(cos(center.latitude * .pi / 180), 0.1) * 1.3 + margin, 15_000_000)
         return MKCoordinateRegion(center: center, latitudinalMeters: latSpan, longitudinalMeters: lonSpan)
+    }
+}
+
+/// A place block's map in the editor (1.3): its circles, the chosen one with a knob on its edge. Drag the knob to make
+/// the circle bigger or smaller (100 to 1000 m, in steps of 10 m); when you let go the map zooms to fit it again. The
+/// map itself doesn't move under a finger, so the screen still scrolls over it.
+struct PlaceRadiusMap: View {
+    let spots: [PlaceSpot]
+    let selected: Int
+    @Binding var radius: Double
+    var color: Color = Palette.kind(.place)
+    var readOnly = false
+
+    @State private var camera: MapCameraPosition = .automatic
+    /// Meters per point while a drag is under way (the map holds still meanwhile).
+    @State private var dragScale: Double?
+    /// Redraws the knob when the map has moved.
+    @State private var cameraTick = 0
+
+    private var spot: PlaceSpot { spots[min(max(selected, 0), spots.count - 1)] }
+    private var center: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: spot.latitude, longitude: spot.longitude) }
+
+    var body: some View {
+        MapReader { proxy in
+            Map(position: $camera, interactionModes: []) {
+                ForEach(Array(spots.enumerated()), id: \.offset) { i, s in
+                    let c = CLLocationCoordinate2D(latitude: s.latitude, longitude: s.longitude)
+                    let on = i == min(max(selected, 0), spots.count - 1)
+                    MapCircle(center: c, radius: on ? radius : s.radius)
+                        .foregroundStyle(color.opacity(on ? 0.2 : 0.1))
+                        .stroke(color.opacity(on ? 1 : 0.5), lineWidth: on ? 2 : 1)
+                    Marker(s.name, systemImage: "lock.fill", coordinate: c).tint(color)
+                }
+            }
+            .mapStyle(.standard(pointsOfInterest: .excludingAll))
+            .onMapCameraChange(frequency: .continuous) { _ in cameraTick &+= 1 }
+            .overlay {
+                if !readOnly, let c = proxy.convert(center, to: .local), let edge = edgePoint(proxy) {
+                    let _ = cameraTick
+                    DialKnob()
+                        .position(edge)
+                        .gesture(
+                            DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                                .onChanged { v in
+                                    if dragScale == nil {
+                                        let pts = max(hypot(edge.x - c.x, edge.y - c.y), 1)
+                                        dragScale = radius / Double(pts)
+                                    }
+                                    guard let k = dragScale else { return }
+                                    let meters = Double(hypot(v.location.x - c.x, v.location.y - c.y)) * k
+                                    let r = min(max((meters / 10).rounded() * 10, Limits.placeRadius.lowerBound), Limits.placeRadius.upperBound)
+                                    if r != radius { radius = r }
+                                }
+                                .onEnded { _ in
+                                    dragScale = nil
+                                    withAnimation(.easeInOut(duration: 0.35)) { fit() }
+                                }
+                        )
+                        .accessibilityElement()
+                        .accessibilityLabel(Text("Area size"))
+                        .accessibilityValue(Text(verbatim: distanceText(radius)))
+                        .accessibilityAdjustableAction { dir in
+                            radius = min(max(radius + (dir == .increment ? 50 : -50), Limits.placeRadius.lowerBound), Limits.placeRadius.upperBound)
+                            fit()
+                        }
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
+        .onAppear(perform: fit)
+        .onChange(of: selected) { _, _ in withAnimation { fit() } }
+        .onChange(of: radius) { _, _ in if dragScale == nil { withAnimation(.easeInOut(duration: 0.25)) { fit() } } }
+        .onChange(of: spots) { _, _ in if dragScale == nil { fit() } }
+    }
+
+    /// The circle's edge, straight out to the lower right of the pin (where the prototype's knob sits).
+    private func edgePoint(_ proxy: MapProxy) -> CGPoint? {
+        let r = radius * 0.7071
+        let dLat = -r / 111_320
+        let dLon = r / (111_320 * max(cos(spot.latitude * .pi / 180), 0.01))
+        return proxy.convert(CLLocationCoordinate2D(latitude: spot.latitude + dLat, longitude: spot.longitude + dLon), to: .local)
+    }
+
+    private func fit() {
+        camera = .region(MKCoordinateRegion(center: center, latitudinalMeters: radius * 3.4, longitudinalMeters: radius * 3.4))
     }
 }

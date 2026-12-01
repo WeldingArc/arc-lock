@@ -90,32 +90,31 @@ final class SetupAndSettingsTests: QATestCase {
             app.cells.containing(NSPredicate(format: "label CONTAINS 'QA lockin'")).firstMatch.tap()
             XCTAssertTrue(app.navigationBars.buttons["Save"].firstMatch.waitForExistence(timeout: 5), "the editor opens")
         }
-        func stepper() -> XCUIElement {
-            let s = app.steppers.firstMatch
-            for _ in 0..<4 where !s.isHittable { app.swipeUp() }
-            return s
-        }
+        // 1.3: the limit's −/+ under its timer ring
+        func less() { app.buttons["Less time"].firstMatch.tap() }
+        func more() { app.buttons["More time"].firstMatch.tap() }
 
         // stricter: 30 → 25 minutes saves
         openBlock()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Stricter changes apply now'")).firstMatch.exists,
                       "the lock-in note says stricter changes apply")
-        stepper().buttons["Decrement"].tap()
+        less()
         XCTAssertFalse(app.otherElements["lockin.looser"].exists || app.staticTexts["lockin.looser"].exists, "no looser note")
         save(doubleTap: false)
 
         // looser: 25 → 35 minutes can't be saved, and says why; no Delete
         openBlock()
-        let step = stepper()
-        step.buttons["Increment"].tap()
-        step.buttons["Increment"].tap()
+        more()
+        more()
         let note = app.descendants(matching: .any)["lockin.looser"].firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 3), "the note says only stricter changes can be saved")
         XCTAssertFalse(app.navigationBars.buttons["Save"].firstMatch.isEnabled, "Save is off for a looser change")
         for _ in 0..<5 { app.swipeUp() }
         XCTAssertFalse(app.buttons["Delete block"].exists, "no Delete during a lock-in")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Delete is unavailable'")).firstMatch.exists,
+                      "it says why there's no Delete")
         attach("looser change during a lock-in")
-        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        cancelAndDiscard()
         XCTAssertTrue(mainTabs().waitForExistence(timeout: 5) && mainTabs().isHittable, "back on the list, nothing stuck")
     }
 

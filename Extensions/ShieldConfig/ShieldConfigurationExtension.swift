@@ -23,7 +23,10 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     private func make(_ holder: Holder?) -> ShieldConfiguration {
         // the chosen theme (Settings › Appearance), with its phone mark — the lock shut
         let theme = ArcTheme.current, c = theme.colors
-        let ink = UIColor(hex: c.ink), muted = UIColor(hex: c.muted), brass = UIColor(hex: c.accent), night = UIColor(hex: c.night)
+        let ink = UIColor(hex: c.ink), muted = UIColor(hex: c.muted), night = UIColor(hex: c.night)
+        // 1.3: the button wears the holding block's color (brass for schedules and Block now, rose for daily limits,
+        // sage for time-outs and places)
+        let accent = UIColor(hex: holder.map { c.kind($0.kind.ruleKind) } ?? c.accent)
         let title: String, subtitle: String
         if let h = holder {
             let when = Fmt.moment(h.until)
@@ -59,14 +62,25 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
             title: .init(text: title, color: ink),
             subtitle: .init(text: subtitle, color: muted),
             primaryButtonLabel: .init(text: L("Close"), color: night),
-            primaryButtonBackgroundColor: brass,
+            primaryButtonBackgroundColor: accent,
             secondaryButtonLabel: nil)
     }
 }
 
 /// Which block is holding something, and until when (the latest end wins: that's when it really opens).
 struct Holder {
-    enum Kind { case schedule, limit, timeout, session, place }
+    enum Kind {
+        case schedule, limit, timeout, session, place
+        /// The kind of block whose color it wears (Block now: a schedule's).
+        var ruleKind: RuleKind {
+            switch self {
+            case .schedule, .session: .schedule
+            case .limit: .limit
+            case .timeout: .timeout
+            case .place: .place
+            }
+        }
+    }
     let name: String
     let until: Date
     let kind: Kind

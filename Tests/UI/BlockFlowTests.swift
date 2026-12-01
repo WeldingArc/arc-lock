@@ -22,6 +22,7 @@ final class BlockFlowTests: QATestCase {
         pick(apps: [1]); step("apps picked")
         let beforeSave = qa("hangs")
         let took = save(confirmStart: true); step("saved")
+        print("HANG STEPS (to Save)\n" + steps.joined(separator: "\n"))
         XCTAssertEqual(qa("hangs"), beforeSave, "Save itself: no main-thread hang of 250 ms or more (\(status))")
         // the same screens a second time: is the first opening's cost a one-off?
         let beforeAgain = qa("hangs")

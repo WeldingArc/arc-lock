@@ -1,7 +1,8 @@
 import FamilyControls
 import SwiftUI
 
-/// Block chosen apps right away for a fixed time. With Strict lock (the default) it can't be stopped once started.
+/// Block now (1.3): what to block, websites by address, how long on an hours ring (typed or stepped too), and Start.
+/// With Strict lock (the default) it can't be stopped once started.
 struct BlockNowSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -18,7 +19,15 @@ struct BlockNowSheet: View {
     @State private var domains: [String] = []
     @State private var newDomain = ""
     @State private var domainError = false
-    private var nothingChosen: Bool { selection.isEmpty && domains.isEmpty }
+    @State private var typing = false
+    @State private var askDiscard = false
+    @State private var nothingError = false
+    /// What it opened with (Cancel asks before throwing changes away).
+    @State private var opened: (FamilyActivitySelection, Int)?
+    /// A length typed but not Set yet: Start applies it first.
+    @StateObject private var pending = PendingEntry()
+
+    private var nothingChosen: Bool { selection.isEmpty && domains.isEmpty && newDomain.trimmingCharacters(in: .whitespaces).isEmpty }
     /// During a lock-in nothing can be stopped, Block now included.
     private var stoppable: Bool { !model.lockInActive && (!strict || !model.strictLockActive) }
     private let presets = [15, 30, 60, 120, 240]
@@ -26,86 +35,91 @@ struct BlockNowSheet: View {
         selection.applicationTokens.count > Limits.maxApps || selection.webDomainTokens.count > Limits.maxDomains
     }
     private var endsAt: Date { model.now.addingTimeInterval(TimeInterval(minutes * 60)) }
+    private var changed: Bool {
+        guard let o = opened else { return false }
+        return selection != o.0 || minutes != o.1 || !domains.isEmpty || !newDomain.isEmpty || !strict || typing
+    }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    if selection.isEmpty {
-                        Text("Nothing chosen yet.").foregroundStyle(Palette.faint)
-                    } else {
-                        TokenIcons(selection: selection, max: 8).padding(.vertical, 4)
-                    }
-                    Button(selection.isEmpty ? "Choose apps & websites" : "Change") { showPicker = true }
-                } header: {
-                    Text("Block")
-                } footer: {
-                    if overCap {
-                        Text("Choose at most \(Limits.maxApps) apps and \(Limits.maxDomains) websites — or pick whole categories instead.")
-                            .foregroundStyle(Palette.rose)
-                    }
-                }
-                .listRowBackground(Palette.card)
-
-                websitesSection
-
-                Section {
-                    Picker("Length", selection: $minutes) {
-                        ForEach(presets, id: \.self) { m in Text(minutesText(m)).tag(m) }
-                        if !presets.contains(minutes) { Text(minutesText(minutes)).tag(minutes) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    Slider(value: Binding(get: { Double(minutes) }, set: { minutes = Int($0 / 15).clamped(1, 48) * 15 }),
-                           in: 15...720, step: 15)
-                    LabeledContent("Ends") { Text(Fmt.moment(endsAt, now: model.now)) }
-                } header: {
-                    Text("For \(minutesText(minutes))")
-                }
-                .listRowBackground(Palette.card)
-
-                Section {
-                    Toggle("Strict lock", isOn: $strict)
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        if model.lockInActive {
-                            Text("You're locked in, so it can't be stopped.")
-                        } else {
-                            Text(strict ? "Once it starts, it can't be stopped." : "You can stop it any time.")
-                            if strict && !model.strictLockActive {
-                                Text("Strict lock is off in Settings, so for now it can be stopped.").foregroundStyle(Palette.rose)
-                            }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 14) {
+                        AppsCard(title: "Block", selection: selection) { showPicker = true }
+                        if overCap {
+                            Text("Choose at most \(Limits.maxApps) apps and \(Limits.maxDomains) websites, or pick whole categories instead.")
+                                .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        WebsitesCard(domains: $domains, newDomain: $newDomain, error: $domainError,
+                                     note: String(localized: "Blocked in Safari and every other browser while Block now runs."))
+                        TimerDial(value: $minutes, range: Limits.sessionMinutes, step: 15, color: Palette.brass, label: "Block now length") {
+                            DialNumberButton(minutes: minutes, sub: "from now", typing: typing, label: "Block now length") { typing.toggle() }
+                        }
+                        .padding(.top, 4)
+                        Text("Until \(Fmt.moment(endsAt, now: model.now))").hint()
+                        if typing {
+                            LengthEntry(range: Limits.sessionMinutes, initial: minutes, pending: pending,
+                                        set: { minutes = $0; typing = false }, cancel: { typing = false })
+                                .id("typing")
+                        } else {
+                            StepRow(lessLabel: "15 minutes less", moreLabel: "15 minutes more",
+                                    middle: String(localized: "\(minutesText(Limits.sessionMinutes.lowerBound)) to \(minutesText(Limits.sessionMinutes.upperBound))"),
+                                    less: { minutes = max(Limits.sessionMinutes.lowerBound, minutes - 15) },
+                                    more: { minutes = min(Limits.sessionMinutes.upperBound, minutes + 15) })
+                            Text("Drag the ring, or tap the number to type.").hint()
+                        }
+                        ChipFlow(presets: presets, value: $minutes)
+                        VStack(alignment: .leading, spacing: 6) {
+                            ToggleCard(title: "Strict lock", subtitle: String(localized: "Can't be stopped early"), isOn: $strict)
+                            Group {
+                                if model.lockInActive {
+                                    Text("You're locked in, so it can't be stopped.").foregroundStyle(Palette.muted)
+                                } else if strict && !model.strictLockActive {
+                                    Text("Strict lock is off in Settings, so for now it can be stopped.").foregroundStyle(Palette.rose)
+                                }
+                            }
+                            .font(.p(13, .regular, .footnote))
+                        }
+                        .card()
+                        if nothingError && nothingChosen {
+                            Text("Choose an app or add a website first.").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
+                        }
+                        Button("Start") { tryStart() }
+                            .buttonStyle(BrassButton())
+                            .disabled(overCap)
+                            .padding(.top, 4)
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 28)
+                    .frame(maxWidth: 640)
+                    .frame(maxWidth: .infinity)
                 }
-                .listRowBackground(Palette.card)
-
-                Section {
-                    Button { confirm = true } label: {
-                        Text("Start").fontWeight(.semibold).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(nothingChosen || overCap)
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: typing) { _, t in if t { withAnimation { proxy.scrollTo("typing", anchor: .center) } } }
+                .onChange(of: minutes) { _, _ in typing = false }      // the ring or a preset: the typed text is stale
             }
+            .background(Palette.night)
             // started: the sheet is closing; a tap now could open the app picker and leave this sheet stuck on screen
             .allowsHitTesting(!started)
-            .themedList()
             .navigationTitle(Text("Block now"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { if changed && !started { askDiscard = true } else { dismiss() } }
+                }
             }
             .familyActivityPicker(headerText: String(localized: "Choose what to block right now."), isPresented: $showPicker, selection: $selection)
+            .discardQuestion($askDiscard) { dismiss() }
             .confirmationDialog(Text("Block for \(minutesText(minutes))?"), isPresented: $confirm, titleVisibility: .visible) {
-                Button(stoppable ? "Start" : "Start — can't be stopped") { start() }
+                Button("Start") { start() }
             } message: {
-                Text("Locked until \(Fmt.moment(endsAt, now: model.now)).")
+                Text(stoppable ? "Locked until \(Fmt.moment(endsAt, now: model.now))."
+                               : "Locked until \(Fmt.moment(endsAt, now: model.now)). It can't be stopped early.")
             }
         }
+        .interactiveDismissDisabled(changed && !started)
         .presentationBackground(Palette.night)
         .problemAlert($refusal)
         .onAppear {
@@ -114,45 +128,17 @@ struct BlockNowSheet: View {
             loaded = true
             if let last = model.state.lastSessionSelection { selection = last }
             minutes = model.state.lastSessionMinutes
+            opened = (selection, minutes)
         }
     }
 
-    /// Typed addresses go through iOS's web filter, so they're blocked in every browser (picked websites: Safari only).
-    private var websitesSection: some View {
-        Section {
-            ForEach(domains, id: \.self) { d in
-                Label(d, systemImage: "globe")
-                    .swipeActions {
-                        Button(role: .destructive) { domains.removeAll { $0 == d } } label: { Label("Remove", systemImage: "trash") }
-                    }
-            }
-            HStack {
-                TextField("Website", text: $newDomain, prompt: Text("youtube.com"))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.URL)
-                    .submitLabel(.done)
-                    .onSubmit(addDomain)
-                Button("Add", action: addDomain)
-                    .buttonStyle(.borderless)
-                    .disabled(newDomain.trimmingCharacters(in: .whitespaces).isEmpty || domains.count >= Limits.maxDomains)
-            }
-        } header: {
-            Text("Websites by address")
-        } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                if domainError { Text("That doesn't look like a website address.").foregroundStyle(Palette.rose) }
-                Text("Blocked in Safari and every other browser while Block now runs.")
-            }
-        }
-        .listRowBackground(Palette.card)
-    }
-
-    private func addDomain() {
-        guard let d = Domains.normalize(newDomain) else { domainError = !newDomain.isEmpty; return }
-        domainError = false
-        if !domains.contains(d) { domains.append(d) }
-        newDomain = ""
+    /// Start: an address typed but not added yet counts; then the confirmation.
+    private func tryStart() {
+        guard !started, pending.commit() else { return }
+        guard WebsitesCard.commit(&newDomain, to: &domains, error: &domainError) else { return }
+        typing = false
+        guard !(selection.isEmpty && domains.isEmpty) else { nothingError = true; return }
+        confirm = true
     }
 
     private func start() {

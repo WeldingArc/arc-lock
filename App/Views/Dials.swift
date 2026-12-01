@@ -1,0 +1,529 @@
+// The 1.3 dials (prototype v6): the Home screen's 24-hour ring, the schedule ring, the timer ring (one turn = 60 minutes)
+// and the Lock in days ring, plus the small rings at the start of rows. A dial is dragged only from its handle or its
+// colored arc; anywhere else a finger scrolls the screen. Every value a dial sets can also be typed and stepped (the
+// screens around them do that).
+import SwiftUI
+
+/// Angles on the dials: degrees, 0 at the top, clockwise.
+enum Dial {
+    static func angle(_ p: CGPoint, around c: CGPoint) -> Double {
+        let deg = atan2(p.y - c.y, p.x - c.x) * 180 / .pi + 90
+        return (deg + 360).truncatingRemainder(dividingBy: 360)
+    }
+
+    static func point(_ deg: Double, radius r: CGFloat, around c: CGPoint) -> CGPoint {
+        let a = (deg - 90) * .pi / 180
+        return CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a))
+    }
+
+    /// A turn's difference folded into -180..<180 (a drag across 12 o'clock goes on, it doesn't jump back).
+    static func wrap180(_ d: Double) -> Double {
+        let x = (d + 180).truncatingRemainder(dividingBy: 360)
+        return (x < 0 ? x + 360 : x) - 180
+    }
+
+    /// An arc from `deg` going `sweep` degrees clockwise.
+    static func arc(around c: CGPoint, radius r: CGFloat, from deg: Double, sweep: Double) -> Path {
+        var p = Path()
+        guard sweep > 0.01 else { return p }
+        p.addArc(center: c, radius: r, startAngle: .degrees(deg - 90), endAngle: .degrees(deg - 90 + min(sweep, 359.99)),
+                 clockwise: false)
+        return p
+    }
+
+    static func mod1440(_ m: Int) -> Int { ((m % 1440) + 1440) % 1440 }
+
+    /// "12 AM", "6 AM", "12 PM", "6 PM" in the reader's clock style.
+    static func hourLabel(_ hour: Int) -> String {
+        let f = DateFormatter()
+        f.locale = .current
+        f.setLocalizedDateFormatFromTemplate("j")
+        let d = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
+        return f.string(from: d)
+    }
+}
+
+/// A thick ring as a hit area: only touches on the ring itself (not its middle, not around it) reach a dial's drag.
+private struct RingHit: Shape {
+    let from: Double
+    let sweep: Double
+    let radius: CGFloat
+    let width: CGFloat
+    func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let full = sweep >= 359.9
+        let arc = full ? Path(ellipseIn: CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2))
+                       : Dial.arc(around: c, radius: radius, from: from, sweep: sweep)
+        return arc.strokedPath(StrokeStyle(lineWidth: width, lineCap: .round))
+    }
+}
+
+/// The white knob on a dial's ring. The start of a schedule has a dot in it, so the two ends can be told apart.
+struct DialKnob: View {
+    var dot = false
+    var body: some View {
+        ZStack {
+            Circle().fill(Palette.ink)
+            Circle().strokeBorder(Palette.night, lineWidth: 3)
+            if dot { Circle().fill(Palette.night).frame(width: 8, height: 8) }
+        }
+        .frame(width: 28, height: 28)
+        .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+        .frame(width: 48, height: 48)
+        .contentShape(Circle())
+    }
+}
+
+/// Ticks for the hours and the four labels (12 AM, 6 AM, 12 PM, 6 PM) around a 24-hour ring.
+private func drawHours(_ ctx: inout GraphicsContext, center c: CGPoint, radius r: CGFloat, scale k: CGFloat) {
+    for h in 0..<24 where h % 6 != 0 {
+        var p = Path()
+        p.move(to: Dial.point(Double(h) * 15, radius: r + 13 * k, around: c))
+        p.addLine(to: Dial.point(Double(h) * 15, radius: r + 17 * k, around: c))
+        ctx.stroke(p, with: .color(Palette.wash(0.22)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+    }
+    for h in [0, 6, 12, 18] {
+        let at = Dial.point(Double(h) * 15, radius: r + 31 * k, around: c)
+        ctx.draw(Text(verbatim: Dial.hourLabel(h)).font(.system(size: 12 * max(k, 0.9))).foregroundColor(Palette.faint), at: at)
+    }
+}
+
+// MARK: - Home
+
+/// Something drawn on the Home dial today.
+struct DialArc: Identifiable {
+    enum Ring { case outer, session, pause }
+    enum Target: Hashable { case rule(UUID), session }
+    let id: String
+    var ring: Ring
+    /// Minutes since midnight.
+    var start: Double
+    var length: Double
+    var color: Color
+    var target: Target
+    /// What VoiceOver says for it ("Study: Weekdays, 9:00 AM to 5:00 PM").
+    var label: String
+}
+
+/// Today on a 24-hour ring: the schedules' hours (with last night's tail), a running Block now and time-out breaks on
+/// thin inner rings, and a dot for now. Tap an arc to open its block.
+struct HomeDial<Center: View>: View {
+    let arcs: [DialArc]
+    /// Minutes since midnight.
+    let now: Double
+    let open: (DialArc.Target) -> Void
+    @ViewBuilder let center: Center
+
+    var body: some View {
+        GeometryReader { g in
+            let s = min(g.size.width, g.size.height)
+            ZStack {
+                Canvas { ctx, size in draw(&ctx, size: size) }
+                center.frame(width: s * 0.52)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)      // the middle of a ring has a fixed space
+            }
+            .frame(width: s, height: s)
+            .contentShape(Circle())
+            .onTapGesture(coordinateSpace: .local) { p in tap(p, size: s) }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: 330)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Today on a 24-hour dial"))
+        .accessibilityActions {
+            ForEach(arcs) { a in Button(a.label) { open(a.target) } }
+        }
+    }
+
+    private func geometry(_ s: CGFloat) -> (c: CGPoint, r: CGFloat, w: CGFloat, k: CGFloat) {
+        // the prototype's viewBox: 328 wide, ring radius 100, stroke 18
+        let k = s / 328
+        return (CGPoint(x: s / 2, y: s / 2), 100 * k, 18 * k, k)
+    }
+
+    private func radius(_ ring: DialArc.Ring, _ r: CGFloat, _ k: CGFloat) -> CGFloat {
+        switch ring { case .outer: r; case .session: r - 19 * k; case .pause: r - 28 * k }
+    }
+
+    private func draw(_ ctx: inout GraphicsContext, size: CGSize) {
+        let (c, r, w, k) = geometry(size.width)
+        drawHours(&ctx, center: c, radius: r, scale: k)
+        ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                   with: .color(Palette.track), lineWidth: w)
+        for a in arcs {
+            let width = a.ring == .outer ? w : 6 * k
+            ctx.stroke(Dial.arc(around: c, radius: radius(a.ring, r, k), from: a.start / 4, sweep: a.length / 4),
+                       with: .color(a.color), style: StrokeStyle(lineWidth: width, lineCap: a.ring == .outer ? .butt : .round))
+        }
+        let p = Dial.point(now / 4, radius: r, around: c)
+        let dot = CGRect(x: p.x - 8 * k - 1.5, y: p.y - 8 * k - 1.5, width: 16 * k + 3, height: 16 * k + 3)
+        ctx.fill(Path(ellipseIn: dot), with: .color(Palette.night))
+        ctx.fill(Path(ellipseIn: dot.insetBy(dx: 3, dy: 3)), with: .color(Palette.ink))
+    }
+
+    private func tap(_ p: CGPoint, size s: CGFloat) {
+        let (c, r, _, k) = geometry(s)
+        let dist = hypot(p.x - c.x, p.y - c.y)
+        let minute = Dial.angle(p, around: c) * 4
+        func hit(_ a: DialArc) -> Bool {
+            let off = (minute - a.start).truncatingRemainder(dividingBy: 1440)
+            return (off < 0 ? off + 1440 : off) <= a.length
+        }
+        // the outer ring first (it's the thick one), then the thin inner rings
+        for ring in [DialArc.Ring.outer, .session, .pause] {
+            let tolerance = ring == .outer ? 22 * k : 7 * k
+            guard abs(dist - radius(ring, r, k)) <= tolerance else { continue }
+            if let a = arcs.first(where: { $0.ring == ring && hit($0) }) { open(a.target); return }
+        }
+    }
+}
+
+// MARK: - Schedule
+
+/// A schedule's hours on a 24-hour ring: drag either knob, or drag the arc to move both ends. Steps of 5 minutes;
+/// a window lasts 15 minutes to 22 hours (Core Limits).
+struct ScheduleDial: View {
+    @Binding var start: Int
+    @Binding var end: Int
+    var color: Color = Palette.brass
+    var readOnly = false
+
+    private enum Mode { case start, end, both, pick }
+    private struct DragState {
+        var mode: Mode
+        var last: Double
+        var acc: Double = 0
+        var rawStart: Double
+        var rawEnd: Double
+        let length: Int
+    }
+    @State private var drag: DragState?
+    private let space = "scheduleDial"
+    private var length: Int { let l = Dial.mod1440(end - start); return l == 0 ? 1440 : l }
+
+    var body: some View {
+        GeometryReader { g in
+            let s = min(g.size.width, g.size.height)
+            let k = s / 328, c = CGPoint(x: s / 2, y: s / 2), r = 100 * k, w = 18 * k
+            ZStack {
+                Canvas { ctx, _ in
+                    drawHours(&ctx, center: c, radius: r, scale: k)
+                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                               with: .color(Palette.track), lineWidth: w)
+                    ctx.stroke(Dial.arc(around: c, radius: r, from: Double(start) / 4, sweep: Double(length) / 4),
+                               with: .color(color), lineWidth: w)
+                }
+                VStack(spacing: 2) {
+                    DurationNumber(minutes: length)
+                    Text("locked each day").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+                }
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .accessibilityHidden(true)
+                if !readOnly {
+                    // the arc: moves both ends
+                    Color.clear
+                        .contentShape(RingHit(from: Double(start) / 4, sweep: Double(length) / 4, radius: r, width: w + 14))
+                        .gesture(dragGesture(.both, center: c))
+                        .accessibilityHidden(true)
+                    knob(.start, at: Dial.point(Double(start) / 4, radius: r, around: c), center: c)
+                    knob(.end, at: Dial.point(Double(end) / 4, radius: r, around: c), center: c)
+                }
+            }
+            .frame(width: s, height: s)
+            .coordinateSpace(.named(space))
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: 320)
+        .frame(maxWidth: .infinity)
+        .sensoryFeedback(.selection, trigger: start / 15)
+        .sensoryFeedback(.selection, trigger: end / 15)
+    }
+
+    private func knob(_ mode: Mode, at p: CGPoint, center c: CGPoint) -> some View {
+        let isStart = mode == .start
+        return DialKnob(dot: isStart)
+            .position(p)
+            .gesture(dragGesture(isStart ? .start : .end, center: c))
+            .accessibilityElement()
+            .accessibilityLabel(Text(isStart ? "Start time" : "End time"))
+            .accessibilityValue(Text(verbatim: TimeOfDay(minutes: isStart ? start : end).text))
+            .accessibilityAdjustableAction { dir in
+                shift(isStart ? .start : .end, by: dir == .increment ? 5 : -5)
+            }
+    }
+
+    private func dragGesture(_ mode: Mode, center c: CGPoint) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(space))
+            .onChanged { v in
+                if drag == nil {
+                    let close = min(Dial.mod1440(end - start), Dial.mod1440(start - end)) < 48
+                    drag = DragState(mode: mode == .both ? .both : (close ? .pick : mode), last: Dial.angle(v.startLocation, around: c) * 4,
+                                     rawStart: Double(start), rawEnd: Double(start + length), length: length)
+                }
+                move(to: Dial.angle(v.location, around: c) * 4)
+            }
+            .onEnded { _ in drag = nil }
+    }
+
+    /// The prototype's drag rules: the moving end keeps 15 minutes to 22 hours from the other, in 5-minute steps.
+    private func move(to minute: Double) {
+        guard var d = drag else { return }
+        var delta = Dial.wrap180((minute - d.last) / 4) * 4
+        d.last = minute
+        if d.mode == .pick {
+            // both knobs under the finger: the first direction it moves picks one
+            d.acc += delta
+            guard abs(d.acc) >= 6 else { drag = d; return }
+            d.mode = d.acc < 0 ? .start : .end
+            delta = d.acc
+        }
+        let lo = Double(Limits.minimumWindowMinutes), hi = Double(Limits.maxWindowMinutes)
+        switch d.mode {
+        case .both:
+            d.rawStart += delta
+            let s = Int((d.rawStart / 5).rounded()) * 5
+            start = Dial.mod1440(s)
+            end = Dial.mod1440(s + d.length)
+        case .start, .end, .pick:
+            if d.mode == .start { d.rawStart = min(max(d.rawStart + delta, d.rawEnd - hi), d.rawEnd - lo) }
+            else { d.rawEnd = min(max(d.rawEnd + delta, d.rawStart + lo), d.rawStart + hi) }
+            var s = d.mode == .start ? (d.rawStart / 5).rounded() * 5 : d.rawStart
+            var e = d.mode == .end ? (d.rawEnd / 5).rounded() * 5 : d.rawEnd
+            if e - s < lo { if d.mode == .start { s = e - lo } else { e = s + lo } }
+            if e - s > hi { if d.mode == .start { s = e - hi } else { e = s + hi } }
+            start = Dial.mod1440(Int(s.rounded()))
+            end = Dial.mod1440(Int(e.rounded()))
+        }
+        drag = d
+    }
+
+    /// −/+ and VoiceOver: one end moves, keeping 15 minutes to 22 hours.
+    private func shift(_ mode: Mode, by delta: Int) {
+        ScheduleShift.apply(start: &start, end: &end, moving: mode == .start, by: delta)
+    }
+}
+
+/// Moving one end of a schedule by −/+ (or typing it): it keeps the window between 15 minutes and 22 hours.
+enum ScheduleShift {
+    static func apply(start: inout Int, end: inout Int, moving startEnd: Bool, by delta: Int) {
+        let len = { let l = Dial.mod1440(end - start); return l == 0 ? 1440 : l }()
+        var s = start, e = start + len
+        let lo = Limits.minimumWindowMinutes, hi = Limits.maxWindowMinutes
+        if startEnd { s = min(max(s + delta, e - hi), e - lo) } else { e = min(max(e + delta, s + lo), s + hi) }
+        start = Dial.mod1440(s)
+        end = Dial.mod1440(e)
+    }
+}
+
+extension TimeOfDay {
+    init(minutes: Int) {
+        let m = Dial.mod1440(minutes)
+        self.init(m / 60, m % 60)
+    }
+}
+
+// MARK: - Timer
+
+/// A length on a timer ring: one turn is 60 minutes, and a dot inside fills for every full hour (up to 12). Drag the
+/// knob or the colored arc; the middle shows the number (the screen around it lets it be typed).
+struct TimerDial<Center: View>: View {
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    /// Drag steps (typing and −/+ have their own).
+    let step: Int
+    var color: Color = Palette.brass
+    var readOnly = false
+    /// What VoiceOver calls it ("Daily time").
+    let label: LocalizedStringKey
+    @ViewBuilder let center: Center
+
+    @State private var drag: (last: Double, raw: Double)?
+    private let space = "timerDial"
+
+    private var laps: Int { value > 0 ? (value - 1) / 60 : 0 }
+    private var rest: Int { value - laps * 60 }
+
+    var body: some View {
+        GeometryReader { g in
+            let s = min(g.size.width, g.size.height)
+            let k = s / 240, c = CGPoint(x: s / 2, y: s / 2), r = 88 * k, w = 16 * k
+            ZStack {
+                Canvas { ctx, _ in
+                    for i in 0..<12 {
+                        let p = Dial.point(Double(i) * 30, radius: 62 * k, around: c)
+                        let done = i < laps
+                        let d = (done ? 4 : 2.5) * k
+                        ctx.fill(Path(ellipseIn: CGRect(x: p.x - d, y: p.y - d, width: 2 * d, height: 2 * d)),
+                                 with: .color(done ? color : Palette.wash(0.14)))
+                    }
+                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                               with: .color(Palette.track), lineWidth: w)
+                    ctx.stroke(Dial.arc(around: c, radius: r, from: 0, sweep: Double(rest) * 6), with: .color(color), lineWidth: w)
+                }
+                // VoiceOver: the ring is one adjustable element (swipe up or down to change it)
+                .accessibilityElement()
+                .accessibilityLabel(Text(label))
+                .accessibilityValue(Text(verbatim: minutesText(value)))
+                .accessibilityAdjustableAction { dir in
+                    guard !readOnly else { return }
+                    value = min(max(value + (dir == .increment ? step : -step), range.lowerBound), range.upperBound)
+                }
+                center.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                if !readOnly {
+                    Color.clear
+                        .contentShape(RingHit(from: 0, sweep: Double(rest) * 6 + 4, radius: r, width: w + 14))
+                        .gesture(dragGesture(center: c))
+                        .accessibilityHidden(true)
+                    DialKnob()
+                        .position(Dial.point(Double(rest) * 6, radius: r, around: c))
+                        .gesture(dragGesture(center: c))
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(width: s, height: s)
+            .coordinateSpace(.named(space))
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: 250)
+        .frame(maxWidth: .infinity)
+        .sensoryFeedback(.selection, trigger: value)
+    }
+
+    private func dragGesture(center c: CGPoint) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(space))
+            .onChanged { v in
+                if drag == nil { drag = (Dial.angle(v.startLocation, around: c), Double(value)) }
+                guard var d = drag else { return }
+                let deg = Dial.angle(v.location, around: c)
+                d.raw += Dial.wrap180(deg - d.last) / 6
+                d.last = deg
+                d.raw = min(max(d.raw, Double(range.lowerBound)), Double(range.upperBound))
+                drag = d
+                let snapped = Int((d.raw / Double(step)).rounded()) * step
+                let v = min(max(snapped, range.lowerBound), range.upperBound)
+                if v != value { value = v }
+            }
+            .onEnded { _ in drag = nil }
+    }
+}
+
+// MARK: - Lock in days
+
+/// 1 to 14 days as 14 segments; drag the knob or the filled part.
+struct DaysDial<Center: View>: View {
+    @Binding var days: Int
+    var color: Color = Palette.brass
+    @ViewBuilder let center: Center
+    @State private var drag: (last: Double, raw: Double)?
+    private let space = "daysDial"
+    private let count = Limits.lockInDays.upperBound
+    private var seg: Double { 360 / Double(count) }
+
+    var body: some View {
+        GeometryReader { g in
+            let s = min(g.size.width, g.size.height)
+            let k = s / 240, c = CGPoint(x: s / 2, y: s / 2), r = 88 * k, w = 16 * k
+            ZStack {
+                Canvas { ctx, _ in
+                    for i in 0..<count {
+                        ctx.stroke(Dial.arc(around: c, radius: r, from: Double(i) * seg + 1.5, sweep: seg - 3),
+                                   with: .color(i < days ? color : Palette.track), lineWidth: w)
+                    }
+                }
+                .accessibilityElement()
+                .accessibilityLabel(Text("Days"))
+                .accessibilityValue(Text("\(days) days"))
+                .accessibilityAdjustableAction { dir in
+                    days = min(max(days + (dir == .increment ? 1 : -1), Limits.lockInDays.lowerBound), Limits.lockInDays.upperBound)
+                }
+                center.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                Color.clear
+                    .contentShape(RingHit(from: 0, sweep: Double(days) * seg + 4, radius: r, width: w + 14))
+                    .gesture(dragGesture(center: c))
+                    .accessibilityHidden(true)
+                DialKnob()
+                    .position(Dial.point(Double(days) * seg, radius: r, around: c))
+                    .gesture(dragGesture(center: c))
+                    .accessibilityHidden(true)
+            }
+            .frame(width: s, height: s)
+            .coordinateSpace(.named(space))
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: 250)
+        .frame(maxWidth: .infinity)
+        .sensoryFeedback(.selection, trigger: days)
+    }
+
+    private func dragGesture(center c: CGPoint) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(space))
+            .onChanged { v in
+                if drag == nil { drag = (Dial.angle(v.startLocation, around: c), Double(days)) }
+                guard var d = drag else { return }
+                let deg = Dial.angle(v.location, around: c)
+                d.raw = min(max(d.raw + Dial.wrap180(deg - d.last) / seg, 1), Double(count))
+                d.last = deg
+                drag = d
+                let n = min(max(Int(d.raw.rounded()), Limits.lockInDays.lowerBound), Limits.lockInDays.upperBound)
+                if n != days { days = n }
+            }
+            .onEnded { _ in drag = nil }
+    }
+}
+
+// MARK: - Small rings at the start of rows
+
+/// A 40-point ring for a row: a schedule's hours, how much of a limit is used, a time-out's use and break, a place's
+/// circle, or a lock for Block now.
+struct MiniRing: View {
+    enum Style {
+        case schedule(start: Int, length: Int)
+        /// `used` 0...1 (nil: not known yet).
+        case limit(used: Double?)
+        case timeout(use: Int, pause: Int)
+        case place
+        case session
+    }
+    let style: Style
+    var size: CGFloat = 40
+
+    var body: some View {
+        Canvas { ctx, sz in
+            let k = sz.width / 40, c = CGPoint(x: sz.width / 2, y: sz.height / 2), r = 15 * k, w = 5 * k
+            let circle = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            switch style {
+            case .schedule(let start, let length):
+                ctx.stroke(circle, with: .color(Palette.track), lineWidth: w)
+                let overnight = start + length > 1440
+                ctx.stroke(Dial.arc(around: c, radius: r, from: Double(start) / 4, sweep: Double(length) / 4),
+                           with: .color(overnight ? Palette.overnight : Palette.kind(.schedule)), lineWidth: w)
+            case .limit(let used):
+                ctx.stroke(circle, with: .color(Palette.track), lineWidth: w)
+                if let used { ctx.stroke(Dial.arc(around: c, radius: r, from: 0, sweep: min(max(used, 0), 1) * 360),
+                                         with: .color(Palette.kind(.limit)), lineWidth: w) }
+            case .timeout(let use, let pause):
+                let total = Double(max(use + pause, 1))
+                ctx.stroke(Dial.arc(around: c, radius: r, from: 0, sweep: Double(use) / total * 360), with: .color(Palette.kind(.timeout)), lineWidth: w)
+                ctx.stroke(Dial.arc(around: c, radius: r, from: Double(use) / total * 360, sweep: Double(pause) / total * 360),
+                           with: .color(Palette.brass), lineWidth: w)
+            case .place:
+                ctx.stroke(circle, with: .color(Palette.kind(.place)), style: StrokeStyle(lineWidth: 2 * k, dash: [3 * k, 3 * k]))
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - 4 * k, y: c.y - 4 * k, width: 8 * k, height: 8 * k)), with: .color(Palette.kind(.place)))
+            case .session:
+                break
+            }
+        }
+        .overlay {
+            if case .session = style {
+                Image(systemName: "lock").font(.system(size: size * 0.45, weight: .regular)).foregroundStyle(Palette.brass)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}

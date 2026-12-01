@@ -17,6 +17,16 @@
         }
       }
     },
+    "%@ a day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하루 %@"
+          }
+        }
+      }
+    },
     "%@ a day · %@": {
       "localizations": {
         "en": {
@@ -29,6 +39,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "하루 %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ after you arrive": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도착 후 %@"
           }
         }
       }
@@ -121,6 +141,38 @@
         }
       }
     },
+    "%@ to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ to %2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@~%2$@"
+          }
+        }
+      }
+    },
+    "%@ use, %@ break": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ use, %2$@ break"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 사용, %2$@ 휴식"
+          }
+        }
+      }
+    },
     "%@ used today": {
       "localizations": {
         "ko": {
@@ -147,12 +199,60 @@
         }
       }
     },
+    "%@, %@ to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ to %3$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@~%3$@"
+          }
+        }
+      }
+    },
+    "%@, ends %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, ends %2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ 종료"
+          }
+        }
+      }
+    },
     "%@, overnight — it ends the next morning.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "%@부터 밤새 이어져 다음 날 아침에 끝납니다."
+          }
+        }
+      }
+    },
+    "%@: on a break, back %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: on a break, back %2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: 휴식 중, %2$@에 열림"
           }
         }
       }
@@ -251,6 +351,26 @@
         }
       }
     },
+    "%lld m": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld분"
+          }
+        }
+      }
+    },
     "%lld websites": {
       "localizations": {
         "en": {
@@ -299,6 +419,16 @@
         }
       }
     },
+    "1 day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1일"
+          }
+        }
+      }
+    },
     "1 minute until a %@ break.": {
       "extractionState": "manual",
       "localizations": {
@@ -306,6 +436,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 휴식까지 1분 남았습니다."
+          }
+        }
+      }
+    },
+    "15 minutes less": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15분 줄이기"
+          }
+        }
+      }
+    },
+    "15 minutes more": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15분 늘리기"
           }
         }
       }
@@ -411,6 +561,16 @@
         }
       }
     },
+    "A set amount of time each day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "매일 정한 시간만큼"
+          }
+        }
+      }
+    },
     "A small video window can keep playing": {
       "localizations": {
         "ko": {
@@ -481,6 +641,16 @@
         }
       }
     },
+    "Add apps": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 추가"
+          }
+        }
+      }
+    },
     "Add apps & websites": {
       "localizations": {
         "ko": {
@@ -527,6 +697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "youtube.com 주소 추가"
+          }
+        }
+      }
+    },
+    "After %1$@ on %2$@, take a %3$@ break. Start over at %4$@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@에서 %1$@ 쓰면 %3$@ 쉽니다. %4$@에 처음부터 다시 셉니다."
           }
         }
       }
@@ -677,6 +857,16 @@
         }
       }
     },
+    "Apps": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱"
+          }
+        }
+      }
+    },
     "Apps & websites": {
       "localizations": {
         "ko": {
@@ -777,12 +967,52 @@
         }
       }
     },
+    "Area": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "범위"
+          }
+        }
+      }
+    },
+    "Area around the pin, in meters": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "핀 주변 범위(미터)"
+          }
+        }
+      }
+    },
+    "Area size": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "범위 크기"
+          }
+        }
+      }
+    },
     "Ask a friend to hold a passcode": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "친구에게 암호 맡기기"
+          }
+        }
+      }
+    },
+    "Away": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 곳"
           }
         }
       }
@@ -814,6 +1044,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "차단 시작 전, 일일 한도가 끝나기 전, 휴식이 시작되기 전에 알려 줍니다."
+          }
+        }
+      }
+    },
+    "Bigger area": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "범위 넓히기"
           }
         }
       }
@@ -874,6 +1114,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "지금 차단이 실행되고 있지 않습니다."
+          }
+        }
+      }
+    },
+    "Block now length": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 차단 시간"
+          }
+        }
+      }
+    },
+    "Block now until %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지 지금 차단"
+          }
+        }
+      }
+    },
+    "Block now · until %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 차단 · %@까지"
+          }
+        }
+      }
+    },
+    "Blocked during each break": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식 때마다 차단"
           }
         }
       }
@@ -946,6 +1226,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "장소를 떠날 때까지 차단됩니다."
+          }
+        }
+      }
+    },
+    "Blocking": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단 대상"
           }
         }
       }
@@ -1070,12 +1360,82 @@
         }
       }
     },
+    "Break": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식"
+          }
+        }
+      }
+    },
+    "Break length": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식 시간"
+          }
+        }
+      }
+    },
     "Break until %@": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "%@까지 휴식"
+          }
+        }
+      }
+    },
+    "Break, back %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식 중, %@에 열림"
+          }
+        }
+      }
+    },
+    "Breaks can't be skipped": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식을 건너뛸 수 없습니다"
+          }
+        }
+      }
+    },
+    "Can't be stopped early": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중간에 멈출 수 없습니다"
+          }
+        }
+      }
+    },
+    "Can't be stopped while it runs": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 중에는 멈출 수 없습니다"
+          }
+        }
+      }
+    },
+    "Can't be stopped while you're there": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그곳에 있는 동안 멈출 수 없습니다"
           }
         }
       }
@@ -1096,6 +1456,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "변경"
+          }
+        }
+      }
+    },
+    "Change apps & websites": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 및 웹사이트 변경"
+          }
+        }
+      }
+    },
+    "Change the apps": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 변경"
+          }
+        }
+      }
+    },
+    "Change the break": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식 시간 변경"
+          }
+        }
+      }
+    },
+    "Change the use time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용 시간 변경"
+          }
+        }
+      }
+    },
+    "Change when it starts over": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 세는 시각 변경"
           }
         }
       }
@@ -1130,12 +1540,42 @@
         }
       }
     },
+    "Choose": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택"
+          }
+        }
+      }
+    },
     "Choose a place": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "장소 선택"
+          }
+        }
+      }
+    },
+    "Choose an app or add a website first.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 앱을 선택하거나 웹사이트를 추가하세요."
+          }
+        }
+      }
+    },
+    "Choose an area from 100 to 1000 meters.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "100~1000미터 사이로 정하세요."
           }
         }
       }
@@ -1176,6 +1616,32 @@
         }
       }
     },
+    "Choose at most %lld apps and %lld websites, or pick whole categories instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose at most %1$lld apps and %2$lld websites, or pick whole categories instead."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱은 최대 %1$lld개, 웹사이트는 최대 %2$lld개까지 선택할 수 있습니다. 또는 카테고리 전체를 선택하세요."
+          }
+        }
+      }
+    },
+    "Choose at most %lld apps or pick a whole category instead.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱은 최대 %lld개까지 선택할 수 있습니다. 또는 카테고리 전체를 선택하세요."
+          }
+        }
+      }
+    },
     "Choose at most %lld apps — or pick a whole category instead.": {
       "localizations": {
         "ko": {
@@ -1192,6 +1658,32 @@
           "stringUnit": {
             "state": "translated",
             "value": "웹사이트는 최대 %lld개까지 선택할 수 있습니다."
+          }
+        }
+      }
+    },
+    "Choose between %@ and %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose between %1$@ and %2$@."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@~%2$@ 사이로 정하세요."
+          }
+        }
+      }
+    },
+    "Choose from 1 to 14 days.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1~14일 사이로 정하세요."
           }
         }
       }
@@ -1306,6 +1798,26 @@
         }
       }
     },
+    "Daily time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하루 사용 시간"
+          }
+        }
+      }
+    },
+    "Days": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일수"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "ko": {
@@ -1322,6 +1834,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "차단 삭제"
+          }
+        }
+      }
+    },
+    "Delete is unavailable. You're locked in through %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지 규칙이 고정되어 삭제할 수 없습니다."
           }
         }
       }
@@ -1366,6 +1888,26 @@
         }
       }
     },
+    "Discard": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버리기"
+          }
+        }
+      }
+    },
+    "Discard your changes?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경 사항을 버릴까요?"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "ko": {
@@ -1396,12 +1938,62 @@
         }
       }
     },
+    "Drag an end, or drag the arc to move both.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끝을 끌어 옮기거나, 호를 끌어 둘 다 옮기세요."
+          }
+        }
+      }
+    },
+    "Drag the circle's edge to resize.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원의 가장자리를 끌어 크기를 바꾸세요."
+          }
+        }
+      }
+    },
+    "Drag the ring, or tap the number to type.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고리를 끌거나 숫자를 눌러 입력하세요."
+          }
+        }
+      }
+    },
     "Each day": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "매일"
+          }
+        }
+      }
+    },
+    "End 15 minutes earlier": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료 15분 앞당기기"
+          }
+        }
+      }
+    },
+    "End 15 minutes later": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료 15분 늦추기"
           }
         }
       }
@@ -1432,6 +2024,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "휴식을 끝낼까요?"
+          }
+        }
+      }
+    },
+    "End time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료 시각"
+          }
+        }
+      }
+    },
+    "End time. Type it, then press Set.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료 시각을 입력하고 설정을 누르세요."
           }
         }
       }
@@ -1482,6 +2094,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 동안"
+          }
+        }
+      }
+    },
+    "For %@ after you arrive": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도착 후 %@ 동안"
           }
         }
       }
@@ -1582,6 +2204,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "홈"
+          }
+        }
+      }
+    },
+    "Hour": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시"
+          }
+        }
+      }
+    },
+    "Hours": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간"
           }
         }
       }
@@ -1747,6 +2389,16 @@
         }
       }
     },
+    "Keep editing": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계속 편집"
+          }
+        }
+      }
+    },
     "Keep holding…": {
       "localizations": {
         "ko": {
@@ -1813,6 +2465,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "길이"
+          }
+        }
+      }
+    },
+    "Less": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "줄이기"
+          }
+        }
+      }
+    },
+    "Less time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간 줄이기"
           }
         }
       }
@@ -1917,6 +2589,26 @@
         }
       }
     },
+    "Lock apps at a place": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "장소에서 앱 잠금"
+          }
+        }
+      }
+    },
+    "Lock apps during set hours": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정한 시간 동안 앱 잠금"
+          }
+        }
+      }
+    },
     "Lock in": {
       "localizations": {
         "ko": {
@@ -2008,6 +2700,16 @@
         }
       }
     },
+    "Locked in through %@. Rules can only get stricter.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지 규칙 고정 중입니다. 규칙은 더 엄격해질 수만 있습니다."
+          }
+        }
+      }
+    },
     "Locked until %@": {
       "extractionState": "manual",
       "localizations": {
@@ -2025,6 +2727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@까지 잠깁니다."
+          }
+        }
+      }
+    },
+    "Locked until %@. It can't be stopped early.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지 잠깁니다. 중간에 멈출 수 없습니다."
           }
         }
       }
@@ -2070,6 +2782,46 @@
         }
       }
     },
+    "Midnight": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자정"
+          }
+        }
+      }
+    },
+    "Minutes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "분"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "늘리기"
+          }
+        }
+      }
+    },
+    "More time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간 늘리기"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "ko": {
@@ -2096,6 +2848,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "네이비"
+          }
+        }
+      }
+    },
+    "New block": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 차단"
           }
         }
       }
@@ -2136,6 +2898,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "새 타임아웃"
+          }
+        }
+      }
+    },
+    "Next lock at %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 잠금 %@"
+          }
+        }
+      }
+    },
+    "Next unlock %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 잠금 해제 %@"
           }
         }
       }
@@ -2200,6 +2982,26 @@
         }
       }
     },
+    "No days picked": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 요일이 없습니다"
+          }
+        }
+      }
+    },
+    "No early exit. You can still add blocks and make them stricter.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중간에 해제할 수 없습니다. 차단을 추가하거나 더 엄격하게 바꿀 수는 있습니다."
+          }
+        }
+      }
+    },
     "No place yet": {
       "localizations": {
         "ko": {
@@ -2230,6 +3032,16 @@
         }
       }
     },
+    "Not blocking now": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 차단 안 함"
+          }
+        }
+      }
+    },
     "Not today": {
       "localizations": {
         "ko": {
@@ -2250,12 +3062,42 @@
         }
       }
     },
+    "Nothing chosen yet": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 선택한 항목이 없습니다"
+          }
+        }
+      }
+    },
     "Nothing chosen yet.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "아직 선택한 항목이 없습니다."
+          }
+        }
+      }
+    },
+    "Nothing else today": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘은 더 없습니다"
+          }
+        }
+      }
+    },
+    "Nothing is blocked right now.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 차단 중인 것이 없습니다."
           }
         }
       }
@@ -2276,6 +3118,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arc Lock의 알림이 꺼져 있어 사전 알림을 받을 수 없습니다. 설정 › 알림 › Arc Lock에서 켤 수 있습니다."
+          }
+        }
+      }
+    },
+    "Number of days": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일수"
           }
         }
       }
@@ -2310,6 +3162,26 @@
         }
       }
     },
+    "On a break until %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지 휴식 중"
+          }
+        }
+      }
+    },
+    "On now": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 중"
+          }
+        }
+      }
+    },
     "On this iPad": {
       "localizations": {
         "ko": {
@@ -2336,6 +3208,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "시작한 뒤에는 중지할 수 없습니다."
+          }
+        }
+      }
+    },
+    "One round: %@ of use, then a %@ break.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One round: %1$@ of use, then a %2$@ break."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 번에 %1$@ 사용 후 %2$@ 휴식합니다."
           }
         }
       }
@@ -2601,6 +3489,16 @@
         }
       }
     },
+    "Remove %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 제거"
+          }
+        }
+      }
+    },
     "Report a problem": {
       "localizations": {
         "ko": {
@@ -2751,6 +3649,16 @@
         }
       }
     },
+    "Set": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "ko": {
@@ -2781,6 +3689,16 @@
         }
       }
     },
+    "Short breaks after a stretch of use": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한동안 쓰면 잠깐 쉬기"
+          }
+        }
+      }
+    },
     "Shorts, Reels, Games…": {
       "localizations": {
         "ko": {
@@ -2791,12 +3709,32 @@
         }
       }
     },
+    "Show %@ on the map": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지도에 %@ 표시"
+          }
+        }
+      }
+    },
     "Size": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "크기"
+          }
+        }
+      }
+    },
+    "Smaller area": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "범위 좁히기"
           }
         }
       }
@@ -2831,6 +3769,56 @@
         }
       }
     },
+    "Start 15 minutes earlier": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작 15분 앞당기기"
+          }
+        }
+      }
+    },
+    "Start 15 minutes later": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작 15분 늦추기"
+          }
+        }
+      }
+    },
+    "Start over at": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 세는 시각"
+          }
+        }
+      }
+    },
+    "Start time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작 시각"
+          }
+        }
+      }
+    },
+    "Start time. Type it, then press Set.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작 시각을 입력하고 설정을 누르세요."
+          }
+        }
+      }
+    },
     "Start — can't be stopped": {
       "localizations": {
         "ko": {
@@ -2858,6 +3846,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "5분 뒤 %@에 시작됩니다."
+          }
+        }
+      }
+    },
+    "Starts over at": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 세는 시각"
+          }
+        }
+      }
+    },
+    "Starts over at %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 처음부터 다시 셉니다"
           }
         }
       }
@@ -3112,6 +4120,26 @@
         }
       }
     },
+    "Tap to type a time.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "눌러서 시각을 입력하세요."
+          }
+        }
+      }
+    },
+    "Tap to type a value.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "눌러서 값을 입력하세요."
+          }
+        }
+      }
+    },
     "Tap “Lock Screen Time Settings” (or “Use Screen Time Passcode”) and hand your friend the iPad.": {
       "localizations": {
         "ko": {
@@ -3248,6 +4276,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "휴식이 끝났습니다."
+          }
+        }
+      }
+    },
+    "The count starts again from zero at this time each day.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "매일 이 시각에 0부터 다시 셉니다."
           }
         }
       }
@@ -3414,6 +4452,16 @@
         }
       }
     },
+    "This change loosens the block. While you're locked in, only stricter changes can be saved until %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 변경은 차단을 느슨하게 합니다. 규칙 고정 중에는 %@까지 더 엄격한 변경만 저장할 수 있습니다."
+          }
+        }
+      }
+    },
     "This change loosens the block. While you're locked in, only stricter changes can be saved.": {
       "localizations": {
         "ko": {
@@ -3526,6 +4574,16 @@
         }
       }
     },
+    "Through %@. Rules can only get stricter: nothing can be loosened or deleted, and no app can be deleted. There is no early exit.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@까지입니다. 규칙은 더 엄격해질 수만 있습니다. 느슨하게 하거나 삭제할 수 없고, 어떤 앱도 삭제할 수 없습니다. 중간에 해제할 수 없습니다."
+          }
+        }
+      }
+    },
     "Time for a %@ break. Back at %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -3618,6 +4676,26 @@
         }
       }
     },
+    "Today": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘"
+          }
+        }
+      }
+    },
+    "Today on a 24-hour dial": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24시간 다이얼에 표시한 오늘"
+          }
+        }
+      }
+    },
     "Together your schedules would leave less than an hour a day free. Keep a free hour, so you can always open Arc Lock and change them.": {
       "localizations": {
         "ko": {
@@ -3658,6 +4736,16 @@
         }
       }
     },
+    "Type %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 입력"
+          }
+        }
+      }
+    },
     "Type %@ to confirm": {
       "localizations": {
         "ko": {
@@ -3668,12 +4756,108 @@
         }
       }
     },
+    "Type a length first.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 시간을 입력하세요."
+          }
+        }
+      }
+    },
+    "Type a length from %@ to %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a length from %1$@ to %2$@."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@~%2$@ 사이로 입력하세요."
+          }
+        }
+      }
+    },
+    "Type a number of days, 1 to 14.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1~14 사이의 일수를 입력하세요."
+          }
+        }
+      }
+    },
+    "Type a time, then press Set.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시각을 입력하고 설정을 누르세요."
+          }
+        }
+      }
+    },
+    "Type an hour from 0 to 23 and minutes from 0 to 59.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시는 0~23, 분은 0~59로 입력하세요."
+          }
+        }
+      }
+    },
+    "Type an hour from 1 to 12 and minutes from 0 to 59.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시는 1~12, 분은 0~59로 입력하세요."
+          }
+        }
+      }
+    },
+    "Type an hour. A daily limit starts over on the hour.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시를 입력하세요. 일일 한도는 정시에 다시 셉니다."
+          }
+        }
+      }
+    },
+    "Type another time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 시각 입력"
+          }
+        }
+      }
+    },
     "Type sites by address": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "주소로 사이트 입력"
+          }
+        }
+      }
+    },
+    "Type the hour first.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 시를 입력하세요."
           }
         }
       }
@@ -3718,6 +4902,16 @@
         }
       }
     },
+    "Until it starts over at %@, stricter changes apply now. Anything looser, or deleting it, waits until then.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 다시 셀 때까지는 더 엄격한 변경만 바로 적용됩니다. 느슨한 변경이나 삭제는 그때 적용됩니다."
+          }
+        }
+      }
+    },
     "Until you leave": {
       "localizations": {
         "ko": {
@@ -3738,12 +4932,42 @@
         }
       }
     },
+    "Use before a break": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식 전 사용 시간"
+          }
+        }
+      }
+    },
     "Use my location": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "현재 위치 사용"
+          }
+        }
+      }
+    },
+    "Use time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용 시간"
+          }
+        }
+      }
+    },
+    "Use whole numbers for hours and minutes.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간과 분은 정수로 입력하세요."
           }
         }
       }
@@ -3928,6 +5152,16 @@
         }
       }
     },
+    "While it counts, a higher limit waits for the reset": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계산 중에는 늘린 한도가 초기화 때 적용됩니다"
+          }
+        }
+      }
+    },
     "While it runs, it can't be stopped, loosened or deleted.": {
       "localizations": {
         "ko": {
@@ -3954,6 +5188,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "규칙이 고정된 동안에는 중지하거나 완화하거나 삭제할 수 없습니다."
+          }
+        }
+      }
+    },
+    "While you're there": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그곳에 있는 동안"
           }
         }
       }
@@ -4118,6 +5362,16 @@
         }
       }
     },
+    "You're there": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그곳에 있음"
+          }
+        }
+      }
+    },
     "You're there now": {
       "localizations": {
         "ko": {
@@ -4148,12 +5402,102 @@
         }
       }
     },
+    "a day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하루"
+          }
+        }
+      }
+    },
+    "after you arrive": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도착 후"
+          }
+        }
+      }
+    },
+    "around the pin, tap to type": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "핀 주변, 눌러서 입력"
+          }
+        }
+      }
+    },
+    "at %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 시작"
+          }
+        }
+      }
+    },
+    "break": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식"
+          }
+        }
+      }
+    },
+    "day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일"
+          }
+        }
+      }
+    },
+    "days": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일"
+          }
+        }
+      }
+    },
     "for %@": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ 동안"
+          }
+        }
+      }
+    },
+    "from now": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금부터"
+          }
+        }
+      }
+    },
+    "hr": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간"
           }
         }
       }
@@ -4208,12 +5552,62 @@
         }
       }
     },
+    "left, ends %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남음, %@ 종료"
+          }
+        }
+      }
+    },
+    "locked each day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "매일 잠김"
+          }
+        }
+      }
+    },
+    "m": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "m"
+          }
+        }
+      }
+    },
     "midnight": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "자정"
+          }
+        }
+      }
+    },
+    "min": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "분"
+          }
+        }
+      }
+    },
+    "min left": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "분 남음"
           }
         }
       }
@@ -4228,12 +5622,42 @@
         }
       }
     },
+    "of use": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용"
+          }
+        }
+      }
+    },
+    "on a break, back %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식 중, %@에 열림"
+          }
+        }
+      }
+    },
     "resets %@": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "%@에 초기화"
+          }
+        }
+      }
+    },
+    "the apps you choose": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고른 앱"
           }
         }
       }
@@ -4254,6 +5678,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "떠날 때까지"
+          }
+        }
+      }
+    },
+    "used up, opens %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 사용, %@에 열림"
           }
         }
       }

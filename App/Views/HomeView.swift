@@ -11,114 +11,318 @@ enum EditorTarget: Identifiable, Hashable {
     }
 }
 
-/// Home: are things locked right now, what's blocking, Lock in, and what starts next.
+/// Home (1.3): today on a 24-hour dial, what's blocking now, what isn't, and Lock in. Block now floats above the tabs.
 struct HomeTab: View {
     @EnvironmentObject private var model: AppModel
     let openBlockNow: () -> Void
     @State private var showLockIn = false
+    @State private var editing: EditorTarget?
 
     var body: some View {
         NavigationStack {
             List {
-                Section { StatusHero() }
-                    .listRowBackground(Color.clear)
-                let blocks = model.blockingNow
-                if !blocks.isEmpty {
-                    Section("Blocking now") {
-                        ForEach(Array(blocks.enumerated()), id: \.offset) { _, b in
-                            HStack(spacing: 12) {
-                                Image(systemName: b.kind == .timeout ? "cup.and.saucer.fill" : (b.kind == .place ? "mappin.circle.fill" : "lock.fill"))
-                                    .foregroundStyle(Palette.brass).frame(width: 22)
-                                if let r = b.rule { BlockName(rule: r).foregroundStyle(Palette.ink).lineLimit(1) }
-                                else { Text(b.name).foregroundStyle(Palette.ink) }
-                                Spacer()
-                                Text(b.until == .distantFuture ? String(localized: "until you leave")
-                                                               : String(localized: "until \(Fmt.moment(b.until, now: model.now))"))
-                                    .foregroundStyle(Palette.muted)
+                Section {
+                    VStack(spacing: 6) {
+                        topLine
+                        if model.lockInActive, let until = model.state.lockInUntil {
+                            LockNote(text: String(localized: "Locked in through \(Fmt.lastDay(endingAt: until)). Rules can only get stricter."),
+                                     icon: "lock.shield")
+                                .padding(.top, 6)
+                        }
+                        HomeDial(arcs: arcs, now: minute(of: model.now), open: open) { DialCenter() }
+                            .padding(.vertical, 8)
+                    }
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+
+                let blocking = model.blockingNow
+                Section {
+                    if blocking.isEmpty {
+                        Text("Nothing is blocked right now.").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                            .listRowBackground(Color.clear)
+                    }
+                    ForEach(Array(blocking.enumerated()), id: \.offset) { _, b in
+                        Button { if let r = b.rule { editing = .edit(r.id) } else { openBlockNow() } } label: {
+                            HomeRow(ring: b.rule.map(ring) ?? .session,
+                                    name: { if let r = b.rule { BlockName(rule: r) } else { Text("Block now") } },
+                                    detail: blockingText(b), trailing: nil)
+                        }
+                        .buttonStyle(.plain)
+                        .cardRow()
+                    }
+                } header: {
+                    Text("Blocking now").sectionHeader()
+                }
+
+                let others = model.state.rules.filter { r in !blocking.contains { $0.rule?.id == r.id } }
+                if !others.isEmpty {
+                    Section {
+                        ForEach(others) { r in
+                            Button { editing = .edit(r.id) } label: {
+                                HomeRow(ring: ring(r), name: { BlockName(rule: r) }, detail: BlockSummary.text(r.plan),
+                                        trailing: idleStatus(r))
                             }
-                            .font(.p(16, .regular))
+                            .buttonStyle(.plain)
+                            .cardRow()
                         }
+                    } header: {
+                        Text("Not blocking now").sectionHeader()
                     }
-                    .listRowBackground(Palette.card)
                 }
+
                 LockInSection { showLockIn = true }
-                if let next = model.nextStart {
-                    Section("Up next") {
-                        HStack {
-                            BlockName(rule: next.rule).foregroundStyle(Palette.ink).lineLimit(1)
-                            Spacer()
-                            Text(Fmt.moment(next.at, now: model.now)).foregroundStyle(Palette.muted)
-                        }
-                        .font(.p(16, .regular))
-                    }
-                    .listRowBackground(Palette.card)
-                }
             }
+            .listRowSpacing(6)
             .themedList()
             .blockNowButton(openBlockNow)
-            .navigationTitle("Arc Lock")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLockIn) { LockInSheet().environmentObject(model) }
+            .sheet(item: $editing) { target in RuleEditor(target: target).environmentObject(model) }
             #if DEBUG
-            .onAppear { if Demo.shot == "lockin" || Demo.shot == "lockin-confirm" { showLockIn = true } }
+            .onAppear {
+                if Demo.shot == "lockin" || Demo.shot == "lockin-confirm" { showLockIn = true }
+                if Demo.shot == "home-edit" { editing = .edit(Demo.study) }
+            }
             #endif
+        }
+    }
+
+    /// "Arc Lock" and today's date and time.
+    private var topLine: some View {
+        HStack {
+            Text(verbatim: "Arc Lock")
+            Spacer()
+            Text(verbatim: "\(Self.day(model.now)) · \(Fmt.time(model.now))")
+        }
+        .font(.p(14, .regular, .subheadline))
+        .foregroundStyle(Palette.muted)
+        .padding(.horizontal, 4)
+        .padding(.top, 6)
+        .accessibilityElement(children: .combine)
+    }
+
+    static func day(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = .current
+        f.setLocalizedDateFormatFromTemplate("EEEMMMd")
+        return f.string(from: d)
+    }
+
+    private func minute(of d: Date) -> Double {
+        let c = Calendar.current.dateComponents([.hour, .minute, .second], from: d)
+        return Double((c.hour ?? 0) * 60 + (c.minute ?? 0)) + Double(c.second ?? 0) / 60
+    }
+
+    private func open(_ t: DialArc.Target) {
+        switch t {
+        case .rule(let id): editing = .edit(id)
+        case .session: openBlockNow()
+        }
+    }
+
+    /// Today's schedule hours (and last night's tail), a running Block now and time-out breaks.
+    private var arcs: [DialArc] {
+        let cal = Calendar.current
+        let today = cal.component(.weekday, from: model.now)
+        let yesterday = today == 1 ? 7 : today - 1
+        var out: [DialArc] = []
+        for r in model.schedules where r.plan.isOn {
+            let s = r.plan.start.minutes, len = ScheduleMath.length(r.plan.start, r.plan.end)
+            let overnight = s + len > 1440
+            var color = overnight ? Palette.overnight : Palette.kind(.schedule)
+            if case .stopped = model.status(r) { color = color.opacity(0.4) }
+            let label = "\(r.plan.displayName): \(BlockSummary.text(r.plan))"
+            if r.plan.days.contains(today) {
+                out.append(DialArc(id: "\(r.id)-today", ring: .outer, start: Double(s), length: Double(min(len, 1440 - s)),
+                                   color: color, target: .rule(r.id), label: label))
+            }
+            if overnight, r.plan.days.contains(yesterday) {
+                out.append(DialArc(id: "\(r.id)-tail", ring: .outer, start: 0, length: Double(s + len - 1440),
+                                   color: color, target: .rule(r.id), label: label))
+            }
+        }
+        let now = minute(of: model.now)
+        if let s = model.activeSession {
+            let left = s.endsAt.timeIntervalSince(model.now) / 60
+            out.append(DialArc(id: "session", ring: .session, start: now, length: min(left, 1440 - now), color: Palette.accentLight,
+                               target: .session, label: String(localized: "Block now until \(Fmt.moment(s.endsAt, now: model.now))")))
+        }
+        for r in model.timeouts {
+            if case .onBreak(let until) = model.status(r) {
+                let end = minute(of: until), len = Double(r.plan.breakMinutes)
+                out.append(DialArc(id: "\(r.id)-break", ring: .pause, start: end - len < 0 ? end - len + 1440 : end - len, length: len,
+                                   color: Palette.kind(.timeout), target: .rule(r.id),
+                                   label: String(localized: "\(r.plan.displayName): on a break, back \(Fmt.time(until))")))
+            }
+        }
+        return out
+    }
+
+    private func ring(_ r: Rule) -> MiniRing.Style {
+        switch r.plan.kind {
+        case .schedule: .schedule(start: r.plan.start.minutes, length: ScheduleMath.length(r.plan.start, r.plan.end))
+        case .limit:
+            if case .reached = model.status(r) { .limit(used: 1) } else { .limit(used: Double(model.usageLevel(r)) / 10) }
+        case .timeout: .timeout(use: r.plan.limitMinutes, pause: r.plan.breakMinutes)
+        case .place: .place
+        }
+    }
+
+    private func blockingText(_ b: (name: String, until: Date, kind: RuleKind?, rule: Rule?)) -> String {
+        if b.until == .distantFuture { return String(localized: "until you leave") }
+        let when = Fmt.moment(b.until, now: model.now)
+        switch b.kind {
+        case .timeout: return String(localized: "on a break, back \(when)")
+        case .limit: return String(localized: "used up, opens \(when)")
+        default: return String(localized: "until \(when)")
+        }
+    }
+
+    /// The short state at the end of a row for a block that isn't blocking.
+    private func idleStatus(_ r: Rule) -> (String, Color) {
+        let tint = Palette.kind(r.plan.kind)
+        switch model.status(r) {
+        case .off: return (String(localized: "Off"), Palette.faint)
+        case .waiting(let next):
+            guard let next else { return (String(localized: "No days"), Palette.faint) }
+            if Calendar.current.isDate(next, inSameDayAs: model.now) { return (String(localized: "at \(shortTime(next))"), Palette.muted) }
+            return (String(localized: "Not today"), Palette.faint)
+        case .counting: return (String(localized: "Counting"), tint)
+        case .resting: return (String(localized: "Not today"), Palette.faint)
+        case .stopped(let until): return (String(localized: "Stopped until \(Fmt.moment(until, now: model.now))"), Palette.faint)
+        case .away: return model.isAtPlace(r) ? (String(localized: "Done for now"), Palette.faint) : (String(localized: "Away"), Palette.muted)
+        case .running, .reached, .onBreak, .atPlace: return (String(localized: "On now"), tint)
         }
     }
 }
 
-/// The Lock in row, the same on Home and Blocks: opens Lock in, or says how long the lock-in holds.
+/// The middle of the Home dial: Locked or Unlocked, and the next change.
+private struct DialCenter: View {
+    @EnvironmentObject private var model: AppModel
+    var body: some View {
+        let blocks = model.blockingNow
+        VStack(spacing: 4) {
+            Text(blocks.isEmpty ? "Unlocked" : "Locked")
+                .font(.p(blocks.isEmpty ? 34 : 40, .extraLight, .largeTitle))
+                .tracking(-0.5)
+                .foregroundStyle(Palette.ink)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Group {
+                if let first = blocks.first {
+                    if first.until == .distantFuture { Text("Until you leave") }
+                    else { Text("Next unlock \(Fmt.moment(first.until, now: model.now))") }
+                } else if model.state.rules.isEmpty {
+                    Text("Nothing is blocked yet.")
+                } else if let next = model.nextStart {
+                    Text("Next lock at \(Fmt.moment(next.at, now: model.now))")
+                } else {
+                    Text("Nothing else today")
+                }
+            }
+            .font(.p(13, .regular, .footnote))
+            .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.brass)
+            .multilineTextAlignment(.center)
+            .lineLimit(2).minimumScaleFactor(0.8)
+        }
+    }
+}
+
+/// A Home row: a small ring, the block's name, a line about it, and its state at the end.
+private struct HomeRow<Name: View>: View {
+    let ring: MiniRing.Style
+    @ViewBuilder let name: () -> Name
+    let detail: String
+    let trailing: (String, Color)?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        HStack(spacing: 12) {
+            MiniRing(style: ring)
+            VStack(alignment: .leading, spacing: 2) {
+                name().font(.p(16, .medium, .body)).foregroundStyle(Palette.ink).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                Text(detail).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                if typeSize.isAccessibilitySize, let (t, c) = trailing {
+                    Text(t).font(.p(13, .regular, .footnote)).foregroundStyle(c)
+                }
+            }
+            Spacer(minLength: 6)
+            if !typeSize.isAccessibilitySize, let (t, c) = trailing {
+                Text(t).font(.p(13, .regular, .footnote)).foregroundStyle(c).multilineTextAlignment(.trailing)
+                    .lineLimit(2)
+            }
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+    }
+}
+
+/// The Lock in row, the same on Home and Blocks: opens Lock in, or says how long the lock-in holds (it can be made
+/// longer from there).
 struct LockInSection: View {
     @EnvironmentObject private var model: AppModel
+    var bordered = false
     let open: () -> Void
 
     var body: some View {
         Section {
             Button(action: open) {
                 HStack(spacing: 12) {
-                    Image(systemName: "lock.shield").foregroundStyle(Palette.brass).frame(width: 22)
+                    Image(systemName: "lock.shield")
+                        .font(.system(size: 22, weight: .light))
+                        .foregroundStyle(Palette.brass)
+                        .frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         if model.lockInActive, let until = model.state.lockInUntil {
-                            Text("Locked in through \(Fmt.lastDay(endingAt: until))").foregroundStyle(Palette.ink)
+                            Text("Locked in through \(Fmt.lastDay(endingAt: until))").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
+                            Text("No early exit. You can still add blocks and make them stricter.")
+                                .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                         } else {
-                            Text("Lock in").foregroundStyle(Palette.ink)
+                            Text("Lock in").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
+                            Text("Freeze every rule for days. No early exit.")
+                                .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                         }
                     }
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.faint)
                 }
-                .font(.p(16, .regular))
+                .padding(.vertical, 4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-        } footer: {
-            Text(model.lockInActive ? "No rule can be loosened or deleted, and no app can be deleted. You can still add blocks and make them stricter."
-                                    : "Freeze every rule for days. No early exit.")
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(model.lockInActive && model.state.lockInUntil != nil
+                                ? Text("Locked in through \(Fmt.lastDay(endingAt: model.state.lockInUntil!))") : Text("Lock in"))
+            .accessibilityHint(model.lockInActive ? Text("No early exit. You can still add blocks and make them stricter.")
+                                                  : Text("Freeze every rule for days. No early exit."))
+            .listRowBackground(
+                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card)
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(bordered ? Palette.edge : .clear, lineWidth: 1))
+            )
         }
-        .listRowBackground(Palette.card)
     }
 }
 
-/// The phone-and-lock mark, closed while anything is blocked, with how long until the next unlock.
-struct StatusHero: View {
-    @EnvironmentObject private var model: AppModel
-    var body: some View {
-        let blocks = model.blockingNow
-        VStack(spacing: 10) {
-            ArcMark(size: 84, locked: !blocks.isEmpty)
-            Text(blocks.isEmpty ? "Unlocked" : "Locked")
-                .font(.p(40, .light, .largeTitle))
-                .foregroundStyle(Palette.ink)
-            if let first = blocks.first {
-                Text(first.until == .distantFuture ? String(localized: "Unlocks when you leave")
-                                                   : String(localized: "Next unlock in \(durationText(first.until.timeIntervalSince(model.now)))"))
-                    .font(.p(15, .medium, .subheadline)).foregroundStyle(Palette.brass)
-            } else if model.state.rules.isEmpty && model.activeSession == nil {
-                Text("Nothing is blocked yet.").font(.p(15, .regular, .subheadline)).foregroundStyle(Palette.muted)
-            }
+/// A block in a few words ("Weekdays, 9 AM to 5 PM", "1 hr a day", "20 min use, 10 min break", "While you're there").
+enum BlockSummary {
+    static func text(_ p: RulePlan) -> String {
+        let days = p.days.count == 7 ? nil : p.days.dayText
+        switch p.kind {
+        case .schedule:
+            return String(localized: "\(p.days.dayText), \(p.start.short) to \(p.end.short)")
+        case .limit:
+            let a = String(localized: "\(minutesText(p.limitMinutes)) a day")
+            return days.map { "\(a), \($0)" } ?? a
+        case .timeout:
+            let a = String(localized: "\(minutesText(p.limitMinutes)) use, \(minutesText(p.breakMinutes)) break")
+            return days.map { "\(a), \($0)" } ?? a
+        case .place:
+            let a = p.untilLeave ? String(localized: "While you're there") : String(localized: "For \(minutesText(p.placeMinutes)) after you arrive")
+            return days.map { "\(a), \($0)" } ?? a
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
     }
 }
 
@@ -195,12 +399,12 @@ struct UsageLine: View {
 
     @ViewBuilder private var report: some View {
         if let slot = model.state.slot(of: rule.id) {
-            DeviceActivityReport(.init(UsageSummary.context(slot: slot)), filter: filter)
+            DeviceActivityReport(.init(UsageSummary.context(slot: slot)), filter: Self.filter(for: rule, model: model))
                 .id(model.reportEpoch)
         }
     }
 
-    private var filter: DeviceActivityFilter {
+    @MainActor static func filter(for rule: Rule, model: AppModel) -> DeviceActivityFilter {
         let s = rule.selection
         // the block's own day: from its last reset to the next (midnight to midnight by default)
         let period = DateInterval(start: model.periodStart(rule.plan), end: model.nextReset(rule.plan))
