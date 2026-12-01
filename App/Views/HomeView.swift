@@ -29,7 +29,8 @@ struct HomeTab: View {
                                      icon: "lock.shield")
                                 .padding(.top, 6)
                         }
-                        HomeDial(arcs: arcs, now: minute(of: model.now), open: open) { DialCenter() }
+                        HomeDial(arcs: arcs, now: minute(of: model.now), status: DialCenter.words(model).joined(separator: ", "),
+                                 open: open) { DialCenter() }
                             .padding(.vertical, 8)
                     }
                 }
@@ -187,7 +188,7 @@ struct HomeTab: View {
         case .waiting(let next):
             guard let next else { return (String(localized: "No days"), Palette.faint) }
             if Calendar.current.isDate(next, inSameDayAs: model.now) { return (String(localized: "at \(shortTime(next))"), Palette.muted) }
-            return (String(localized: "Not today"), Palette.faint)
+            return (String(localized: "Starts \(Fmt.moment(next, now: model.now))"), Palette.faint)
         case .counting: return (String(localized: "Counting"), tint)
         case .resting: return (String(localized: "Not today"), Palette.faint)
         case .stopped(let until): return (String(localized: "Stopped until \(Fmt.moment(until, now: model.now))"), Palette.faint)
@@ -201,30 +202,38 @@ struct HomeTab: View {
 private struct DialCenter: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
-        let blocks = model.blockingNow
+        let blocks = model.blockingNow, words = Self.words(model)
         VStack(spacing: 4) {
-            Text(blocks.isEmpty ? "Unlocked" : "Locked")
+            Text(verbatim: words[0])
                 .font(.p(blocks.isEmpty ? 34 : 40, .extraLight, .largeTitle))
                 .tracking(-0.5)
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            Group {
-                if let first = blocks.first {
-                    if first.until == .distantFuture { Text("Until you leave") }
-                    else { Text("Next unlock \(Fmt.moment(first.until, now: model.now))") }
-                } else if model.state.rules.isEmpty {
-                    Text("Nothing is blocked yet.")
-                } else if let next = model.nextStart {
-                    Text("Next lock at \(Fmt.moment(next.at, now: model.now))")
-                } else {
-                    Text("Nothing else today")
-                }
-            }
-            .font(.p(13, .regular, .footnote))
-            .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.brass)
-            .multilineTextAlignment(.center)
-            .lineLimit(2).minimumScaleFactor(0.8)
+            Text(verbatim: words[1])
+                .font(.p(13, .regular, .footnote))
+                .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.brass)
+                .multilineTextAlignment(.center)
+                .lineLimit(2).minimumScaleFactor(0.8)
         }
+        .accessibilityHidden(true)      // the dial reads them as its value
+    }
+
+    /// The two lines: Locked or Unlocked, and what changes next.
+    @MainActor static func words(_ model: AppModel) -> [String] {
+        let blocks = model.blockingNow
+        let title = blocks.isEmpty ? String(localized: "Unlocked") : String(localized: "Locked")
+        let sub: String
+        if let first = blocks.first {
+            sub = first.until == .distantFuture ? String(localized: "Until you leave")
+                                                : String(localized: "Next unlock \(Fmt.moment(first.until, now: model.now))")
+        } else if model.state.rules.isEmpty {
+            sub = String(localized: "Nothing is blocked yet.")
+        } else if let next = model.nextStart {
+            sub = String(localized: "Next lock at \(Fmt.moment(next.at, now: model.now))")
+        } else {
+            sub = String(localized: "Nothing else today")
+        }
+        return [title, sub]
     }
 }
 
@@ -315,14 +324,24 @@ enum BlockSummary {
             return String(localized: "\(p.days.dayText), \(p.start.short) to \(p.end.short)")
         case .limit:
             let a = String(localized: "\(minutesText(p.limitMinutes)) a day")
-            return days.map { "\(a), \($0)" } ?? a
+            return [a, days, reset(p)].compactMap { $0 }.joined(separator: ", ")
         case .timeout:
             let a = String(localized: "\(minutesText(p.limitMinutes)) use, \(minutesText(p.breakMinutes)) break")
-            return days.map { "\(a), \($0)" } ?? a
+            return [a, days, reset(p)].compactMap { $0 }.joined(separator: ", ")
         case .place:
+            let place: String? = switch p.places.count {
+            case 0: nil
+            case 1: p.places[0].name
+            default: String(localized: "\(p.places[0].name) + \(p.places.count - 1) more")
+            }
             let a = p.untilLeave ? String(localized: "While you're there") : String(localized: "For \(minutesText(p.placeMinutes)) after you arrive")
-            return days.map { "\(a), \($0)" } ?? a
+            return [place.map { "\($0) · \(a)" } ?? a, days].compactMap { $0 }.joined(separator: ", ")
         }
+    }
+
+    /// "resets 4 AM" when a limit or time-out starts over at another time than midnight.
+    private static func reset(_ p: RulePlan) -> String? {
+        p.resetAt == .midnight ? nil : String(localized: "resets \(p.resetAt.short)")
     }
 }
 

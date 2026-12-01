@@ -459,7 +459,7 @@ struct NumberUnit: View {
                 .foregroundStyle(color)
             Text(verbatim: unit)
                 .font(.p(size.unit, .regular, .footnote))
-                .foregroundStyle(size == .row ? color.opacity(0.85) : Palette.muted)
+                .foregroundStyle(size == .row ? color : Palette.muted)
                 .padding(.trailing, 4)
         }
         .lineLimit(1)

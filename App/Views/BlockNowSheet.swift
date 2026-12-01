@@ -18,7 +18,7 @@ struct BlockNowSheet: View {
     @State private var strict = true
     @State private var domains: [String] = []
     @State private var newDomain = ""
-    @State private var domainError = false
+    @State private var domainError: String?
     @State private var typing = false
     @State private var askDiscard = false
     @State private var nothingError = false

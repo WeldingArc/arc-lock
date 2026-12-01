@@ -35,7 +35,7 @@ final class RedesignControlsTests: QATestCase {
         replace(hour, with: "8")
         replace(minute, with: "30")
         app.buttons["AM"].firstMatch.tap()
-        app.buttons["Set"].firstMatch.tap()
+        tapSet()
         XCTAssertEqual(value(from), "8:30 AM", "the typed start time is set")
 
         // days: Saturday on
@@ -64,12 +64,12 @@ final class RedesignControlsTests: QATestCase {
         XCTAssertTrue(hours.waitForExistence(timeout: 3), "the typing box")
         replace(hours, with: "1")
         replace(minutes, with: "15")
-        app.buttons["Set"].firstMatch.tap()
+        tapSet()
         XCTAssertEqual(value(number), "1 hr, 15 min", "the typed length is set")
         // a length out of range says so and keeps the box open
         number.tap()
         replace(app.textFields["entry.hours"].firstMatch, with: "9")
-        app.buttons["Set"].firstMatch.tap()
+        tapSet()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Choose between'")).firstMatch.waitForExistence(timeout: 2),
                       "an out-of-range length is refused")
         app.buttons["typing.cancel"].firstMatch.tap()
@@ -134,7 +134,7 @@ final class RedesignControlsTests: QATestCase {
         number.tap()
         replace(app.textFields["entry.hours"].firstMatch, with: "2")
         replace(app.textFields["entry.minutes"].firstMatch, with: "0")
-        app.buttons["Set"].firstMatch.tap()
+        tapSet()
         XCTAssertEqual(value(number), "2 hr")
         addWebsite("example.com")
         let remove = app.buttons["Remove example.com"].firstMatch
@@ -181,10 +181,10 @@ final class RedesignControlsTests: QATestCase {
         let days = app.textFields["entry.number"].firstMatch
         XCTAssertTrue(days.waitForExistence(timeout: 2), "the days typing box")
         replace(days, with: "15")
-        app.buttons["Set"].firstMatch.tap()
+        tapSet()
         XCTAssertTrue(app.staticTexts["Choose from 1 to 14 days."].waitForExistence(timeout: 2), "15 days is refused")
         replace(days, with: "14")
-        app.buttons["Set"].firstMatch.tap()
+        tapSet()
         XCTAssertEqual(value(count), "14 days", "typed days")
         let word = app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH 'Type'")).firstMatch
         word.tap()
@@ -213,7 +213,7 @@ final class RedesignControlsTests: QATestCase {
             replace(app.textFields["entry.hour"].firstMatch, with: "\(hour % 12 == 0 ? 12 : hour % 12)")
             replace(app.textFields["entry.minute"].firstMatch, with: "00")
             app.buttons[hour >= 12 ? "PM" : "AM"].firstMatch.tap()
-            app.buttons["Set"].firstMatch.tap()
+            tapSet()
         }
         type("To", end)
         type("From", start)
@@ -283,5 +283,28 @@ final class RedesignControlsTests: QATestCase {
         XCTAssertEqual(hangs, 0, "no main-thread hang of 250 ms or more during Save, Delete, Start or Stop: \(status)")
         XCTAssertTrue(waitFor("monitors", timeout: 60) { $0 >= 1 }, "iOS got there in the end: \(status)")
         XCTAssertEqual(qa("stalls"), 0, "iOS never waited on Arc Lock: \(status)")
+    }
+
+    /// A time typed but not Set counts when Save is pressed, also after switching from the start's box to the end's
+    /// (the refute check's case: the new box can appear before the old one has gone).
+    func testTypedTimeAppliesOnSaveAfterSwitchingBoxes() {
+        launch()
+        newBlock("New schedule", name: "QA typed save")
+        pick(apps: [2])
+        app.buttons["From"].firstMatch.tap()
+        replace(app.textFields["entry.hour"].firstMatch, with: "8")
+        app.buttons["To"].firstMatch.tap()                         // switches boxes: the start's text is dropped
+        let hour = app.textFields["entry.hour"].firstMatch
+        XCTAssertTrue(hour.waitForExistence(timeout: 2), "the end's box")
+        replace(hour, with: "10")
+        replace(app.textFields["entry.minute"].firstMatch, with: "30")
+        tapWhenStill(app.buttons["PM"].firstMatch)
+        save(doubleTap: true, confirmStart: true)                  // no Set: Save applies what's typed
+        app.cells.containing(NSPredicate(format: "label CONTAINS 'QA typed save'")).firstMatch.tap()
+        let to = app.buttons["To"].firstMatch
+        XCTAssertTrue(to.waitForExistence(timeout: 3))
+        XCTAssertEqual(value(to), "10:30 PM", "the typed end time was saved")
+        XCTAssertEqual(value(app.buttons["From"].firstMatch), "9:00 AM", "the start's dropped text changed nothing")
+        app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Cancel', 'Close'}")).firstMatch.tap()
     }
 }

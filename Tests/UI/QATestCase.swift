@@ -131,6 +131,22 @@ class QATestCase: XCTestCase {
         field.typeText(text)
     }
 
+    /// Taps an element once it has stopped moving (on an iPad a sheet slides up when a box gets focus: a tap aimed a
+    /// moment earlier lands where the button was).
+    func tapWhenStill(_ element: XCUIElement) {
+        var last = element.frame
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.25)
+            let now = element.frame
+            if now == last { break }
+            last = now
+        }
+        element.tap()
+    }
+
+    /// Set in the open typing box.
+    func tapSet() { tapWhenStill(app.buttons["Set"].firstMatch) }
+
     /// The value VoiceOver reads for a control ("9:00 AM", "30 min"), with iOS's narrow spaces made plain.
     func value(_ element: XCUIElement) -> String {
         ((element.value as? String) ?? "").replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{00A0}", with: " ")

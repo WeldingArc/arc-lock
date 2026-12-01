@@ -9,7 +9,11 @@ import SwiftUI
 /// The typing box that's open, if any: Save, Start or Lock in first applies what's typed in it (as Set would), and
 /// stop if it isn't valid (the box then says why).
 @MainActor final class PendingEntry: ObservableObject {
-    fileprivate var apply: (() -> Bool)?
+    /// The open box (a box opened in place of another can appear before the other has gone: only the owner clears it).
+    private var owner: UUID?
+    private var apply: (() -> Bool)?
+    func register(_ box: UUID, _ apply: @escaping () -> Bool) { owner = box; self.apply = apply }
+    func unregister(_ box: UUID) { if owner == box { owner = nil; apply = nil } }
     /// Applies what's typed in the open box. False when it isn't valid.
     func commit() -> Bool { apply?() ?? true }
 }
@@ -38,6 +42,7 @@ struct TimeEntry: View {
     @State private var minute = ""
     @State private var pm = false
     @State private var error: String?
+    @State private var box = UUID()
     @FocusState private var focus: Field?
     private enum Field { case hour, minute }
 
@@ -50,8 +55,9 @@ struct TimeEntry: View {
                     .focused($focus, equals: .hour)
                     .accessibilityIdentifier("entry.hour")
                     .numberBox(width: 58)
-                    .onChange(of: hour) { _, h in
-                        error = nil
+                    .onSubmit { apply() }
+                    .onChange(of: hour) { old, h in
+                        if old != h { error = nil }
                         if h.count == 2, !hoursOnly, focus == .hour { focus = .minute }
                     }
                 Text(verbatim: ":").font(.p(20, .light)).foregroundStyle(Palette.muted)
@@ -61,7 +67,8 @@ struct TimeEntry: View {
                     .numberBox(width: 58)
                     .disabled(hoursOnly)
                     .opacity(hoursOnly ? 0.5 : 1)
-                    .onChange(of: minute) { _, _ in error = nil }
+                    .onSubmit { apply() }
+                    .onChange(of: minute) { old, m in if old != m { error = nil } }
                 if Clock.twelveHour {
                     SegmentedChoice(options: [(false, LocalizedStringKey(Clock.am)), (true, LocalizedStringKey(Clock.pm))], value: $pm)
                         .frame(width: 104)
@@ -82,10 +89,10 @@ struct TimeEntry: View {
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.edge, lineWidth: 1))
         .onAppear {
             pm = initial / 60 >= 12
-            pending?.apply = { apply() }
+            pending?.register(box) { apply() }
             Task { try? await Task.sleep(for: .milliseconds(250)); focus = .hour }
         }
-        .onDisappear { pending?.apply = nil }
+        .onDisappear { pending?.unregister(box) }
     }
 
     /// The hour as the box shows it ("9" on a 12-hour clock, "21" on a 24-hour one).
@@ -125,6 +132,7 @@ struct LengthEntry: View {
     @State private var hours = ""
     @State private var minutes = ""
     @State private var error: String?
+    @State private var box = UUID()
     @FocusState private var focus: Field?
     private enum Field { case hours, minutes }
 
@@ -137,13 +145,15 @@ struct LengthEntry: View {
                     .focused($focus, equals: .hours)
                     .accessibilityIdentifier("entry.hours")
                     .numberBox(width: 58)
-                    .onChange(of: hours) { _, _ in error = nil }
+                    .onSubmit { apply() }
+                    .onChange(of: hours) { old, h in if old != h { error = nil } }
                 Text("hr").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                 TextField("Minutes", text: $minutes, prompt: Text(verbatim: String(initial % 60)))
                     .focused($focus, equals: .minutes)
                     .accessibilityIdentifier("entry.minutes")
                     .numberBox(width: 58)
-                    .onChange(of: minutes) { _, _ in error = nil }
+                    .onSubmit { apply() }
+                    .onChange(of: minutes) { old, m in if old != m { error = nil } }
                 Text("min").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                 Button("Set") { apply() }.buttonStyle(SetButtonStyle())
             }
@@ -160,10 +170,10 @@ struct LengthEntry: View {
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.edge, lineWidth: 1))
         .onAppear {
-            pending?.apply = { apply() }
+            pending?.register(box) { apply() }
             Task { try? await Task.sleep(for: .milliseconds(250)); focus = initial >= 60 ? .hours : .minutes }
         }
-        .onDisappear { pending?.apply = nil }
+        .onDisappear { pending?.unregister(box) }
     }
 
     @discardableResult private func apply() -> Bool {
@@ -198,6 +208,7 @@ struct NumberEntry: View {
 
     @State private var text = ""
     @State private var error: String?
+    @State private var box = UUID()
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -208,7 +219,8 @@ struct NumberEntry: View {
                     .focused($focused)
                     .accessibilityIdentifier("entry.number")
                     .numberBox(width: 80)
-                    .onChange(of: text) { _, _ in error = nil }
+                    .onSubmit { apply() }
+                    .onChange(of: text) { old, t in if old != t { error = nil } }
                 Text(unit).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                 Button("Set") { apply() }.buttonStyle(SetButtonStyle())
             }
@@ -224,10 +236,10 @@ struct NumberEntry: View {
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.edge, lineWidth: 1))
         .onAppear {
-            pending?.apply = { apply() }
+            pending?.register(box) { apply() }
             Task { try? await Task.sleep(for: .milliseconds(250)); focused = true }
         }
-        .onDisappear { pending?.apply = nil }
+        .onDisappear { pending?.unregister(box) }
     }
 
     @discardableResult private func apply() -> Bool {
@@ -352,7 +364,7 @@ struct LengthSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { if value != initial { askDiscard = true } else { dismiss() } }
+                    Button("Cancel") { if value != initial || typing { askDiscard = true } else { dismiss() } }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
@@ -442,7 +454,7 @@ struct ResetSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { if value != initial { askDiscard = true } else { dismiss() } }
+                    Button("Cancel") { if value != initial || typing { askDiscard = true } else { dismiss() } }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
@@ -555,9 +567,9 @@ enum AppsWords {
 /// Websites typed by address: each one as a chip with ×, and a box to add another. Blocked in every browser.
 struct WebsitesCard: View {
     @Binding var domains: [String]
-    /// What's typed in the box and not added yet (Save and Start add it, or say it isn't an address).
+    /// What's typed in the box and not added yet (Save and Start add it, or say why not).
     @Binding var newDomain: String
-    @Binding var error: Bool
+    @Binding var error: String?
     /// Addresses that can't be taken out (a locked block keeps what it has).
     var kept: Set<String> = []
     let note: String
@@ -602,10 +614,10 @@ struct WebsitesCard: View {
                     .fieldBox(focused: focused)
                 Button("Add", action: add)
                     .buttonStyle(SetButtonStyle())
-                    .disabled(newDomain.trimmingCharacters(in: .whitespaces).isEmpty || domains.count >= Limits.maxDomains)
+                    .disabled(newDomain.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            if error {
-                Text("That doesn't look like a website address.").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
+            if let error {
+                Text(error).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
             }
             Text(note).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -622,12 +634,22 @@ struct WebsitesCard: View {
 
     private func add() { _ = Self.commit(&newDomain, to: &domains, error: &error) }
 
-    /// Adds what's typed (if anything). False when it isn't a website address (`error` then says so).
-    static func commit(_ typed: inout String, to domains: inout [String], error: inout Bool) -> Bool {
+    /// Adds what's typed (if anything). False when it isn't a website address, or the block has as many as it can
+    /// hold (`error` then says so, and the address stays in the box).
+    static func commit(_ typed: inout String, to domains: inout [String], error: inout String?) -> Bool {
         guard !typed.trimmingCharacters(in: .whitespaces).isEmpty else { return true }
-        guard let d = Domains.normalize(typed) else { error = true; return false }
-        error = false
-        if !domains.contains(d) && domains.count < Limits.maxDomains { domains.append(d) }
+        guard let d = Domains.normalize(typed) else {
+            error = String(localized: "That doesn't look like a website address.")
+            return false
+        }
+        if !domains.contains(d) {
+            guard domains.count < Limits.maxDomains else {
+                error = String(localized: "Choose at most \(Limits.maxDomains) websites.")
+                return false
+            }
+            domains.append(d)
+        }
+        error = nil
         typed = ""
         return true
     }

@@ -21,7 +21,7 @@ struct RuleEditor: View {
     @State private var startSelection = FamilyActivitySelection()
     @State private var showPicker = false
     @State private var newDomain = ""
-    @State private var domainError = false
+    @State private var domainError: String?
     @State private var confirmDelete = false
     @State private var showGaps = false
     @State private var confirmStart = false
@@ -121,6 +121,8 @@ struct RuleEditor: View {
                 .onChange(of: plan.end) { _, _ in if typing == .start || typing == .end { typing = nil } }
                 .onChange(of: plan.limitMinutes) { _, _ in if typing == .limit { typing = nil } }
                 .onChange(of: plan.places) { _, _ in if typing == .radius { typing = nil } }
+                // another place chosen on the map: a size typed for the one before must not land on this one
+                .onChange(of: selectedPlace) { _, _ in if typing == .radius { typing = nil } }
             }
             .background(Palette.night)
             // saved: the sheet is closing. A tap now (a second one on a confirmation's button lands on the row under
@@ -459,6 +461,12 @@ struct RuleEditor: View {
         }
         resetRow
         daysPicker
+        // a limit set after the day's use is already past it locks at once (Core counts the whole day)
+        Text("When the time is used up, these apps lock until \(resetText). Today's use so far counts too, so a limit that's already used up locks as soon as you save it.")
+            .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
     }
 
     private func usageShows(_ r: Rule) -> Bool {
@@ -796,6 +804,9 @@ struct RuleEditor: View {
             if plan.kind == .timeout { n.append((String(localized: "Time in these apps and websites adds up toward each break."), false)) }
             if !plan.kind.countsUse && !selection.webDomainTokens.isEmpty {
                 n.append((String(localized: "Websites picked here are blocked in Safari. To block a site in every browser, also add it by address below."), false))
+            }
+            if plan.kind.countsUse && !selection.webDomainTokens.isEmpty {
+                n.append((String(localized: "Website time counts in Safari and in browsers that share it with Screen Time (turn that on in the browser's settings)."), false))
             }
             if selection.webDomainTokens.count > Limits.maxDomains { n.append((String(localized: "Choose at most \(Limits.maxDomains) websites."), true)) }
             if selection.applicationTokens.count > Limits.maxApps {

@@ -111,6 +111,8 @@ struct HomeDial<Center: View>: View {
     let arcs: [DialArc]
     /// Minutes since midnight.
     let now: Double
+    /// What VoiceOver reads after the dial's name: the words in its middle ("Locked, Next unlock 10:36 AM").
+    var status = ""
     let open: (DialArc.Target) -> Void
     @ViewBuilder let center: Center
 
@@ -132,6 +134,7 @@ struct HomeDial<Center: View>: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Today on a 24-hour dial"))
+        .accessibilityValue(Text(verbatim: status))
         .accessibilityActions {
             ForEach(arcs) { a in Button(a.label) { open(a.target) } }
         }

@@ -274,7 +274,7 @@ struct BlockRow: View {
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
-        .opacity(rule.plan.isOn ? 1 : 0.7)
+        .opacity(rule.plan.isOn ? 1 : 0.8)
     }
 
     private var words: some View {
@@ -312,7 +312,7 @@ struct BlockRow: View {
         case .waiting(let next):
             guard let next else { return (String(localized: "No days"), Palette.faint) }
             if Calendar.current.isDate(next, inSameDayAs: model.now) { return (String(localized: "at \(shortTime(next))"), Palette.muted) }
-            return (String(localized: "Not today"), Palette.faint)
+            return (String(localized: "Starts \(Fmt.moment(next, now: model.now))"), Palette.faint)
         case .running(let until):
             return rule.plan.kind == .schedule ? (String(localized: "On now"), tint)
                                                : (String(localized: "Until \(Fmt.moment(until, now: model.now))"), tint)

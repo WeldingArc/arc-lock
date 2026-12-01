@@ -51,10 +51,10 @@ final class RedesignWalkTests: QATestCase {
         let meters = app.textFields["entry.number"].firstMatch
         XCTAssertTrue(meters.waitForExistence(timeout: 2), "the meters typing box")
         replace(meters, with: "50")
-        app.buttons["Set"].firstMatch.tap()
+        tapSet()
         XCTAssertTrue(app.staticTexts["Choose an area from 100 to 1000 meters."].waitForExistence(timeout: 2), "too small is refused")
         replace(meters, with: "320")
-        app.buttons["Set"].firstMatch.tap()
+        tapSet()
         XCTAssertEqual(value(area), "320 m", "typed size")
         // drag the circle's edge outward: bigger
         let knob = any("Area size")
@@ -98,7 +98,7 @@ final class RedesignWalkTests: QATestCase {
             replace(app.textFields["entry.hour"].firstMatch, with: "\(hour % 12 == 0 ? 12 : hour % 12)")
             replace(app.textFields["entry.minute"].firstMatch, with: "00")
             app.buttons[hour >= 12 ? "PM" : "AM"].firstMatch.tap()
-            app.buttons["Set"].firstMatch.tap()
+            tapSet()
         }
         type("To", end)
         type("From", start)
