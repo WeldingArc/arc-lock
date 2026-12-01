@@ -149,6 +149,133 @@ final class DeviceTests: QATestCase {
 
     /// Home › Block now › example.com typed › 15 min › Start (and its confirmation, if asked), until Home shows it
     /// running. Returns when Start was tapped.
+    /// Lock in on a real iPhone, in Arc Lock QA only (Josh, 2026-12-01): a 3-minute lock-in (the QA launch option
+    /// `-qaLockInMinutes 3`) over a schedule of its own that isn't strict and blocks only example.com (a daily limit
+    /// can't count a typed website, and Apple's picker is for real apps). During it, adding Saturday (stricter)
+    /// saves; taking Monday out (looser) can't (Save off, a note says why) and there's no Delete. When it has ended by
+    /// itself, taking Monday out saves and the block can be deleted. Leaves Strict lock off, like test1. While the
+    /// 3 minutes run, no app on the phone can be deleted: that is what a lock-in does.
+    func test7_LockInTakesStricterOnly() {
+        let a = XCUIApplication()
+        a.launchArguments = ["-qaLockInMinutes", "3"]
+        a.launch()
+        app = a
+        XCTAssertTrue(mainTabs(a).waitForExistence(timeout: 20), "main tabs appear")
+
+        tab("Settings")
+        let strict = app.switches["Strict lock"].firstMatch
+        XCTAssertTrue(strict.waitForExistence(timeout: 5))
+        if (strict.value as? String) != "1" { flip(strict) }
+        XCTAssertEqual(strict.value as? String, "1", "Strict lock on (Lock in needs it)")
+
+        // a block left by an earlier run that stopped half way (none can be held: they're never strict)
+        tab("Blocks")
+        for _ in 0..<3 {
+            let left = app.cells.containing(NSPredicate(format: "label CONTAINS 'QA lockin'")).firstMatch
+            guard left.waitForExistence(timeout: 2) else { break }
+            left.tap()
+            let del = app.buttons["Delete block"].firstMatch
+            for _ in 0..<6 where !del.isHittable { app.swipeUp() }
+            guard del.exists else { app.navigationBars.buttons["Cancel"].firstMatch.tap(); break }
+            del.tap()
+            let ok = app.buttons["Delete"].firstMatch
+            if ok.waitForExistence(timeout: 3) { ok.tap() }
+            _ = left.waitForNonExistence(timeout: 6)
+        }
+
+        newBlock("New schedule", name: "QA lockin")
+        let site = app.textFields.matching(NSPredicate(format: "placeholderValue == 'youtube.com'")).firstMatch
+        for _ in 0..<5 where !site.isHittable { app.swipeUp() }
+        XCTAssertTrue(site.waitForExistence(timeout: 5), "the website field")
+        site.tap()
+        site.typeText("example.com")
+        app.buttons["Add"].firstMatch.tap()
+        hideKeyboard()
+        let own = app.switches["Strict lock"].firstMatch           // the block's own switch
+        for _ in 0..<6 where !own.isHittable { app.swipeUp() }
+        if (own.value as? String) == "1" { flip(own) }
+        XCTAssertEqual(own.value as? String, "0", "the block's own Strict lock is off, so it can be deleted afterwards")
+        save(doubleTap: false, confirmStart: true)
+
+        tab("Home")
+        let entry = app.buttons["Lock in"].firstMatch
+        for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
+        entry.tap()
+        let word = app.textFields.firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 5), "the LOCK field")
+        word.tap()
+        word.typeText("LOCK")
+        // typing LOCK closes the keyboard by itself, so the button under it shows
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "the keyboard closes once LOCK is typed")
+        let go = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lock in through'")).firstMatch
+        XCTAssertTrue(go.waitForExistence(timeout: 3) && go.isHittable, "the Lock in button is in view")
+        go.tap()
+        let hold = app.buttons["I am sure"].firstMatch
+        XCTAssertTrue(hold.waitForExistence(timeout: 5), "the hold-to-confirm button")
+        hold.press(forDuration: 3.6)
+        let started = Date()
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 8), "the confirmation closes")
+        for _ in 0..<20 where !mainTabs().isHittable { Thread.sleep(forTimeInterval: 0.25) }
+        attach("locked in for 3 minutes")
+
+        func openBlock() {
+            tab("Blocks")
+            let row = app.cells.containing(NSPredicate(format: "label CONTAINS 'QA lockin'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "the block's row")
+            row.tap()
+            XCTAssertTrue(app.navigationBars.buttons["Save"].firstMatch.waitForExistence(timeout: 5), "the editor opens")
+        }
+        func day(_ name: String) -> XCUIElement {
+            let d = app.buttons[name].firstMatch
+            for _ in 0..<4 where !d.isHittable { app.swipeUp() }
+            return d
+        }
+
+        // stricter: adding Saturday saves during the lock-in
+        openBlock()
+        day("Saturday").tap()
+        save(doubleTap: false)
+        // looser: taking Monday out can't, and says why; no Delete
+        openBlock()
+        day("Monday").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["lockin.looser"].firstMatch.waitForExistence(timeout: 3), "the note")
+        XCTAssertFalse(app.navigationBars.buttons["Save"].firstMatch.isEnabled, "Save is off for a looser change")
+        for _ in 0..<5 { app.swipeUp() }
+        XCTAssertFalse(app.buttons["Delete block"].exists, "no Delete during the lock-in")
+        attach("looser change during the lock-in")
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+
+        // the lock-in ends by itself (Arc Lock QA stays open: its tick notices)
+        tab("Home")
+        let free = app.buttons["Lock in"].firstMatch
+        while Date() < started.addingTimeInterval(4 * 60 + 30) && !free.exists { Thread.sleep(forTimeInterval: 5) }
+        XCTAssertTrue(free.exists, "the lock-in ended by itself (\(Int(Date().timeIntervalSince(started))) s after it started)")
+
+        // now taking Monday out saves, and the block can be deleted
+        openBlock()
+        day("Monday").tap()
+        save(doubleTap: false)
+        openBlock()
+        let delete = app.buttons["Delete block"].firstMatch
+        for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        let confirm = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        confirm.tap()
+        XCTAssertTrue(app.cells.containing(NSPredicate(format: "label CONTAINS 'QA lockin'")).firstMatch
+                        .waitForNonExistence(timeout: 6), "deleted once the lock-in ended")
+
+        tab("Settings")
+        let strictAgain = app.switches["Strict lock"].firstMatch
+        XCTAssertTrue(strictAgain.waitForExistence(timeout: 5))
+        if (strictAgain.value as? String) == "1" { flip(strictAgain); confirmOffIfAsked() }
+        XCTAssertEqual(strictAgain.value as? String, "0", "Strict lock off again in Arc Lock QA")
+        let guardSwitch = app.switches["Deletion protection"].firstMatch
+        for _ in 0..<4 where !guardSwitch.isHittable { app.swipeUp() }
+        XCTAssertEqual(guardSwitch.value as? String, "0", "deletion protection off: apps can be deleted again")
+        attach("cleaned up")
+    }
+
     private func startBlockNow(_ what: String) -> Date {
         tab("Home")
         app.buttons["Block now"].firstMatch.tap()

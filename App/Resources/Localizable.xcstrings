@@ -3948,6 +3948,16 @@
         }
       }
     },
+    "While you're locked in, it can't be stopped, loosened or deleted.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "규칙이 고정된 동안에는 중지하거나 완화하거나 삭제할 수 없습니다."
+          }
+        }
+      }
+    },
     "Will be deleted at %@": {
       "localizations": {
         "ko": {

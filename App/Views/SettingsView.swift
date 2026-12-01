@@ -276,6 +276,7 @@ struct LockInSheet: View {
     /// The end shown when Lock in was tapped: the warning page and the lock-in keep it, even past midnight.
     @State private var shownEnd: Date?
     @State private var refusal: String?
+    @FocusState private var wordFocused: Bool
     private let choices = [1, 3, 7, 14]
     private var end: Date { model.lockInEnd(days: days) }
     private var word: String { String(localized: "LOCK") }
@@ -315,6 +316,14 @@ struct LockInSheet: View {
                                     .font(.p(20, .light))
                                     .textInputAutocapitalization(.characters)
                                     .autocorrectionDisabled()
+                                    .focused($wordFocused)
+                                    .submitLabel(.done)
+                                    .onSubmit { wordFocused = false }
+                                    .onChange(of: typed) { _, t in
+                                        // typed: the keyboard closes, so the button under it shows (on an iPhone the
+                                        // keyboard covered it, and Return didn't close it; found on Josh's phone)
+                                        if t.trimmingCharacters(in: .whitespaces).uppercased() == word.uppercased() { wordFocused = false }
+                                    }
                             }
                         }
                         Button("Lock in through \(Fmt.lastDay(endingAt: end))") {
@@ -328,6 +337,7 @@ struct LockInSheet: View {
                     .padding(.horizontal, 24)
                     .padding(.bottom, 32)
                 }
+                .scrollDismissesKeyboard(.interactively)
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.foregroundStyle(Palette.muted) } }
             .navigationDestination(isPresented: $confirming) {

@@ -387,6 +387,49 @@ struct CoreTests {
             }
         }
         check(cases == 36, "all 36 status × Strict lock × lock-in cases checked")
+
+        // schedules: stricter only if every minute of the week stays blocked (an overnight window belongs to its start day)
+        let weekdaysSet: Set<Int> = [2, 3, 4, 5, 6]
+        let morningWin = RulePlan(kind: .schedule, start: TimeOfDay(6, 0), end: TimeOfDay(9, 0), days: weekdaysSet)
+        var eveBeforeWin = morningWin; eveBeforeWin.start = TimeOfDay(23, 0)
+        check(Change.direction(from: morningWin, to: eveBeforeWin) == .looser,
+              "06:00–09:00 → 23:00–09:00 on weekdays frees Monday morning: looser (the Opus check's loophole)")
+        var everyDayMorning = morningWin; everyDayMorning.days = Set(1...7)
+        var everyDayEve = everyDayMorning; everyDayEve.start = TimeOfDay(23, 0)
+        check(Change.direction(from: everyDayMorning, to: everyDayEve) == .stricter,
+              "every day 06:00–09:00 → 23:00–09:00: each morning still blocked (by the night before): stricter")
+        let nine2five = RulePlan(kind: .schedule, start: TimeOfDay(9, 0), end: TimeOfDay(17, 0), days: weekdaysSet)
+        var widerWin = nine2five; widerWin.start = TimeOfDay(8, 0); widerWin.end = TimeOfDay(18, 0)
+        check(Change.direction(from: nine2five, to: widerWin) == .stricter, "a wider window: stricter")
+        var laterWin = nine2five; laterWin.start = TimeOfDay(10, 0); laterWin.end = TimeOfDay(18, 0)
+        check(Change.direction(from: nine2five, to: laterWin) == .looser, "a window moved later: looser")
+        let overnight = RulePlan(kind: .schedule, start: TimeOfDay(22, 0), end: TimeOfDay(6, 0), days: weekdaysSet)
+        var longerNightWin = overnight; longerNightWin.start = TimeOfDay(21, 0); longerNightWin.end = TimeOfDay(7, 0)
+        check(Change.direction(from: overnight, to: longerNightWin) == .stricter, "a longer overnight window: stricter")
+        var plusSundayWin = nine2five; plusSundayWin.days.insert(1)
+        check(Change.direction(from: nine2five, to: plusSundayWin) == .stricter, "a day added: stricter")
+        check(Change.weekMinutes(nine2five).count == 5 * 8 * 60, "weekday 9–5 blocks 40 hours a week")
+        // a time-out edited mid-stretch: its unknown use since the last mark counts as up to the next mark, rounded up
+        check(LimitMath.carriedLevelUpward(level: 9, oldLimit: 240, newLimit: 225) == 10, "239 of 240 used, lowered to 225: the break is due now")
+        check(LimitMath.carriedLevelUpward(level: 2, oldLimit: 20, newLimit: 15) == 4, "5 of 20 used (2 tenths proven), lowered to 15: 6 min counted, 4 tenths")
+        check(LimitMath.carriedLevelUpward(level: 7, oldLimit: 25, newLimit: 25) == 8, "same limit (an app added): up to the next mark")
+        check(LimitMath.carriedLevelUpward(level: 10, oldLimit: 25, newLimit: 30) == 10, "used up stays used up")
+        var leak = false
+        for old in [5, 15, 20, 25, 60, 120, 240, 480] {
+            for lvl in 0...9 {
+                for new in Swift.stride(from: 5, through: old, by: 5) {
+                    // the worst real use for this mark: just under the next one; the new count must break by the new limit
+                    let worstUse = Double((lvl + 1) * old) / 10 - 0.01
+                    let lv = LimitMath.carriedLevelUpward(level: lvl, oldLimit: old, newLimit: new)
+                    let credit = Double(LimitMath.usedAtLeast(level: lv, limit: new))
+                    let more = lv >= 10 ? 0 : Double(new) - credit      // 10: the break starts now, no more use
+                    if more > 0 && worstUse + more > Double(new) + 1 { leak = true }     // beyond iOS's 1-minute steps
+                }
+            }
+        }
+        check(!leak, "no lowered time-out (5–480 min, every mark) gives more than its new limit plus iOS's minute")
+        check(Change.weekMinutes(overnight).count == 5 * 8 * 60 && Change.weekMinutes(overnight).contains(6 * 24 * 60 + 3 * 60),
+              "Friday's overnight window runs into Saturday")
         var relaxed = work; relaxed.strict = false
         check(Change.direction(from: work, to: relaxed) == .looser, "switching Strict lock off is looser")
         check(Change.direction(from: relaxed, to: work) == .stricter, "switching Strict lock on is stricter")

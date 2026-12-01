@@ -99,6 +99,8 @@ enum Permutations {
         var blocksApp1: Bool? = nil
         /// Once saved, the added app 3 should be blocked at once (the block is blocking).
         var blocksApp3 = false
+        /// Once saved, app 1 must be blocked after this many more minutes of use: the stricter limit really holds.
+        var blockedAfterMoreUse: Int? = nil
     }
 
     static func edits(for state: State, strict: Bool) -> [Edit] {
@@ -122,15 +124,20 @@ enum Permutations {
                 Edit(name: "end an hour sooner", dir: .looser, onlyAdds: false, change: { p, _ in p.end = TimeOfDay(15, 0) }),
                 Edit(name: "start it now (9:00)", dir: .stricter, onlyAdds: false, change: { p, _ in p.start = TimeOfDay(9, 0) },
                      blocksApp1: true),
+                // by the clock this covers the old window, but an overnight window belongs to the day it starts, and
+                // Sunday isn't one: Monday's window is gone (the Opus check's loophole)
+                Edit(name: "start the evening before (23:00)", dir: .looser, onlyAdds: false, change: { p, _ in p.start = TimeOfDay(23, 0) }),
             ]
         case .scheduleRunning:
             list += [
                 Edit(name: "end an hour later", dir: .stricter, onlyAdds: false, change: { p, _ in p.end = TimeOfDay(18, 0) }),
                 Edit(name: "end an hour sooner", dir: .looser, onlyAdds: false, change: { p, _ in p.end = TimeOfDay(16, 0) }),
+                Edit(name: "start the evening before (23:00)", dir: .looser, onlyAdds: false, change: { p, _ in p.start = TimeOfDay(23, 0) }),
             ]
         case .limitCounting:
             list += [
-                Edit(name: "lower the limit to 30 min", dir: .stricter, onlyAdds: false, change: { p, _ in p.limitMinutes = 30 }),
+                Edit(name: "lower the limit to 30 min", dir: .stricter, onlyAdds: false, change: { p, _ in p.limitMinutes = 30 },
+                     blockedAfterMoreUse: 20),
                 Edit(name: "lower it below today's use (5 min)", dir: .stricter, onlyAdds: false,
                      change: { p, _ in p.limitMinutes = 5 }, blocksApp1: true),
                 Edit(name: "raise the limit to 60 min", dir: .looser, onlyAdds: false, change: { p, _ in p.limitMinutes = 60 }),
@@ -143,7 +150,8 @@ enum Permutations {
             ]
         case .timeoutCounting, .timeoutBreak:
             list += [
-                Edit(name: "less use before a break (15 min)", dir: .stricter, onlyAdds: false, change: { p, _ in p.limitMinutes = 15 }),
+                Edit(name: "less use before a break (15 min)", dir: .stricter, onlyAdds: false, change: { p, _ in p.limitMinutes = 15 },
+                     blockedAfterMoreUse: state == .timeoutCounting ? 10 : nil),
                 Edit(name: "a longer break (15 min)", dir: .stricter, onlyAdds: false, change: { p, _ in p.breakMinutes = 15 }),
                 Edit(name: "more use before a break (25 min)", dir: .looser, onlyAdds: false, change: { p, _ in p.limitMinutes = 25 }),
                 Edit(name: "a shorter break (5 min)", dir: .looser, onlyAdds: false, change: { p, _ in p.breakMinutes = 5 }),
@@ -238,6 +246,10 @@ enum Permutations {
                 w.check(after?.selection == FakeApps.selection(apps: apps), "its apps saved as changed")
                 if let b = e.blocksApp1 { w.check(w.blocked(.app(1)) == b, "app 1 \(b ? "blocked" : "free") at once") }
                 if e.blocksApp3 { w.check(w.blocked(.app(3)), "the added app 3 blocked at once") }
+                if let m = e.blockedAfterMoreUse {
+                    w.pass(m, using: .app(1))
+                    w.check(w.blocked(.app(1)), "blocked after \(m) more minutes of use: the stricter limit really holds")
+                }
                 edited = (p, apps)
             case "scheduled":
                 w.check(after?.plan == before.plan, "the running version is unchanged until the reset")
@@ -381,6 +393,97 @@ enum Permutations {
             w.check(w.rule(a)?.plan.limitMinutes == 30, "after the lock-in the stricter limit stays")
             w.check(w.rule(b)?.plan.limitMinutes == 60 && w.rule(b)?.selection == FakeApps.selection(apps: [1, 2]),
                     "the waiting change landed after the lock-in, with the added app")
+            return w
+        },
+        Scenario(name: "perm: a morning window can't move its start to the evening before during a lock-in") {
+            // the Opus check's loophole: 06:00–09:00 → 23:00–09:00 on weekdays seems to cover it, but frees Monday
+            let w = World("perm-seq-overnight", at: 20, 0, day: 6, strictLock: true)          // Sunday 20:00
+            let weekdays: Set<Int> = [2, 3, 4, 5, 6]
+            let id = w.save(World.schedule((6, 0), (9, 0), strict: true, days: weekdays), apps: [1])!
+            _ = w.model.startLockIn(days: 3)
+            w.settle()
+            w.save(World.schedule((23, 0), (9, 0), strict: true, days: weekdays), apps: [1], id: id, expect: "refused")
+            w.passUntil(7, 0)                                                                  // Monday 07:00
+            w.check(w.blocked(.app(1)), "Monday 07:00 still blocked")
+            // a block that isn't strict and runs right now: refused too, and it stays on
+            let w2 = World("perm-seq-overnight-2", at: 7, 0, day: 7, strictLock: true)        // Monday 07:00
+            let id2 = w2.save(World.schedule((6, 0), (9, 0), strict: false, days: weekdays), apps: [1])!
+            _ = w2.model.startLockIn(days: 1)
+            w2.settle()
+            w2.save(World.schedule((23, 0), (9, 0), strict: false, days: weekdays), apps: [1], id: id2, expect: "refused")
+            w2.check(w2.blocked(.app(1)), "still blocked after the refused change")
+            w.absorb(w2, as: "not strict, running")
+            return w
+        },
+        Scenario(name: "perm: lowering a time-out's use never hands minutes back, at once or tap by tap") {
+            let w = World("perm-seq-timeout-less", at: 9, 0, strictLock: true)
+            let id = w.save(World.timeout(use: 240, rest: 10, strict: true), apps: [1])!
+            _ = w.model.startLockIn(days: 1)
+            w.settle()
+            w.pass(239, using: .app(1))
+            w.save(World.timeout(use: 225, rest: 10, strict: true), apps: [1], id: id)
+            w.check(w.blocked(.app(1)), "239 minutes used, lowered to 225: on a break at once")
+            // tap by tap from 60 with 50 used: the break never comes later than the use allows
+            let w2 = World("perm-seq-timeout-taps", at: 9, 0, strictLock: true)
+            let id2 = w2.save(World.timeout(use: 60, rest: 10, strict: true), apps: [1])!
+            _ = w2.model.startLockIn(days: 1)
+            w2.settle()
+            w2.pass(50, using: .app(1))
+            var used = 50
+            for use in [55, 52] {
+                w2.save(World.timeout(use: use, rest: 10, strict: true), apps: [1], id: id2)
+                if w2.blocked(.app(1)) { break }
+                w2.pass(use - used, using: .app(1))
+                used = use
+                if w2.blocked(.app(1)) { break }
+            }
+            w2.check(w2.blocked(.app(1)), "on a break by \(used) minutes of use (lowered to 55, then 52)")
+            w.absorb(w2, as: "tap by tap")
+            return w
+        },
+        Scenario(name: "perm: during a lock-in, a save with no real change keeps a waiting change (and takes the new name)") {
+            let w = World("perm-seq-same", at: 10, 0, strictLock: true)
+            let id = w.save(World.limit(45, strict: true), apps: [1])!
+            w.pass(5, using: .app(1))
+            w.save(World.limit(60, strict: true), apps: [1], id: id, expect: "scheduled")
+            _ = w.model.startLockIn(days: 1)
+            w.settle()
+            var renamed = World.limit(45, strict: true); renamed.name = "Games"
+            w.save(renamed, apps: [1], id: id)
+            w.check(w.rule(id)?.plan.name == "Games", "renamed")
+            w.check(w.rule(id)?.pending?.plan?.limitMinutes == 60 && w.rule(id)?.pending?.plan?.name == "Games",
+                    "the waiting change stays, under the new name")
+            return w
+        },
+        Scenario(name: "perm: a place block's days can be added during a lock-in; its circle can't change") {
+            let w = World("perm-seq-place", at: 10, 0, strictLock: true)
+            var place = RulePlan(name: "Library", kind: .place, days: Set(2...7), strict: false, places: [Permutations.library(radius: 150)])
+            place.untilLeave = true
+            let id = w.save(place, apps: [1])!
+            _ = w.model.startLockIn(days: 1)
+            w.settle()
+            var sunday = place; sunday.days.insert(1)
+            w.save(sunday, apps: [1], id: id)
+            var bigger = sunday; bigger.places = [Permutations.library(radius: 300)]
+            w.save(bigger, apps: [1], id: id, expect: "refused")
+            return w
+        },
+        Scenario(name: "perm: a place block stopped by hand starts again when a lock-in starts while you're there") {
+            let w = World("perm-seq-place-stop", at: 10, 0, strictLock: true)
+            var place = RulePlan(name: "Library", kind: .place, days: Set(1...7), strict: false, places: [Permutations.library(radius: 150)])
+            place.untilLeave = true
+            let id = w.save(place, apps: [1])!
+            w.cross(id, inside: true)
+            w.check(w.blocked(.app(1)), "blocked on arriving")
+            let stop = w.model.stop(id)
+            w.settle()
+            w.check(stop == .saved && !w.blocked(.app(1)), "stopped by hand: \(stop)")
+            _ = w.model.startLockIn(days: 1)
+            w.settle()
+            w.check(w.blocked(.app(1)), "the lock-in starts it again (you're still there)")
+            w.cross(id, inside: false)
+            w.check(!w.blocked(.app(1)), "leaving ends it, as usual")
+            w.checkNoStalls()
             return w
         },
         Scenario(name: "perm: settings and Block now during a lock-in") {

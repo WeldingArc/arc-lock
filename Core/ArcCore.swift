@@ -301,16 +301,20 @@ public struct PlaceVisit: Codable, Equatable, Sendable {
     public var ends: Date?
     /// Which of the block's places (by position) iOS last reported you inside.
     public var spots: Set<Int>
-    public init(inside: Bool, started: Date? = nil, ends: Date? = nil, spots: Set<Int> = []) {
-        self.inside = inside; self.started = started; self.ends = ends; self.spots = spots
+    /// Stopped by hand (a block without Strict lock), not ended by its time or by leaving: a lock-in starts it again
+    /// while you're still there (Lock in's promise: blocks you stopped start again).
+    public var stoppedByHand: Bool
+    public init(inside: Bool, started: Date? = nil, ends: Date? = nil, spots: Set<Int> = [], stoppedByHand: Bool = false) {
+        self.inside = inside; self.started = started; self.ends = ends; self.spots = spots; self.stoppedByHand = stoppedByHand
     }
-    enum CodingKeys: String, CodingKey { case inside, started, ends, spots }
+    enum CodingKeys: String, CodingKey { case inside, started, ends, spots, stoppedByHand }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         inside = (try? c.decode(Bool.self, forKey: .inside)) ?? false
         started = try? c.decode(Date.self, forKey: .started)
         ends = try? c.decode(Date.self, forKey: .ends)
         spots = (try? c.decode(Set<Int>.self, forKey: .spots)) ?? []
+        stoppedByHand = (try? c.decode(Bool.self, forKey: .stoppedByHand)) ?? false
     }
 }
 
@@ -327,6 +331,7 @@ public enum PlaceRules {
                 if plan.days.contains(calendar.component(.weekday, from: now)) {
                     v.started = now
                     v.ends = plan.untilLeave ? nil : now.addingTimeInterval(TimeInterval(plan.placeMinutes * 60))
+                    v.stoppedByHand = false
                 } else {
                     v.started = nil
                     v.ends = nil
@@ -366,6 +371,18 @@ public enum PlaceRules {
     public static func stop(_ visit: PlaceVisit?, now: Date) -> PlaceVisit? {
         guard var v = visit, isRunning(v, now: now) else { return visit }
         v.ends = now
+        v.stoppedByHand = true
+        return v
+    }
+
+    /// A lock-in starting while you're still at a block's place that you stopped by hand: the block starts again, as
+    /// if you had just arrived (on a day it applies). Nil when there's nothing to start.
+    public static func restartStopped(_ visit: PlaceVisit?, plan: RulePlan, now: Date, calendar: Calendar) -> PlaceVisit? {
+        guard var v = visit, v.stoppedByHand, v.inside, plan.isOn, !isRunning(v, now: now),
+              plan.days.contains(calendar.component(.weekday, from: now)) else { return nil }
+        v.started = now
+        v.ends = plan.untilLeave ? nil : now.addingTimeInterval(TimeInterval(plan.placeMinutes * 60))
+        v.stoppedByHand = false
         return v
     }
 
@@ -498,9 +515,13 @@ public enum Change {
             if new.limitMinutes > old.limitMinutes || new.breakMinutes < old.breakMinutes { looser = true }
             if new.limitMinutes < old.limitMinutes || new.breakMinutes > old.breakMinutes { stricter = true }
         case .schedule:
-            if new.start != old.start || new.end != old.end {
-                // a window that covers the old one is stricter; anything else frees some time
-                if covers(new, old) { stricter = true } else { looser = true }
+            if new.start != old.start || new.end != old.end || new.days != old.days {
+                // stricter only when every minute of the week the old version blocked is still blocked. An overnight
+                // window belongs to the day it starts, so moving a morning window's start to the evening before
+                // (06:00–09:00 → 23:00–09:00) frees that morning, though the clock times seem to cover it
+                // (found by the Opus check, 2026-12-01)
+                let was = weekMinutes(old), now = weekMinutes(new)
+                if !now.isSuperset(of: was) { looser = true } else if now != was { stricter = true }
             }
         case .place:
             // another place, circle or ending can free time somewhere: never counted as stricter
@@ -519,6 +540,18 @@ public enum Change {
         rest.domains = old.domains
         guard rest == old else { return false }
         return selectionGained || Set(new.domains) != Set(old.domains)
+    }
+
+    /// Every minute of the week a schedule blocks (0 = Sunday 00:00, weekday 1 = Sunday), each window counted from
+    /// the day it starts, an overnight one running on into the next day.
+    public static func weekMinutes(_ p: RulePlan) -> Set<Int> {
+        let n = ScheduleMath.length(p.start, p.end)
+        var out = Set<Int>()
+        for d in p.days where (1...7).contains(d) {
+            let base = (d - 1) * 24 * 60 + p.start.minutes
+            for k in 0..<n { out.insert((base + k) % (7 * 24 * 60)) }
+        }
+        return out
     }
 
     /// Whether `a`'s daily window contains all of `b`'s (minute-of-day ranges, overnight aware).
@@ -806,6 +839,17 @@ public enum LimitMath {
     /// The mark a changed block keeps. With the same limit it keeps its level as it is: turned into minutes and back it
     /// would round down (25 min at 7 tenths → 17 min → 6 tenths), handing time out again with every app added. With
     /// another limit, the level its proven minutes reach on the new one.
+    /// The mark a time-out keeps when an edit starts its count again mid-stretch: its use since the last mark isn't
+    /// known, so it counts as up to the next mark (`level` + 1 tenths of `oldLimit`), turned into tenths of `newLimit`
+    /// rounding up. The new count then never hands minutes back (found by the Opus check, 2026-12-01: lowering the use
+    /// time tap by tap, or adding apps, added time); at worst the break comes up to about a tenth early.
+    public static func carriedLevelUpward(level: Int, oldLimit: Int, newLimit: Int) -> Int {
+        let lvl = min(max(level, 0), 10)
+        if lvl >= 10 { return 10 }
+        let new = max(1, newLimit)
+        return min(10, ((lvl + 1) * max(0, oldLimit) + new - 1) / new)
+    }
+
     public static func carriedLevel(level: Int, oldLimit: Int, newLimit: Int, selectionLost: Bool, startsOver: Bool) -> Int {
         if selectionLost || startsOver { return 0 }
         if oldLimit == newLimit { return min(max(level, 0), 10) }

@@ -570,6 +570,16 @@ final class AppModel: ObservableObject {
             // also join a change waiting for its reset; any other change replaces it (it was looser than this one).
             if dir == .looser { return .refused(Self.lockInLooserMessage(until: until)) }
             let adds = Change.onlyAdds(from: existing.plan, to: plan, selectionLost: lost, selectionGained: gained)
+            if dir == .same, existing.pending != nil {
+                // nothing changed but maybe the name: the waiting change stays, under the new name
+                let o = apply(plan, selection, to: existing, keepPending: true)
+                commit { st in
+                    guard let i = st.rules.firstIndex(where: { $0.id == existing.id }), var w = st.rules[i].pending?.plan else { return }
+                    w.name = plan.name
+                    st.rules[i].pending?.plan = w
+                }
+                return o
+            }
             return apply(plan, selection, to: existing, keepPending: adds)
         case .stricterOnly(let from) where dir == .looser:
             // The editor shows the change waiting for the reset; if this save only adds apps or websites to it, those
@@ -647,8 +657,17 @@ final class AppModel: ObservableObject {
             // same limit keeps its mark exactly (LimitMath.carriedLevel), so adding apps never hands time out again.
             var level = 0
             if existing.plan.isOn, Engine.counts(existing, now: now, calendar: calendar) {
-                level = LimitMath.carriedLevel(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
-                                               newLimit: plan.limitMinutes, selectionLost: lost, startsOver: newPeriod)
+                // a time-out's use since its last mark isn't known (its marks come every tenth): count it as up to the
+                // next mark, so restarting the count by an edit never hands minutes back. At worst the break comes up
+                // to a tenth of the old use time early. (Found by the Opus check, 2026-12-01: lowering the use time
+                // tap by tap, or adding apps, used to add time; a lock-in now lets anyone make that edit.)
+                if plan.kind == .timeout && existing.plan.kind == .timeout && !lost && !newPeriod {
+                    level = LimitMath.carriedLevelUpward(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
+                                                         newLimit: plan.limitMinutes)
+                } else {
+                    level = LimitMath.carriedLevel(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
+                                                   newLimit: plan.limitMinutes, selectionLost: lost, startsOver: newPeriod)
+                }
             }
             Marks.clear(id)
             Credits.clear(id)          // carried-over use from versions before 1.1.1: the new count includes it
@@ -805,7 +824,14 @@ final class AppModel: ObservableObject {
 
     /// The end of the day `days` days from today (also what the Lock in screens show).
     func lockInEnd(days: Int) -> Date {
-        calendar.date(byAdding: .day, value: days + 1, to: calendar.startOfDay(for: Date()))!
+        #if QA
+        // Arc Lock QA on a real iPhone: launched with `-qaLockInMinutes 3`, a lock-in lasts that long, so a phone test
+        // can live through one (a real lock-in lasts at least a day, and no app can be deleted meanwhile). Never in
+        // the App Store app: QA builds only.
+        let qaMinutes = UserDefaults.standard.integer(forKey: "qaLockInMinutes")
+        if qaMinutes > 0 { return Date().addingTimeInterval(TimeInterval(qaMinutes * 60)) }
+        #endif
+        return calendar.date(byAdding: .day, value: days + 1, to: calendar.startOfDay(for: Date()))!
     }
 
     /// Locks every rule and stops app deletion through the end of the day `days` days from today (14 at most), or
@@ -817,11 +843,21 @@ final class AppModel: ObservableObject {
         if let shownEnd, shownEnd > Date(), shownEnd < end { end = shownEnd }
         if let why = lockInRefusal(days: days, end: end) { return .refused(why) }
         commit { $0.lockInUntil = end }
-        // a lock-in keeps every block as it is: blocks stopped by hand run again
+        // a lock-in keeps every block as it is: blocks stopped by hand run again, a place block too while you're there
         if !demo {
             for r in state.rules { Stops.clear(r.id) }
+            var restarted: [(id: UUID, from: Date, to: Date)] = []
+            for r in state.rules where r.plan.kind == .place {
+                guard let v = PlaceRules.restartStopped(PlaceVisits.get(r.id), plan: r.plan, now: now, calendar: calendar) else { continue }
+                PlaceVisits.set(r.id, v)
+                if let started = v.started, let latest = PlaceRules.latestEnd(v, now: now) { restarted.append((r.id, started, latest)) }
+            }
             let st = state
             ScreenTimeWork.shields { Engine.reconcile(st) }
+            if !restarted.isEmpty {
+                // as on arriving: a one-off monitor lifts it at its set time (or the safety end) with Arc Lock closed
+                monitors { for m in restarted { Monitoring.startPlaceEnd(m.id, from: m.from, to: m.to) }; return [] }
+            }
         }
         return .saved
     }

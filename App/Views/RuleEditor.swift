@@ -82,7 +82,7 @@ struct RuleEditor: View {
                 if plan.kind == .place {
                     // stays tappable on a running block: location access is what lets it end when you leave
                     locationSection
-                    placeSection.disabled(readOnly || lockedInUntil != nil)   // any change to a place is looser
+                    placeSection.disabled(readOnly)
                 }
                 Group {
                     strictSection
@@ -631,7 +631,12 @@ struct RuleEditor: View {
             Toggle("Strict lock", isOn: $plan.strict)
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text(plan.strict ? "While it runs, it can't be stopped, loosened or deleted." : "You can stop it or change it any time.")
+                if model.lockInActive {
+                    // a lock-in holds every block, strict or not: "any time" isn't true until it ends
+                    Text("While you're locked in, it can't be stopped, loosened or deleted.")
+                } else {
+                    Text(plan.strict ? "While it runs, it can't be stopped, loosened or deleted." : "You can stop it or change it any time.")
+                }
                 if plan.strict && !model.state.strictLock {
                     if let rule = existing, let until = model.strictHold(rule) {
                         Text("Strict lock is off in Settings. This block was active when you turned it off, so it stays strict until \(model.holdText(rule, until)).")
