@@ -123,6 +123,8 @@ struct RuleEditor: View {
                 .onChange(of: plan.places) { _, _ in if typing == .radius { typing = nil } }
                 // another place chosen on the map: a size typed for the one before must not land on this one
                 .onChange(of: selectedPlace) { _, _ in if typing == .radius { typing = nil } }
+                // Save refused over a typed address: show why
+                .onChange(of: domainError) { _, e in if e != nil { withAnimation { proxy.scrollTo("websites", anchor: .center) } } }
             }
             .background(Palette.night)
             // saved: the sheet is closing. A tap now (a second one on a confirmation's button lands on the row under

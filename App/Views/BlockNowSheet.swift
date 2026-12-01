@@ -99,6 +99,8 @@ struct BlockNowSheet: View {
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: typing) { _, t in if t { withAnimation { proxy.scrollTo("typing", anchor: .center) } } }
                 .onChange(of: minutes) { _, _ in typing = false }      // the ring or a preset: the typed text is stale
+                // Start refused over a typed address: show why (the card sits above the ring)
+                .onChange(of: domainError) { _, e in if e != nil { withAnimation { proxy.scrollTo("websites", anchor: .center) } } }
             }
             .background(Palette.night)
             // started: the sheet is closing; a tap now could open the app picker and leave this sheet stuck on screen

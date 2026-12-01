@@ -43,6 +43,8 @@ struct TimeEntry: View {
     @State private var pm = false
     @State private var error: String?
     @State private var box = UUID()
+    /// AM/PM is set once: onAppear runs again when iOS's app picker closes, and must not undo the reader's choice.
+    @State private var loaded = false
     @FocusState private var focus: Field?
     private enum Field { case hour, minute }
 
@@ -88,7 +90,7 @@ struct TimeEntry: View {
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.edge, lineWidth: 1))
         .onAppear {
-            pm = initial / 60 >= 12
+            if !loaded { loaded = true; pm = initial / 60 >= 12 }
             pending?.register(box) { apply() }
             Task { try? await Task.sleep(for: .milliseconds(250)); focus = .hour }
         }
@@ -630,6 +632,8 @@ struct WebsitesCard: View {
             }
         }
         .card()
+        .onChange(of: domains) { _, _ in if !newDomain.isEmpty, error != nil { error = nil } }
+        .id("websites")
     }
 
     private func add() { _ = Self.commit(&newDomain, to: &domains, error: &error) }
