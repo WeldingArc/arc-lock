@@ -409,25 +409,35 @@ struct CoreTests {
         var plusSundayWin = nine2five; plusSundayWin.days.insert(1)
         check(Change.direction(from: nine2five, to: plusSundayWin) == .stricter, "a day added: stricter")
         check(Change.weekMinutes(nine2five).count == 5 * 8 * 60, "weekday 9–5 blocks 40 hours a week")
-        // a time-out edited mid-stretch: its unknown use since the last mark counts as up to the next mark, rounded up
-        check(LimitMath.carriedLevelUpward(level: 9, oldLimit: 240, newLimit: 225) == 10, "239 of 240 used, lowered to 225: the break is due now")
-        check(LimitMath.carriedLevelUpward(level: 2, oldLimit: 20, newLimit: 15) == 4, "5 of 20 used (2 tenths proven), lowered to 15: 6 min counted, 4 tenths")
-        check(LimitMath.carriedLevelUpward(level: 7, oldLimit: 25, newLimit: 25) == 8, "same limit (an app added): up to the next mark")
-        check(LimitMath.carriedLevelUpward(level: 10, oldLimit: 25, newLimit: 30) == 10, "used up stays used up")
-        var leak = false
-        for old in [5, 15, 20, 25, 60, 120, 240, 480] {
+        // a count restarted by an edit: use since the last mark counts as the most it can be (below the next real mark,
+        // no more than the minutes since), rounded up; saving again with no time passed costs nothing
+        check(LimitMath.carriedLevelUpward(level: 9, oldLimit: 240, newLimit: 225, minutesSinceProven: 23) == 10,
+              "239 of 240 used, lowered to 225: the break is due now")
+        check(LimitMath.carriedLevelUpward(level: 2, oldLimit: 20, newLimit: 15, minutesSinceProven: 1) == 4,
+              "5 of 20 used (4 proven a minute ago), lowered to 15: 5 counted, 4 tenths")
+        check(LimitMath.carriedLevelUpward(level: 7, oldLimit: 25, newLimit: 25, minutesSinceProven: 0) == 7,
+              "same limit, no time since the mark: nothing added (no break after many saves)")
+        check(LimitMath.carriedLevelUpward(level: 10, oldLimit: 25, newLimit: 30, minutesSinceProven: 5) == 10, "used up stays used up")
+        var leak = false, stacks = false
+        for old in [5, 10, 15, 20, 25, 30, 45, 60, 90, 120, 240, 480] {
             for lvl in 0...9 {
+                let proven = Double(LimitMath.usedAtLeast(level: lvl, limit: old))
+                var next = Double(old)
+                for k in (lvl + 1)...10 where Double(k * old / 10) > proven { next = Double(k * old / 10); break }
+                if LimitMath.carriedLevelUpward(level: lvl, oldLimit: old, newLimit: old, minutesSinceProven: 0) != lvl { stacks = true }
                 for new in Swift.stride(from: 5, through: old, by: 5) {
-                    // the worst real use for this mark: just under the next one; the new count must break by the new limit
-                    let worstUse = Double((lvl + 1) * old) / 10 - 0.01
-                    let lv = LimitMath.carriedLevelUpward(level: lvl, oldLimit: old, newLimit: new)
-                    let credit = Double(LimitMath.usedAtLeast(level: lv, limit: new))
-                    let more = lv >= 10 ? 0 : Double(new) - credit      // 10: the break starts now, no more use
-                    if more > 0 && worstUse + more > Double(new) + 1 { leak = true }     // beyond iOS's 1-minute steps
+                    // every real use between this mark and the next, with the least time since the mark it needs
+                    for u in Swift.stride(from: proven, to: next, by: 0.25) {
+                        let m = Int((u - proven).rounded(.up))
+                        let lv = LimitMath.carriedLevelUpward(level: lvl, oldLimit: old, newLimit: new, minutesSinceProven: m)
+                        let more = lv >= 10 ? 0 : Double(new - LimitMath.usedAtLeast(level: lv, limit: new))
+                        if more > 0 && u + more > Double(new) + 1 { leak = true }          // beyond iOS's 1-minute steps
+                    }
                 }
             }
         }
-        check(!leak, "no lowered time-out (5–480 min, every mark) gives more than its new limit plus iOS's minute")
+        check(!leak, "no edited count (5–480 min, every mark and use) gives more than its new limit plus iOS's minute")
+        check(!stacks, "saving again with no time passed never raises the mark")
         check(Change.weekMinutes(overnight).count == 5 * 8 * 60 && Change.weekMinutes(overnight).contains(6 * 24 * 60 + 3 * 60),
               "Friday's overnight window runs into Saturday")
         var relaxed = work; relaxed.strict = false

@@ -375,15 +375,24 @@ public enum PlaceRules {
         return v
     }
 
-    /// A lock-in starting while you're still at a block's place that you stopped by hand: the block starts again, as
-    /// if you had just arrived (on a day it applies). Nil when there's nothing to start.
+    /// A lock-in starting while you're still at a block's place that you stopped by hand: the block runs again until
+    /// it would have ended (its set time, or the safety end), not a new full stretch. Nil when there's nothing to run.
     public static func restartStopped(_ visit: PlaceVisit?, plan: RulePlan, now: Date, calendar: Calendar) -> PlaceVisit? {
-        guard var v = visit, v.stoppedByHand, v.inside, plan.isOn, !isRunning(v, now: now),
-              plan.days.contains(calendar.component(.weekday, from: now)) else { return nil }
-        v.started = now
-        v.ends = plan.untilLeave ? nil : now.addingTimeInterval(TimeInterval(plan.placeMinutes * 60))
+        guard var v = visit, v.stoppedByHand, v.inside, plan.isOn, !isRunning(v, now: now), let started = v.started else { return nil }
+        let end = plan.untilLeave ? safetyEnd(started) : started.addingTimeInterval(TimeInterval(plan.placeMinutes * 60))
+        guard end > now else { return nil }          // it would have ended by now anyway
+        v.ends = plan.untilLeave ? nil : end
         v.stoppedByHand = false
         return v
+    }
+
+    /// The only change that would start a new visit is days added: a running visit then keeps going (adding a day
+    /// must not end the block that runs; found by the Opus recheck, 2026-12-01).
+    public static func onlyDaysAdded(from old: RulePlan, to new: RulePlan) -> Bool {
+        guard new.days.isSuperset(of: old.days), new.days != old.days else { return false }
+        var same = new
+        same.days = old.days
+        return !restartsVisit(from: old, to: same)
     }
 
     public static func isRunning(_ v: PlaceVisit?, now: Date) -> Bool {
@@ -839,15 +848,25 @@ public enum LimitMath {
     /// The mark a changed block keeps. With the same limit it keeps its level as it is: turned into minutes and back it
     /// would round down (25 min at 7 tenths → 17 min → 6 tenths), handing time out again with every app added. With
     /// another limit, the level its proven minutes reach on the new one.
-    /// The mark a time-out keeps when an edit starts its count again mid-stretch: its use since the last mark isn't
-    /// known, so it counts as up to the next mark (`level` + 1 tenths of `oldLimit`), turned into tenths of `newLimit`
-    /// rounding up. The new count then never hands minutes back (found by the Opus check, 2026-12-01: lowering the use
-    /// time tap by tap, or adding apps, added time); at worst the break comes up to about a tenth early.
-    public static func carriedLevelUpward(level: Int, oldLimit: Int, newLimit: Int) -> Int {
+    /// The mark a block keeps when an edit starts a count that began at registration again (a time-out's stretch,
+    /// or a limit counting from registration): its use since the last proven mark isn't known, so it counts as the
+    /// most it can be. That is below the next mark that hasn't come (marks on the same whole minute are merged), and
+    /// no more than the minutes since the mark was proven (`minutesSinceProven`: the last mark, or the count's start).
+    /// Turned into tenths of `newLimit` rounding up, the new count then never hands minutes back; saving again with
+    /// no use in between costs nothing. (Found by the Opus checks, 2026-12-01: lowering the use time tap by tap, or
+    /// adding apps, added time; a first fix charged a tenth on every save.)
+    public static func carriedLevelUpward(level: Int, oldLimit: Int, newLimit: Int, minutesSinceProven: Int) -> Int {
         let lvl = min(max(level, 0), 10)
         if lvl >= 10 { return 10 }
-        let new = max(1, newLimit)
-        return min(10, ((lvl + 1) * max(0, oldLimit) + new - 1) / new)
+        let old = max(1, oldLimit), new = max(1, newLimit)
+        let proven = usedAtLeast(level: lvl, limit: old)
+        var next = old
+        for k in (lvl + 1)...10 where k * old / 10 > proven { next = k * old / 10; break }
+        let upper = min(next, proven + max(0, minutesSinceProven))
+        // never below what's proven: the same limit keeps its level (whole minutes would round it down), another
+        // limit at least the level its proven minutes reach
+        let base = old == new ? lvl : LimitMath.level(forUsed: proven, limit: new)
+        return min(10, max(base, (upper * 10 + new - 1) / new))
     }
 
     public static func carriedLevel(level: Int, oldLimit: Int, newLimit: Int, selectionLost: Bool, startsOver: Bool) -> Int {

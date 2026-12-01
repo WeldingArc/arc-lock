@@ -486,6 +486,73 @@ enum Permutations {
             w.checkNoStalls()
             return w
         },
+        Scenario(name: "perm: adding a day to a place block that runs (timed, after you left) doesn't end it") {
+            let w = World("perm-seq-place-days-running", at: 10, 0, strictLock: true)
+            var place = RulePlan(name: "Gym", kind: .place, days: Set(2...7), strict: false, places: [Permutations.library(radius: 150)])
+            place.untilLeave = false
+            place.placeMinutes = 180
+            let id = w.save(place, apps: [1])!
+            w.cross(id, inside: true)
+            w.pass(10)
+            w.cross(id, inside: false)
+            w.check(w.blocked(.app(1)), "a timed block keeps running after you leave")
+            _ = w.model.startLockIn(days: 1)
+            w.settle()
+            w.check(w.model.stop(id) != .saved, "it can't be stopped during the lock-in")
+            var plusSunday = place; plusSunday.days.insert(1)
+            w.save(plusSunday, apps: [1], id: id)
+            w.check(w.blocked(.app(1)), "adding Sunday didn't end it (the Opus recheck's loophole)")
+            return w
+        },
+        Scenario(name: "perm: a limit counting from its registration hands nothing back when lowered") {
+            let w = World("perm-seq-limit-fresh", at: 9, 0, strictLock: true)
+            let id = w.save(World.limit(60, strict: false), apps: [1])!
+            w.save(World.limit(60, strict: false, resetAt: TimeOfDay(8, 0)), apps: [1], id: id)   // new reset time: counts from now
+            _ = w.model.startLockIn(days: 1)
+            w.settle()
+            w.pass(59, using: .app(1))
+            w.save(World.limit(55, strict: false, resetAt: TimeOfDay(8, 0)), apps: [1], id: id)
+            w.check(w.blocked(.app(1)), "59 minutes used, lowered to 55: used up at once")
+            return w
+        },
+        Scenario(name: "perm: saving a time-out again and again with no use doesn't bring its break") {
+            let w = World("perm-seq-timeout-saves", at: 9, 0, strictLock: true)
+            let id = w.save(World.timeout(use: 240, rest: 10, strict: true), apps: [1])!
+            _ = w.model.startLockIn(days: 1)
+            w.settle()
+            for n in 2...11 { w.save(World.timeout(use: 240, rest: 10, strict: true), apps: Array(1...n), id: id) }
+            w.check(!w.blocked(.app(1)), "no break after ten saves with no use (the first fix charged a tenth each)")
+            w.pass(5, using: .app(1))
+            w.check(!w.blocked(.app(1)), "and none after 5 minutes of use")
+            return w
+        },
+        Scenario(name: "perm: a place block stopped by hand comes back only until its own end") {
+            let w = World("perm-seq-place-stop-late", at: 9, 0, strictLock: true)
+            var place = RulePlan(name: "Gym", kind: .place, days: Set(1...7), strict: false, places: [Permutations.library(radius: 150)])
+            place.untilLeave = false
+            place.placeMinutes = 60
+            let id = w.save(place, apps: [1])!
+            w.cross(id, inside: true)
+            _ = w.model.stop(id)
+            w.settle()
+            w.passUntil(14, 0)
+            _ = w.model.startLockIn(days: 1)
+            w.settle()
+            w.check(!w.blocked(.app(1)), "its hour ended at 10:00: the lock-in doesn't start a new one")
+            let w2 = World("perm-seq-place-stop-early", at: 9, 0, strictLock: true)
+            let id2 = w2.save(place, apps: [1])!
+            w2.cross(id2, inside: true)
+            _ = w2.model.stop(id2)
+            w2.settle()
+            w2.pass(20)
+            _ = w2.model.startLockIn(days: 1)
+            w2.settle()
+            w2.check(w2.blocked(.app(1)), "within its hour: back on at 09:20")
+            w2.passUntil(10, 1)
+            w2.check(!w2.blocked(.app(1)), "and off at its own end, 10:00")
+            w.absorb(w2, as: "within its time")
+            return w
+        },
         Scenario(name: "perm: settings and Block now during a lock-in") {
             let w = World("perm-seq-settings", at: 10, 0, strictLock: true)
             _ = w.model.startLockIn(days: 1)

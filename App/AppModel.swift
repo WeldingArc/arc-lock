@@ -638,6 +638,7 @@ final class AppModel: ObservableObject {
         if !demo && state.isStrict(plan, id: id, now: now) && !state.isStrict(existing.plan, id: id, now: now) { Stops.clear(id) }
         // a place block with another place, ending or days starts over: iOS says again where you are
         let placeRestarts = !demo && existing.plan.kind == .place && PlaceRules.restartsVisit(from: existing.plan, to: plan)
+            && !(PlaceRules.onlyDaysAdded(from: existing.plan, to: plan) && PlaceRules.isRunning(PlaceVisits.get(id), now: now))
         if placeRestarts {
             PlaceVisits.clear(id)
             monitors { Monitoring.stopPlaceEnd(id); return [] }
@@ -661,9 +662,17 @@ final class AppModel: ObservableObject {
                 // next mark, so restarting the count by an edit never hands minutes back. At worst the break comes up
                 // to a tenth of the old use time early. (Found by the Opus check, 2026-12-01: lowering the use time
                 // tap by tap, or adding apps, used to add time; a lock-in now lets anyone make that edit.)
-                if plan.kind == .timeout && existing.plan.kind == .timeout && !lost && !newPeriod {
+                // a count that began at registration (a time-out's stretch, a limit counting from registration): its
+                // use since the last mark counts as the most it can be, so the restarted count hands nothing back
+                let fromRegistration = existing.plan.kind == .timeout
+                    || (existing.plan.kind == .limit && !Monitoring.countsEarlierUse(existing.plan, id: id, now: now))
+                if existing.plan.kind == plan.kind && fromRegistration && !lost && !newPeriod {
+                    let period = periodStart(existing.plan)
+                    let proven = Marks.get(id).flatMap { abs($0.day.timeIntervalSince(period)) < 1 ? $0.at : nil }
+                        ?? Monitoring.countingSince(id, resetAt: existing.plan.resetAt, now: now, calendar: calendar)
+                    let minutes = max(0, Int((now.timeIntervalSince(proven) / 60).rounded(.up)))
                     level = LimitMath.carriedLevelUpward(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
-                                                         newLimit: plan.limitMinutes)
+                                                         newLimit: plan.limitMinutes, minutesSinceProven: minutes)
                 } else {
                     level = LimitMath.carriedLevel(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
                                                    newLimit: plan.limitMinutes, selectionLost: lost, startsOver: newPeriod)
