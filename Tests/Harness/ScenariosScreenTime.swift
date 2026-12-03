@@ -83,11 +83,10 @@ extension Scenarios {
                     "this week: 30 a day so far (\(s.days))")
             w.check(s.lastDays.compactMap { $0 }.count >= 2 && s.lastDays.compactMap { $0 }.allSatisfy { $0 == 30 },
                     "last week: 30 a day (\(s.lastDays))")
-            if let before = s.week.before {
-                w.check(before == s.week.now, "the same use both weeks: \(s.week.now) against \(before)")
-            } else {
-                w.check(false, "last week was tracked")
-            }
+            // last week was tracked from its middle (turned on Wednesday): by this point it had only those days
+            let lastByNow = s.lastDays.prefix(s.todayIndex + 1).compactMap { $0 }.reduce(0, +)
+            w.check(s.week.now == s.days.compactMap { $0 }.reduce(0, +), "this week so far is its days: \(s.week.now)")
+            w.check(s.week.before == lastByNow, "last week by this point: \(String(describing: s.week.before)) (want \(lastByNow))")
             return w
         },
 
