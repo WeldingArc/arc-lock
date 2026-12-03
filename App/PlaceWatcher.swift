@@ -234,6 +234,7 @@ final class PlaceWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
                                       calendar: .autoupdatingCurrent)
         guard after != before else { return }
         PlaceVisits.set(id, after)
+        WidgetSummary.reload()
         let wasRunning = PlaceRules.isRunning(before, now: now), running = PlaceRules.isRunning(after, now: now)
         Diag.log("place \(identifier.prefix(8)) \(inside ? "inside" : "outside"): \(wasRunning ? "running" : "idle") → \(running ? "running" : "idle")")
         // iOS's part (the end monitor, the shields) goes to ScreenTimeWork: it can be slow, and Arc Lock may be open

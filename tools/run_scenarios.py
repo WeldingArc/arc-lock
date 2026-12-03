@@ -23,7 +23,7 @@ src = out / "src"
 
 UNDER_TEST = [
     "Core/ArcCore.swift",
-    "Shared/ArcShared.swift", "Shared/Diag.swift", "Shared/Engine.swift", "Shared/Themes.swift",
+    "Shared/ArcShared.swift", "Shared/Diag.swift", "Shared/Engine.swift", "Shared/Themes.swift", "Shared/WidgetSummary.swift",
     "Extensions/Monitor/ActivityMonitor.swift",
     "App/AppModel.swift", "App/ScreenTimeWork.swift", "App/PlaceWatcher.swift",
 ]

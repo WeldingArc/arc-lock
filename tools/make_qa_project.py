@@ -27,8 +27,8 @@ def sub(pattern, repl, text, count_expected):
 
 spec = sub(r"^name: ArcLock$", "name: ArcLockQA", spec, 1)
 # every target: its own bundle ID under the QA app's
-spec = sub(r"(PRODUCT_BUNDLE_IDENTIFIER: io\.github\.weldingarc\.arclock)", r"\1.qa", spec, 5)
-spec = sub(r"CODE_SIGN_ENTITLEMENTS: \S+", "CODE_SIGN_ENTITLEMENTS: qa/QA.entitlements", spec, 5)
+spec = sub(r"(PRODUCT_BUNDLE_IDENTIFIER: io\.github\.weldingarc\.arclock)", r"\1.qa", spec, 6)
+spec = sub(r"CODE_SIGN_ENTITLEMENTS: \S+", "CODE_SIGN_ENTITLEMENTS: qa/QA.entitlements", spec, 6)
 spec = sub(r"INFOPLIST_FILE: App/Info\.plist", "INFOPLIST_FILE: qa/Info-QA.plist", spec, 1)
 # its Home Screen name comes from qa/Info-QA.plist alone (the catalog would translate it back to "Arc Lock")
 spec = sub(r"^      - path: App/Resources/InfoPlist\.xcstrings\n        buildPhase: resources\n", "", spec, 1)
