@@ -572,13 +572,18 @@ final class AppModel: ObservableObject {
             let adds = Change.onlyAdds(from: existing.plan, to: plan, selectionLost: lost, selectionGained: gained)
             // A change an older version left waiting can be stricter than the running block (1.1.1 and earlier queued a
             // stricter time-out change for its reset). The editor shows the running version during a lock-in, so this
-            // edit doesn't include it: the two apply together, the stricter of each, instead of the edit dropping it.
-            if !adds, let waiting = existing.pending, let waitingPlan = waiting.plan {
+            // edit doesn't include it: the edit applies now, and the waiting change keeps waiting with the edit in it
+            // too (the stricter of each), instead of the edit dropping it. Landing early could restart a time-out's
+            // count; it lands as it was going to.
+            if dir == .stricter, !adds, let waiting = existing.pending, let waitingPlan = waiting.plan {
                 let waitingSelection = waiting.selection ?? existing.selection
                 if Change.direction(from: existing.plan, to: waitingPlan, selectionLost: waitingSelection.lost(from: existing.selection),
                                     selectionGained: waitingSelection.gained(over: existing.selection)) != .looser,
                    let both = Change.strictest(waitingPlan, plan) {
-                    return apply(both, waitingSelection.adding(selection), to: existing, keepPending: false)
+                    let bothSelection = waitingSelection.adding(selection)
+                    let stillWaiting = both == plan && bothSelection == selection
+                        ? nil : RuleChange(plan: both, selection: bothSelection, effectiveAt: waiting.effectiveAt)
+                    return apply(plan, selection, to: existing, keepPending: false, replacingPending: .some(stillWaiting))
                 }
             }
             if dir == .same, existing.pending != nil {
@@ -621,13 +626,17 @@ final class AppModel: ObservableObject {
     /// Applies a saved change now. `keepPending` = only apps or websites were added to a locked block: a change
     /// already waiting for its reset stays queued and gets the same additions (`pendingAdditions`, or else what's new
     /// over the running version), so they aren't undone when it lands.
+    /// `replacingPending`: the waiting change afterwards, given as is (`.some(nil)`: none).
     private func apply(_ plan: RulePlan, _ selection: FamilyActivitySelection, to existing: Rule, keepPending: Bool,
-                       pendingAdditions: (FamilyActivitySelection, [String])? = nil) -> Outcome {
+                       pendingAdditions: (FamilyActivitySelection, [String])? = nil,
+                       replacingPending: RuleChange?? = nil) -> Outcome {
         let id = existing.id
         // iOS silently shields nothing for a set over its cap: neither the running version nor a waiting change that
         // gets the additions may go over it
         var merged: RuleChange?
-        if keepPending, let p = existing.pending {
+        if case .some(let given) = replacingPending {
+            merged = given
+        } else if keepPending, let p = existing.pending {
             merged = p.adding(pendingAdditions?.0 ?? selection.subtracting(existing.selection),
                               domains: pendingAdditions?.1 ?? plan.domains.filter { !existing.plan.domains.contains($0) })
         }
@@ -679,8 +688,11 @@ final class AppModel: ObservableObject {
                     || (existing.plan.kind == .limit && !Monitoring.countsEarlierUse(existing.plan, id: id, now: now))
                 if existing.plan.kind == plan.kind && fromRegistration && !lost && !newPeriod {
                     let period = periodStart(existing.plan)
-                    let proven = Marks.get(id).flatMap { abs($0.day.timeIntervalSince(period)) < 1 ? $0.at : nil }
+                    var proven = Marks.get(id).flatMap { abs($0.day.timeIntervalSince(period)) < 1 ? $0.at : nil }
                         ?? Monitoring.countingSince(id, resetAt: existing.plan.resetAt, now: now, calendar: calendar)
+                    // a break that has ended (by its time or End break) before its end was processed: the new stretch
+                    // began then, whatever the registration still says (found by the Opus recheck, 2026-12-03)
+                    if existing.plan.kind == .timeout, let ended = Breaks.until(id), ended <= now, ended > proven { proven = ended }
                     let minutes = max(0, Int((now.timeIntervalSince(proven) / 60).rounded(.up)))
                     level = LimitMath.carriedLevelUpward(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
                                                          newLimit: plan.limitMinutes, minutesSinceProven: minutes,
@@ -709,7 +721,9 @@ final class AppModel: ObservableObject {
             guard let i = st.rules.firstIndex(where: { $0.id == id }) else { return }
             st.rules[i].plan = plan
             st.rules[i].selection = selection
-            if keepPending, let p = st.rules[i].pending {
+            if case .some(let given) = replacingPending {
+                st.rules[i].pending = given
+            } else if keepPending, let p = st.rules[i].pending {
                 let more = pendingAdditions ?? (selection.subtracting(existing.selection), plan.domains.filter { !existing.plan.domains.contains($0) })
                 st.rules[i].pending = merged ?? p.adding(more.0, domains: more.1)
             } else {

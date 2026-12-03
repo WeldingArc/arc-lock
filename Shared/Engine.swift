@@ -84,7 +84,8 @@ struct Registration: Codable, Equatable {
     var carriedMinutes: Int? {
         if let credit, credit > 0 { return credit }
         guard kind == .limit, pastActivity == nil, creditDay != nil, let last = thresholds[Names.limitEvent.rawValue], last < limit else { return nil }
-        return limit - last
+        // at 1 minute (the least an event can be) the whole limit or more may have been carried: used up
+        return last <= 1 ? limit : limit - last
     }
 
     /// A time-out registered by 1.1.1 or earlier: one event, at the break, and no tenths for its marks.
@@ -466,6 +467,11 @@ enum Monitoring {
         let done = state.rules.filter { $0.plan.kind == .timeout && (Breaks.until($0.id).map { $0 <= due } ?? false) }
         guard !done.isEmpty else { return false }
         for r in done {
+            // the new stretch's count begins at the break's end: recorded before any iOS call (stopping the break's
+            // monitor and registering the next stretch can take half a minute), so an edit meanwhile measures from it
+            if let ended = Breaks.until(r.id), ended > (registeredAt(r.id) ?? .distantPast) {
+                AppGroup.defaults.set(min(ended, now), forKey: regAtKey(r.id))
+            }
             Breaks.clear(r.id)
             Marks.clear(r.id)         // a new stretch of use: its count starts at zero (Monitoring.credit)
             resetRearms(r.id)
