@@ -306,7 +306,20 @@ struct LockInSection: View {
                                 ? Text("Locked in through \(Fmt.lastDay(endingAt: model.state.lockInUntil!))") : Text("Lock in"))
             .accessibilityHint(model.lockInActive ? Text("No early exit. You can still add blocks and make them stricter.")
                                                   : Text("Freeze every rule for days. No early exit."))
-            .listRowBackground(
+            .modifier(LockInRowBackground(bordered: bordered))
+        }
+    }
+}
+
+/// The Lock in row's card: the card color (with a border on Blocks), or glass in Sky.
+private struct LockInRowBackground: ViewModifier {
+    let bordered: Bool
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if Palette.isSky {
+            content.cardRow()
+        } else {
+            content.listRowBackground(
                 RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card)
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .strokeBorder(bordered ? Palette.edge : .clear, lineWidth: 1))

@@ -3765,6 +3765,16 @@
         }
       }
     },
+    "Sky": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하늘"
+          }
+        }
+      }
+    },
     "Smaller area": {
       "localizations": {
         "ko": {

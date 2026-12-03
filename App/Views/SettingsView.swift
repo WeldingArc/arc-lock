@@ -9,7 +9,7 @@ struct SettingsTab: View {
     @State private var showGuide = false
     /// iOS's notifications are off for Arc Lock (heads-ups switched on can't arrive).
     @State private var notificationsOff = false
-    @AppStorage(ArcTheme.key, store: AppGroup.defaults) private var themeRaw = ArcTheme.navy.rawValue
+    @AppStorage(ArcTheme.key, store: AppGroup.defaults) private var themeRaw = ArcTheme.standard.rawValue
     @State private var icon = SettingsTab.currentIcon
     @State private var aboutOpen = false
     /// The guide's pages pushed on this tab (Block the workarounds › one Gap's page).
@@ -209,7 +209,7 @@ struct SettingsTab: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("App icon").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
                 HStack(spacing: 2) {
-                    ForEach(ArcTheme.allCases) { t in
+                    ForEach(ArcTheme.iconThemes) { t in
                         let on = t == icon
                         Button { setIcon(t) } label: {
                             Image("IconPreview-\(t.rawValue)")
@@ -239,7 +239,7 @@ struct SettingsTab: View {
 
     private static var currentIcon: ArcTheme {
         let name = UIApplication.shared.alternateIconName
-        return ArcTheme.allCases.first { $0.iconName == name } ?? .navy
+        return ArcTheme.iconThemes.first { $0.iconName == name } ?? .navy
     }
 
     private func setIcon(_ t: ArcTheme) {
@@ -387,7 +387,7 @@ struct LockInSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: days) { _, _ in typingDays = false }       // the ring: the typed days are stale
-            .background(Palette.night)
+            .screenBackground()
             .navigationTitle("Lock in")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -405,7 +405,7 @@ struct LockInSheet: View {
             #endif
         }
         .interactiveDismissDisabled(changed)
-        .presentationBackground(Palette.night)
+        .sheetBackground()
     }
 }
 
@@ -436,7 +436,7 @@ struct HarderGuide: View {
             }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .presentationBackground(Palette.night)
+        .sheetBackground()
     }
 
     private func step(_ n: Int, _ title: LocalizedStringKey, _ body: LocalizedStringKey) -> some View {

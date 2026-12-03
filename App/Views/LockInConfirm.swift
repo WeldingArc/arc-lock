@@ -60,13 +60,18 @@ struct LockInConfirm: View {
                     .padding(.bottom, 8)
                     // solid, with a short fade above it: the warnings scrolled under it don't show through
                     .background {
-                        VStack(spacing: 0) {
-                            LinearGradient(colors: [Palette.night.opacity(0), Palette.night], startPoint: .top, endPoint: .bottom)
-                                .frame(height: 18)
-                            Palette.night
+                        if Palette.isSky {
+                            // Sky: a glass bar (what scrolls under it blurs away)
+                            Color.clear.glassSurface(Rectangle()).ignoresSafeArea(edges: .bottom)
+                        } else {
+                            VStack(spacing: 0) {
+                                LinearGradient(colors: [Palette.night.opacity(0), Palette.night], startPoint: .top, endPoint: .bottom)
+                                    .frame(height: 18)
+                                Palette.night
+                            }
+                            .padding(.top, -18)
+                            .ignoresSafeArea(edges: .bottom)
                         }
-                        .padding(.top, -18)
-                        .ignoresSafeArea(edges: .bottom)
                     }
             }
         }

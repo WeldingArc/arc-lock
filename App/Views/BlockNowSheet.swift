@@ -102,7 +102,7 @@ struct BlockNowSheet: View {
                 // Start refused over a typed address: show why (the card sits above the ring)
                 .onChange(of: domainError) { _, e in if e != nil { withAnimation { proxy.scrollTo("websites", anchor: .center) } } }
             }
-            .background(Palette.night)
+            .screenBackground()
             // started: the sheet is closing; a tap now could open the app picker and leave this sheet stuck on screen
             .allowsHitTesting(!started)
             .navigationTitle(Text("Block now"))
@@ -122,7 +122,7 @@ struct BlockNowSheet: View {
             }
         }
         .interactiveDismissDisabled(changed && !started)
-        .presentationBackground(Palette.night)
+        .sheetBackground()
         .problemAlert($refusal)
         .onAppear {
             // once: it can run again when iOS's app picker closes, and must not undo what was just picked

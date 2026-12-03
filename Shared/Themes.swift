@@ -1,21 +1,27 @@
-// The five looks (Settings › Appearance). The choice lives in the App Group so the block screen and the usage line
+// The looks (Settings › Appearance). The choice lives in the App Group so the block screen and the usage line
 // match the app. tools/make_phone_icon.swift draws the app icons and block-screen marks in the same colors.
+// Sky (sky-glass draft, 2026-12-04): a photo of the sky above the clouds behind every screen, Liquid Glass surfaces and
+// glowing dials (App/Theme.swift, App/Sky.swift). It has no app icon of its own.
 import Foundation
 
 enum ArcTheme: String, CaseIterable, Identifiable, Sendable {
-    case navy, graphite, forest, plum, paper
+    case sky, navy, graphite, forest, plum, paper
 
     static let key = "theme"
     var id: String { rawValue }
 
-    /// The chosen theme (Navy & Brass until one is picked).
+    /// The look until one is picked (Sky on this branch; Navy & Brass before it).
+    static let standard: ArcTheme = .sky
+
+    /// The chosen theme (`standard` until one is picked).
     static var current: ArcTheme {
-        get { AppGroup.defaults.string(forKey: key).flatMap(ArcTheme.init(rawValue:)) ?? .navy }
+        get { AppGroup.defaults.string(forKey: key).flatMap(ArcTheme.init(rawValue:)) ?? standard }
         set { AppGroup.defaults.set(newValue.rawValue, forKey: key) }
     }
 
     var name: String {
         switch self {
+        case .sky: String(localized: "Sky")
         case .navy: String(localized: "Navy")
         case .graphite: String(localized: "Graphite")
         case .forest: String(localized: "Forest")
@@ -25,14 +31,24 @@ enum ArcTheme: String, CaseIterable, Identifiable, Sendable {
     }
 
     var isLight: Bool { self == .paper }
+    /// The photo look: glass surfaces over the sky (App/Sky.swift).
+    var isSky: Bool { self == .sky }
 
-    /// The app icon that matches (nil = the primary icon).
-    var iconName: String? { self == .navy ? nil : "AppIcon-\(rawValue.capitalized)" }
+    /// The app icon that matches (nil = the primary icon). Sky keeps the primary one.
+    var iconName: String? { self == .navy || self == .sky ? nil : "AppIcon-\(rawValue.capitalized)" }
+    /// The themes with an app icon of their own (Settings › Appearance › App icon).
+    static var iconThemes: [ArcTheme] { allCases.filter { $0 != .sky } }
 
     /// Grey text (muted, faint) and the paper theme's sage and rose read at 4.5:1 or more on every background (1.3: the
     /// accessibility audit flagged the old faint greys at 3.2 to 3.9:1).
     var colors: ThemeColors {
         switch self {
+        case .sky:
+            // a dusk sky: white and pale text colors, each 4.6:1 or more on the graded photo's brightest part (App/Sky.swift)
+            // and on its glass; sunlight gold for schedules and Block now, cloud-top rose for limits, a cool aqua for
+            // time-outs and places (the rings glow in deeper versions of these)
+            ThemeColors(night: 0x0B1B31, deep: 0x07131F, card: 0x1A3150, cardHi: 0x223E63, ink: 0xFFFFFF, muted: 0xDCE6F2,
+                        faint: 0xD2DDEA, accent: 0xFFD69A, accentLight: 0xFFE9C9, accentDark: 0xF5AE70, sage: 0xA8F5E2, rose: 0xFFD0D9)
         case .navy:
             ThemeColors(night: 0x0E1424, deep: 0x0A0F1C, card: 0x151D31, cardHi: 0x1B2540, ink: 0xE9E6DF, muted: 0xA3AABA,
                         faint: 0x8A92A5, accent: 0xC8A96A, accentLight: 0xE9CD92, accentDark: 0x967A46, sage: 0x8FB3A0, rose: 0xD49A8C)

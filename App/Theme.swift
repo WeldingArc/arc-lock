@@ -8,8 +8,10 @@ enum Palette {
     private static var t: ThemeColors { ArcTheme.current.colors }
     static var night: Color { Color(hex: t.night) }
     static var deep: Color { Color(hex: t.deep) }
-    static var card: Color { Color(hex: t.card) }
-    static var cardHi: Color { Color(hex: t.cardHi) }
+    /// The card color. In Sky the cards themselves are glass (`card()`, `cardRow()`, `surface()`), so this is the light
+    /// fill of a control inside one.
+    static var card: Color { isSky ? Color.white.opacity(0.08) : Color(hex: t.card) }
+    static var cardHi: Color { isSky ? Color.white.opacity(0.11) : Color(hex: t.cardHi) }
     static var line: Color { wash(0.08) }
     static var ink: Color { Color(hex: t.ink) }
     static var muted: Color { Color(hex: t.muted) }
@@ -22,7 +24,8 @@ enum Palette {
     static var rose: Color { Color(hex: t.rose) }
     /// A faint fill or hairline that reads on the theme's background: white on dark themes, black on Paper.
     static func wash(_ opacity: Double) -> Color {
-        ArcTheme.current.isLight ? Color.black.opacity(opacity * 0.8) : Color.white.opacity(opacity)
+        if isSky { return Color.white.opacity(min(1, opacity * 1.8)) }      // hairlines have glass and a photo under them
+        return ArcTheme.current.isLight ? Color.black.opacity(opacity * 0.8) : Color.white.opacity(opacity)
     }
 }
 
@@ -101,11 +104,15 @@ struct ReadableWidth: ViewModifier {
 
 struct Backdrop: View {
     var body: some View {
-        ZStack {
-            Palette.night
-            RadialGradient(colors: [Palette.brass.opacity(0.12), .clear], center: .top, startRadius: 0, endRadius: 460)
+        if Palette.isSky {
+            SkyBackground()
+        } else {
+            ZStack {
+                Palette.night
+                RadialGradient(colors: [Palette.brass.opacity(0.12), .clear], center: .top, startRadius: 0, endRadius: 460)
+            }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
     }
 }
 
@@ -113,12 +120,21 @@ struct Card<Content: View>: View {
     var glow = false
     @ViewBuilder var content: Content
     var body: some View {
-        content
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(glow ? Palette.cardHi : Palette.card))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(glow ? Palette.brass.opacity(0.45) : Palette.line, lineWidth: 1))
+        if Palette.isSky {
+            let shape = RoundedRectangle(cornerRadius: SkyShape.cardRadius, style: .continuous)
+            content
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassSurface(shape, tint: glow ? Palette.brass.opacity(0.10) : nil)
+                .overlay { if glow { shape.strokeBorder(Palette.brass.opacity(0.45), lineWidth: 1) } }
+        } else {
+            content
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(glow ? Palette.cardHi : Palette.card))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .strokeBorder(glow ? Palette.brass.opacity(0.45) : Palette.line, lineWidth: 1))
+        }
     }
 }
 
@@ -132,26 +148,47 @@ struct Eyebrow: View {
 }
 
 struct BrassButton: ButtonStyle {
+    @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.p(17, .medium, .headline))
-            .foregroundStyle(Palette.night)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .background(Capsule().fill(Palette.brass.opacity(configuration.isPressed ? 0.8 : 1)))
-            .contentShape(Capsule())
+        if Palette.isSky {
+            // Sky: the main action is sunlit glass (a gold tint over the glass), dark words on it
+            configuration.label
+                .font(.p(17, .semibold, .headline))
+                .foregroundStyle(Palette.night)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .contentShape(Capsule())
+                .glassSurface(Capsule(), interactive: true, tint: Palette.brass.opacity(configuration.isPressed ? 0.8 : 0.92))
+        } else {
+            configuration.label
+                .font(.p(17, .medium, .headline))
+                .foregroundStyle(Palette.night)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(Capsule().fill(Palette.brass.opacity(configuration.isPressed ? 0.8 : 1)))
+                .contentShape(Capsule())
+        }
     }
 }
 
 struct GhostButton: ButtonStyle {
     var tint = Palette.ink
+    @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.p(16, .regular, .headline))
-            .foregroundStyle(tint)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Capsule().fill(Palette.wash(configuration.isPressed ? 0.08 : 0.03)))
-            .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
-            .contentShape(Capsule())
+        if Palette.isSky {
+            configuration.label
+                .font(.p(16, .medium, .headline))
+                .foregroundStyle(tint)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .contentShape(Capsule())
+                .glassSurface(Capsule(), interactive: true)
+        } else {
+            configuration.label
+                .font(.p(16, .regular, .headline))
+                .foregroundStyle(tint)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(Capsule().fill(Palette.wash(configuration.isPressed ? 0.08 : 0.03)))
+                .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+                .contentShape(Capsule())
+        }
     }
 }
 
@@ -248,13 +285,21 @@ struct ThemeSwatch: View {
     var selected = false
     var body: some View {
         let c = theme.colors
-        Circle()
-            .fill(LinearGradient(stops: [.init(color: Color(hex: c.night), location: 0.5), .init(color: Color(hex: c.accent), location: 0.5)],
-                                 startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay(Circle().strokeBorder(Palette.line, lineWidth: 1))
-            .frame(width: 38, height: 38)
-            .padding(4)
-            .overlay(Circle().strokeBorder(selected ? Palette.brass : .clear, lineWidth: 2))
+        Group {
+            if theme.isSky {
+                // the sky itself, horizon in the middle
+                Image(uiImage: SkyArt.image).resizable().scaledToFill()
+            } else {
+                Circle()
+                    .fill(LinearGradient(stops: [.init(color: Color(hex: c.night), location: 0.5), .init(color: Color(hex: c.accent), location: 0.5)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+        }
+        .frame(width: 38, height: 38)
+        .clipShape(Circle())
+        .overlay(Circle().strokeBorder(Palette.line, lineWidth: 1))
+        .padding(4)
+        .overlay(Circle().strokeBorder(selected ? Palette.brass : .clear, lineWidth: 2))
     }
 }
 
@@ -315,9 +360,9 @@ struct DayChips: View {
                 } label: {
                     Text(symbols[day - 1])
                         .font(.p(14, on ? .semibold : .regular, .callout))
-                        .foregroundStyle(on ? Palette.night : Palette.muted)
+                        .foregroundStyle(on ? Palette.night : (Palette.isSky ? Palette.ink : Palette.muted))
                         .frame(width: 40, height: 40)
-                        .background(Circle().fill(on ? color : Palette.card))
+                        .modifier(ChoiceFill(on: on, color: color, shape: Circle()))
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -327,7 +372,27 @@ struct DayChips: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .glassGroup(spacing: 0)
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// The fill of a choice (a day, a preset, a −/+ button): chosen = the color, else the card color. In Sky, on the bare
+/// sky each one is glass of its own (chosen: glass tinted with the color); inside a glass card they're plain fills.
+struct ChoiceFill<S: Shape>: ViewModifier {
+    let on: Bool
+    var color: Color = Palette.brass
+    let shape: S
+    var interactive = true
+    @Environment(\.onGlass) private var onGlass
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if Palette.isSky && !onGlass {
+            content.glassSurface(shape, interactive: interactive, tint: on ? color.opacity(0.85) : nil)
+        } else {
+            content.background(shape.fill(on ? color : Palette.card))
+        }
     }
 }
 
@@ -406,6 +471,8 @@ extension Palette {
     static var track: Color { ArcTheme.current.isLight ? Color.black.opacity(0.09) : cardHi }
     /// Borders of typing boxes and dashed rows.
     static var edge: Color { wash(0.16) }
+    /// What a fade under a pinned button fades to: the night color, or in Sky a dark veil over the photo.
+    static var scrim: Color { isSky ? Color.black.opacity(0.62) : night }
 }
 
 /// The sizes of the big, thin numbers inside dials and at the start of rows.
@@ -413,7 +480,11 @@ enum NumberSize {
     case dial, row, sheet
     var number: CGFloat { switch self { case .dial: 40; case .row: 21; case .sheet: 30 } }
     var unit: CGFloat { switch self { case .dial: 15; case .row: 13; case .sheet: 14 } }
-    var weight: PWeight { switch self { case .dial, .sheet: .extraLight; case .row: .light } }
+    /// Sky: one step heavier (hairline digits break up over a photo and its glass).
+    var weight: PWeight {
+        if Palette.isSky { return self == .row ? .regular : .light }
+        switch self { case .dial, .sheet: return .extraLight; case .row: return .light }
+    }
 }
 
 /// "8 hr", "45 min" or "1 hr" + "30 min" under it: a big thin number with its unit small beside it (the prototype's
@@ -468,21 +539,73 @@ struct NumberUnit: View {
 }
 
 extension View {
-    /// A card: the theme's card color with soft corners, for the parts of a sheet.
+    /// A card: the theme's card color with soft corners, for the parts of a sheet. In Sky: a glass card.
+    @ViewBuilder
     func card(padding: CGFloat = 14, color: Color = Palette.card) -> some View {
-        self.padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(color, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        if Palette.isSky {
+            self.padding(padding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassSurface(RoundedRectangle(cornerRadius: SkyShape.cardRadius, style: .continuous))
+        } else {
+            self.padding(padding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(color, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
     }
 
-    /// A row of a list drawn as its own card (the lists use listRowSpacing for the gaps between them).
+    /// A row of a list drawn as its own card (the lists use listRowSpacing for the gaps between them). In Sky: glass.
+    @ViewBuilder
     func cardRow(_ color: Color = Palette.card) -> some View {
-        listRowBackground(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color))
+        if Palette.isSky {
+            self.environment(\.onGlass, true).listRowBackground(GlassRowBackground())
+        } else {
+            listRowBackground(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color))
+        }
     }
 
-    /// A section header in the prototype's style: small, plain case, muted.
+    /// The rows of a grouped section (one card color behind the section's rows). In Sky each row is a glass card of its
+    /// own, spaced like the other lists.
+    @ViewBuilder
+    func groupedCardRow() -> some View {
+        if Palette.isSky { cardRow() } else { listRowBackground(Palette.card) }
+    }
+
+    /// A section header in the prototype's style: small, plain case, muted. In Sky it sits on the photo, so it's
+    /// white and a little heavier.
+    @ViewBuilder
     func sectionHeader() -> some View {
-        font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).textCase(nil)
+        if Palette.isSky {
+            font(.p(13, .semibold, .footnote)).foregroundStyle(Palette.ink).textCase(nil)
+        } else {
+            font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).textCase(nil)
+        }
+    }
+
+    /// A part of a sheet drawn on a card of its own: `background(Palette.card, in: RoundedRectangle(…))` in the
+    /// themes with colors, a glass card in Sky.
+    @ViewBuilder
+    func surface(cornerRadius: CGFloat = 16, color: Color = Palette.card) -> some View {
+        if Palette.isSky {
+            glassSurface(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        } else {
+            background(color, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        }
+    }
+
+    /// A screen's own background inside a sheet: the theme's night color; nothing in Sky (the sheet shows the sky).
+    @ViewBuilder
+    func screenBackground() -> some View {
+        if Palette.isSky { self } else { background(Palette.night) }
+    }
+
+    /// A sheet's background: the theme's night color, or the sky (a little darker than the screen under it).
+    @ViewBuilder
+    func sheetBackground() -> some View {
+        if Palette.isSky {
+            presentationBackground { SkyBackground(dim: 0.14) }
+        } else {
+            presentationBackground(Palette.night)
+        }
     }
 }
 
@@ -496,10 +619,10 @@ struct StepButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: plus ? "plus" : "minus")
-                .font(.system(size: 20, weight: .regular))
+                .font(.system(size: 20, weight: Palette.isSky ? .medium : .regular))
                 .foregroundStyle(color)
                 .frame(width: 48, height: 48)
-                .background(Circle().fill(Palette.card))
+                .modifier(ChoiceFill(on: false, shape: Circle()))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -518,11 +641,11 @@ struct ChipButton: View {
     var body: some View {
         Button(action: action) {
             Text(verbatim: title)
-                .font(.p(14, on ? .medium : .regular, .subheadline))
-                .foregroundStyle(on ? Palette.night : Palette.muted)
+                .font(.p(14, on ? (Palette.isSky ? .semibold : .medium) : (Palette.isSky ? .medium : .regular), .subheadline))
+                .foregroundStyle(on ? Palette.night : (Palette.isSky ? Palette.ink : Palette.muted))
                 .padding(.horizontal, 13)
                 .frame(minHeight: 38)
-                .background(Capsule().fill(on ? color : Palette.card))
+                .modifier(ChoiceFill(on: on, color: color, shape: Capsule()))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -536,18 +659,20 @@ struct SegmentedChoice<Value: Hashable>: View {
     @Binding var value: Value
     var color: Color = Palette.brass
     var disabled = false
+    @Environment(\.onGlass) private var onGlass
 
     var body: some View {
-        HStack(spacing: 2) {
+        let sky = Palette.isSky
+        let choices = HStack(spacing: 2) {
             ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                 let on = option.0 == value
                 Button { value = option.0 } label: {
                     Text(option.1)
-                        .font(.p(14, on ? .medium : .regular, .subheadline))
-                        .foregroundStyle(on ? Palette.night : Palette.muted)
+                        .font(.p(14, on ? (sky ? .semibold : .medium) : (sky ? .medium : .regular), .subheadline))
+                        .foregroundStyle(on ? Palette.night : (sky ? Palette.ink : Palette.muted))
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? color : .clear))
+                        .background(RoundedRectangle(cornerRadius: sky ? 17 : 10, style: .continuous).fill(on ? color : .clear))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -555,8 +680,13 @@ struct SegmentedChoice<Value: Hashable>: View {
             }
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Palette.track))
-        .disabled(disabled)
+        if sky && !onGlass {
+            choices.glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous)).disabled(disabled)
+        } else {
+            choices
+                .background(RoundedRectangle(cornerRadius: sky ? 20 : 13, style: .continuous).fill(Palette.track))
+                .disabled(disabled)
+        }
     }
 }
 
@@ -589,41 +719,68 @@ struct LockNote: View {
     var icon = "lock.fill"
     var tint = Palette.brass
 
+    @Environment(\.onGlass) private var onGlass
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        let shape = RoundedRectangle(cornerRadius: Palette.isSky ? 18 : 14, style: .continuous)
+        let note = HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(tint)
             Text(text).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(tint.opacity(0.6), lineWidth: 1))
+        if Palette.isSky && !onGlass {
+            note.glassSurface(shape)
+                .overlay(shape.strokeBorder(tint.opacity(0.55), lineWidth: 1))
+        } else {
+            note.background(tint.opacity(0.08), in: shape)
+                .overlay(shape.strokeBorder(tint.opacity(0.6), lineWidth: 1))
+        }
     }
 }
 
 /// A full-width button for deleting or stopping: a card with the warning color.
 struct DangerButtonStyle: ButtonStyle {
+    @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.p(16, .regular, .body))
-            .foregroundStyle(Palette.rose)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card.opacity(configuration.isPressed ? 0.7 : 1)))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        if Palette.isSky {
+            configuration.label
+                .font(.p(16, .medium, .body))
+                .foregroundStyle(Palette.rose)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .contentShape(Capsule())
+                .glassSurface(Capsule(), interactive: true)
+        } else {
+            configuration.label
+                .font(.p(16, .regular, .body))
+                .foregroundStyle(Palette.rose)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card.opacity(configuration.isPressed ? 0.7 : 1)))
+                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
     }
 }
 
 /// A typing box: the raised card color with a thin border.
 struct FieldBox: ViewModifier {
     var focused = false
+    @Environment(\.onGlass) private var onGlass
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
+        let r: CGFloat = Palette.isSky ? 14 : 12
+        let shape = RoundedRectangle(cornerRadius: r, style: .continuous)
+        let box = content
             .padding(.horizontal, 12)
             .frame(minHeight: 46)
-            .background(Palette.cardHi, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(focused ? Palette.brass.opacity(0.8) : Palette.edge, lineWidth: 1))
+        if Palette.isSky && !onGlass {
+            // Sky, straight on the photo: a glass box of its own
+            box.glassSurface(shape)
+                .overlay(shape.strokeBorder(focused ? Palette.brass.opacity(0.8) : Palette.edge, lineWidth: 1))
+        } else {
+            box.background(Palette.cardHi, in: shape)
+                .overlay(shape.strokeBorder(focused ? Palette.brass.opacity(0.8) : Palette.edge, lineWidth: 1))
+        }
     }
 }
 

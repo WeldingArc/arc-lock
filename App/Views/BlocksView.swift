@@ -211,7 +211,7 @@ struct NewBlockSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.night)
+        .sheetBackground()
     }
 
     static func title(_ kind: RuleKind) -> LocalizedStringKey {

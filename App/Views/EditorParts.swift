@@ -87,7 +87,7 @@ struct TimeEntry: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .surface(cornerRadius: 16)
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.edge, lineWidth: 1))
         .onAppear {
             if !loaded { loaded = true; pm = initial / 60 >= 12 }
@@ -169,7 +169,7 @@ struct LengthEntry: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .surface(cornerRadius: 16)
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.edge, lineWidth: 1))
         .onAppear {
             pending?.register(box) { apply() }
@@ -235,7 +235,7 @@ struct NumberEntry: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .surface(cornerRadius: 16)
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.edge, lineWidth: 1))
         .onAppear {
             pending?.register(box) { apply() }
@@ -361,7 +361,7 @@ struct LengthSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: value) { _, _ in typing = false }       // the ring or a preset: the typed text is stale
-            .background(Palette.night)
+            .screenBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -382,7 +382,7 @@ struct LengthSheet: View {
         }
         .allowsHitTesting(!finished)
         .interactiveDismissDisabled(value != initial || typing)
-        .presentationBackground(Palette.night)
+        .sheetBackground()
         .onAppear { if !loaded { loaded = true; value = initial } }
     }
 }
@@ -457,7 +457,7 @@ struct ResetSheet: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Palette.night)
+            .screenBackground()
             .navigationTitle(onTheHour ? Text("Limit resets at") : Text("Resets at"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -482,7 +482,7 @@ struct ResetSheet: View {
         .allowsHitTesting(!finished)
         .interactiveDismissDisabled(value != initial || typing)
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.night)
+        .sheetBackground()
         .onAppear { if !loaded { loaded = true; value = initial } }
     }
 }

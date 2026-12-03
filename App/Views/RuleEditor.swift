@@ -134,7 +134,7 @@ struct RuleEditor: View {
                 }
                 #endif
             }
-            .background(Palette.night)
+            .screenBackground()
             // saved: the sheet is closing. A tap now (a second one on a confirmation's button lands on the row under
             // it) could open the place map or the app picker, and opening one sheet while this one closes leaves this
             // one stuck on screen
@@ -213,7 +213,7 @@ struct RuleEditor: View {
             }
         }
         .interactiveDismissDisabled(changed && !done)
-        .presentationBackground(Palette.night)
+        .sheetBackground()
         .problemAlert($refusal)
         .onAppear(perform: load)
         #if DEBUG
@@ -425,7 +425,7 @@ struct RuleEditor: View {
         }
         .padding(.vertical, 8).padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .surface(cornerRadius: 16)
     }
 
     private func windowProblem(start: Int, end: Int) -> String? {
@@ -512,15 +512,18 @@ struct RuleEditor: View {
     @ViewBuilder private var timeoutControls: some View {
         Button { sub = .use } label: {
             ZStack {
+                // Sky: the canvas reaches past the ring, so its glow fades out instead of stopping at a square edge
+                let room: CGFloat = Palette.isSky ? 24 : 0
                 Canvas { ctx, size in
-                    let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2 - 10
+                    let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2 - 10 - room
                     let total = Double(max(plan.limitMinutes + plan.breakMinutes, 1))
                     let use = Double(plan.limitMinutes) / total * 360
-                    ctx.stroke(Dial.arc(around: c, radius: r, from: 0, sweep: use), with: .color(color), lineWidth: 16)
-                    ctx.stroke(Dial.arc(around: c, radius: r, from: use, sweep: 360 - use), with: .color(Palette.brass), lineWidth: 16)
+                    DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: use, color: color, width: 16)
+                    DialInk.arc(&ctx, center: c, radius: r, from: use, sweep: 360 - use, color: Palette.brass, width: 16)
                 }
+                .padding(-room)
                 VStack(spacing: 0) {
-                    Text(verbatim: "\(plan.limitMinutes)+\(plan.breakMinutes)").font(.p(32, .extraLight, .largeTitle)).monospacedDigit()
+                    Text(verbatim: "\(plan.limitMinutes)+\(plan.breakMinutes)").font(.p(32, NumberSize.dial.weight, .largeTitle)).monospacedDigit()
                         .foregroundStyle(Palette.ink)
                     Text("min").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
                 }
@@ -594,7 +597,7 @@ struct RuleEditor: View {
                     Text("Choose a place").font(.p(16, .medium, .body)).foregroundStyle(Palette.brass)
                 }
                 .frame(maxWidth: .infinity, minHeight: 150)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .surface(cornerRadius: 18)
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                 .contentShape(Rectangle())
             }
@@ -717,7 +720,7 @@ struct RuleEditor: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .surface(cornerRadius: 16)
     }
 
     private var placeNote: String {

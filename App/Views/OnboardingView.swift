@@ -106,7 +106,7 @@ struct OnboardingView: View {
                     .padding(.top, 18)
                     .frame(maxWidth: .infinity)
                     // the words scrolled under the button fade out instead of showing through
-                    .background(LinearGradient(colors: [Palette.night.opacity(0), Palette.night],
+                    .background(LinearGradient(colors: [Palette.scrim.opacity(0), Palette.scrim],
                                                startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)))
             }
         }

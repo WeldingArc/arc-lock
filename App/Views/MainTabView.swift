@@ -92,7 +92,9 @@ struct BlockNowButton: View {
 
 private struct GlassCapsule: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        if Palette.isSky {
+            content.glassSurface(Capsule(), interactive: true)
+        } else if #available(iOS 26.0, *) {
             content.glassEffect(.regular.interactive(), in: .capsule)
         } else {
             content.background(.ultraThinMaterial, in: Capsule())
@@ -135,10 +137,8 @@ struct SessionSheet: View {
                         ZStack {
                             Canvas { ctx, size in
                                 let c = CGPoint(x: size.width / 2, y: size.height / 2), k = size.width / 240, r = 88 * k
-                                ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
-                                           with: .color(Palette.track), lineWidth: 16 * k)
-                                ctx.stroke(Dial.arc(around: c, radius: r, from: 0, sweep: left / total * 360),
-                                           with: .color(Palette.brass), lineWidth: 16 * k)
+                                DialInk.track(&ctx, center: c, radius: r, width: 16 * k)
+                                DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: left / total * 360, color: Palette.brass, width: 16 * k)
                             }
                             VStack(spacing: 2) {
                                 DurationNumber(minutes: Int((left / 60).rounded(.up)))
@@ -194,7 +194,7 @@ struct SessionSheet: View {
             }
             // a tap while it closes could open the app picker and leave this sheet stuck on screen
             .allowsHitTesting(!stopped)
-            .background(Palette.night)
+            .screenBackground()
             .navigationTitle("Block now")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -219,7 +219,7 @@ struct SessionSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.night)
+        .sheetBackground()
         .problemAlert($refusal)
     }
 }

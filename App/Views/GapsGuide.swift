@@ -98,13 +98,13 @@ struct GapsList: View {
             } header: {
                 Text("Websites and apps")
             }
-            .listRowBackground(Palette.card)
+            .groupedCardRow()
             Section {
                 row(.pip)
             } header: {
                 Text(Device.isPad ? "On this iPad" : "On this iPhone")
             }
-            .listRowBackground(Palette.card)
+            .groupedCardRow()
             Section {
                 covered("Deleting apps", "With Deletion protection on, no app can be deleted, Arc Lock included.")
                 covered("Changing the date or time", "While a strict block is on, the clock stays automatic.")
@@ -115,8 +115,9 @@ struct GapsList: View {
                 Text(Device.isPad ? "Arc Lock blocks only the device it's on. On an iPhone, install it there too."
                                   : "Arc Lock blocks only the device it's on. On an iPad, install it there too.")
             }
-            .listRowBackground(Palette.card)
+            .groupedCardRow()
         }
+        .listRowSpacing(Palette.isSky ? 6 : nil)      // Sky: each row is a glass card of its own
         .themedList()
         .navigationTitle("Block the workarounds")
         // a large title too wide for the screen (bigger text on a narrow iPhone) would be cut off: inline instead
@@ -307,7 +308,7 @@ struct GapsGuideSheet: View {
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .environment(\.guideClose, { dismiss() })
-        .presentationBackground(Palette.night)
+        .sheetBackground()
         #if DEBUG
         .onAppear { if Demo.shot == "editor-gap" { path = [.gap(.googleApp)] } }
         #endif
