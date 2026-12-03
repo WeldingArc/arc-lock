@@ -873,7 +873,9 @@ public enum LimitMath {
     /// adding apps, added time; a first fix charged a tenth on every save.)
     /// `everyTenth` false: the count reports nothing before its end (a time-out registered by 1.1.1 or earlier has one
     /// event, at the break), so the next mark that hasn't come is the end itself (found by the Opus refute check,
-    /// 2026-12-03: an app added after the update credited a tenth and handed out the rest of that stretch again).
+    /// 2026-12-03: an app added after the update credited a tenth and handed out the rest of that stretch again). Mid-day
+    /// that usually starts the break at once; Josh chose that (2026-12-03, "Break starts now") over making such an edit
+    /// wait until the reset or warning first.
     public static func carriedLevelUpward(level: Int, oldLimit: Int, newLimit: Int, minutesSinceProven: Int,
                                           everyTenth: Bool = true) -> Int {
         let lvl = min(max(level, 0), 10)

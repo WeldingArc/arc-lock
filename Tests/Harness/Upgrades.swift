@@ -72,15 +72,15 @@ enum Upgrade {
                   why: "1.0.3 and 1.1.0 carried a stricter limit's earlier use rounded down to a tenth (24 of 25 minutes); counting the whole day since 1.1.1 is exact, so it locks a minute sooner"),
         // a Strict lock switch-off saved by 1.0.3 (it waited for midnight) is applied the 1.1.0 way
         Allowance(versions: ["1.0.3"], worlds: ["settings", "strict-off"], what: "view.strictLock",
-                  why: "1.0.3 kept Strict lock on until midnight after it was switched off; since 1.1.0 (Josh, 2026-10-28) it goes off at once and each strict block running or counting keeps it until its own end or reset. 1.1.0 converts a 1.0.3 switch-off that way, and so does the new version"),
+                  why: "1.0.3 kept Strict lock on until midnight after it was switched off; since 1.1.0 (Josh, 2026-10-28) it goes off at once and each strict block running or counting keeps it until its own end or reset. 1.1.0 converts a 1.0.3 switch-off that way, and so does the new version (Josh, 2026-12-03: keep as is)"),
         Allowance(versions: ["1.0.3"], worlds: ["settings", "strict-off"], what: "saved.strictLock",
                   why: "Strict lock switch-off from 1.0.3 applied the 1.1.0 way (strictLock off, holds in strictUntil)"),
         Allowance(versions: ["1.0.3"], worlds: ["strict-off"], what: "view.strict.schedule", when: { o, n in o == "true" && n == "false" },
-                  why: "with Strict lock switched off, a strict schedule not running at the update isn't held (1.1.0's rule); 1.0.3 would have kept it strict until midnight. Listed for Josh"),
+                  why: "with Strict lock switched off, a strict schedule not running at the update isn't held (1.1.0's rule); 1.0.3 would have kept it strict until midnight. Josh, 2026-12-03: keep as is"),
         Allowance(versions: ["1.0.3"], worlds: ["strict-off"], what: "view.access.schedule", when: { o, n in o.hasPrefix("locked(") && n == "free" },
-                  why: "the evening schedule starts without Strict lock (1.1.0's switch-off rule), so it can be stopped; 1.0.3 kept it strict until midnight. Listed for Josh"),
+                  why: "the evening schedule starts without Strict lock (1.1.0's switch-off rule), so it can be stopped; 1.0.3 kept it strict until midnight. Josh, 2026-12-03: keep as is"),
         Allowance(versions: ["1.0.3"], worlds: ["strict-off"], what: "view.canStop.schedule",
-                  why: "the evening schedule starts without Strict lock (1.1.0's switch-off rule). Listed for Josh"),
+                  why: "the evening schedule starts without Strict lock (1.1.0's switch-off rule). Josh, 2026-12-03: keep as is"),
         Allowance(versions: ["1.0.3"], worlds: ["settings", "strict-off"], what: "effects.looser.no-deleting-apps", when: { span, _ in span.hasSuffix("23:59–00:00") },
                   why: "switch-offs and strict holds take effect within a minute of their time since 1.1.0 (Engine.edge), so deleting apps is allowed from 23:59, not 00:00"),
         Allowance(versions: ["1.0.3"], worlds: ["strict-off"], what: "effects.looser.automatic-clock", when: { span, _ in span.hasSuffix("23:59–00:00") },
@@ -498,7 +498,8 @@ enum UpgradeEdits {
 
     /// "time-out mid-stretch": 20 minutes of use, 12 used by the update, so 8 left. Made stricter after the update (an
     /// app added, or the use time 20 → 15), the break must come no later than those 8 (3) minutes. A time-out registered
-    /// by 1.1.1 or earlier has no tenths for its marks: what it used since its count began isn't known.
+    /// by 1.1.1 or earlier has no tenths for its marks: what it used since its count began isn't known, so mid-day the
+    /// break starts at once (Josh, 2026-12-03: "Break starts now", over making the edit wait until the reset).
     static func timeoutStricter(_ file: String, version: String, addApp: Bool) -> World {
         let (w, fx) = opened(file, "upgrade-edit-timeout-\(version)")
         guard let id = block(fx, "time-out mid-stretch"), let rule = w.rule(id) else { w.fail("no time-out in \(file)", #line); return w }
