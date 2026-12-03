@@ -319,8 +319,11 @@ enum Monitoring {
         }
         let livePlaces = Set(runningPlaces.map { Names.placeActivity($0.id) })
         // stale monitors go first: at iOS's 20-monitor cap a missing one couldn't start before they're gone
+        // the widgets' screen time keeps its monitor only while it fits next to every block: a block always comes first,
+        // so when the blocks need all of iOS's 20 (an update, a block back from an older version) it goes, before them
+        let usageFits = UsageTracker.isOn && UsageTracker.hasRoom(state)
         let stale = have.filter { $0 != Names.session && $0 != Names.daily && wanted[$0] == nil && !liveBreaks.contains($0)
-            && !livePlaces.contains($0) && !Diag.probeNames.contains($0) }
+            && !livePlaces.contains($0) && !Diag.probeNames.contains($0) && !($0 == Names.usage && usageFits) }
         if !stale.isEmpty { Monitors.stop(Array(stale)) }
         for rule in runningPlaces where !have.contains(Names.placeActivity(rule.id)) {
             let visit = PlaceVisits.get(rule.id)
@@ -374,6 +377,12 @@ enum Monitoring {
             let daily = DeviceActivitySchedule(intervalStart: DateComponents(hour: 0, minute: 0),
                                                intervalEnd: DateComponents(hour: 23, minute: 59), repeats: true)
             do { try Monitors.start(Names.daily, daily) } catch { errors.append(error) }
+        }
+        // the widgets' screen time keeps its own monitor while it's on and fits (and gets it back if it's missing)
+        if usageFits, !have.contains(Names.usage) {
+            do { try UsageTracker.register() } catch { errors.append(error) }
+        } else if UsageTracker.isOn, !usageFits {
+            Diag.log("usage paused: the blocks need every monitor")
         }
         return errors
     }

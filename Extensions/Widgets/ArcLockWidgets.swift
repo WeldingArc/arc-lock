@@ -6,7 +6,10 @@ import WidgetKit
 
 @main
 struct ArcLockWidgets: WidgetBundle {
-    var body: some Widget { BlocksWidget() }
+    var body: some Widget {
+        BlocksWidget()
+        ScreenTimeWidget()
+    }
 }
 
 struct BlocksWidget: Widget {
@@ -38,5 +41,33 @@ struct BlocksProvider: TimelineProvider {
         let entries = dates.sorted().prefix(40).map { BlocksEntry.at($0, state: state) }
         // use only shows up when the monitor reports it (and asks for a redraw): look again within half an hour anyway
         completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
+    }
+}
+
+struct ScreenTimeWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: ScreenTimeSummary.kind, provider: ScreenTimeProvider()) { entry in
+            ScreenTimeWidgetView(entry: entry)
+        }
+        .configurationDisplayName(widgetText("Screen time"))
+        .description(widgetText("Today's and this week's screen time, counted on this iPhone."))
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct ScreenTimeProvider: TimelineProvider {
+    func placeholder(in context: Context) -> ScreenTimeEntry { .sample }
+
+    func getSnapshot(in context: Context, completion: @escaping (ScreenTimeEntry) -> Void) {
+        completion(context.isPreview ? .sample : .at(Date()))
+    }
+
+    /// Now, and the new day at midnight. Use shows up when the monitor reports it (it asks for a redraw every 15
+    /// minutes of use); yesterday's "by now" moves on with the clock, so a fresh timeline every 30 minutes.
+    func getTimeline(in context: Context, completion: @escaping (Timeline<ScreenTimeEntry>) -> Void) {
+        let now = Date()
+        let calendar = Calendar.current
+        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(86400)
+        completion(Timeline(entries: [.at(now), .at(midnight)], policy: .after(now.addingTimeInterval(30 * 60))))
     }
 }

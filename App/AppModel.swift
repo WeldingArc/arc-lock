@@ -214,7 +214,7 @@ final class AppModel: ObservableObject {
     /// Every block keeps a monitor and a store slot; iOS allows an app 20 monitors, so Arc Lock keeps up to 18 blocks.
     var canAddRule: Bool { canAdd(.limit) }
     func canAdd(_ kind: RuleKind) -> Bool {
-        Capacity.fits(state.rules.map(\.plan) + [RulePlan(kind: kind)], reserved: state.unreadRules.count)
+        Capacity.fits(state.rules.map(\.plan) + [RulePlan(kind: kind)], reserved: state.unreadRules.count, tracker: UsageTracker.isOn)
     }
 
     /// Blocks holding something right now, soonest end first. A place block running until you leave has no end:
@@ -544,8 +544,8 @@ final class AppModel: ObservableObject {
             guard let p = r.pending?.plan, Capacity.activities(for: [p]) > Capacity.activities(for: [r.plan]) else { return r.plan }
             return p
         }
-        guard Capacity.fits(others + [plan], reserved: id == nil ? state.unreadRules.count : 0) else {
-            return .refused(String(localized: "iOS lets one app watch only so many blocks: up to \(Capacity.maxRules), and a time-out counts as two. Delete one first."))
+        guard Capacity.fits(others + [plan], reserved: id == nil ? state.unreadRules.count : 0, tracker: UsageTracker.isOn) else {
+            return .refused(String(localized: "iOS lets one app watch only so many blocks: up to \(Capacity.maxBlocks(tracker: UsageTracker.isOn)), and a time-out counts as two. Delete one first."))
         }
         if plan.kind == .place {
             let elsewhere = state.rules.filter { $0.id != id && $0.plan.kind == .place }.reduce(0) { $0 + $1.plan.places.count }

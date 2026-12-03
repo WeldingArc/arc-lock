@@ -816,6 +816,37 @@ struct CoreTests {
 
         UpgradeFixtureTests.run()
 
+        // MARK: screen time for the widgets (UsageSteps, UsageLog, the tracker's monitor)
+        check(UsageSteps.all.count == 192 && UsageSteps.all.first == 5 && UsageSteps.all.last == 960, "192 steps of 5 min, up to 16 h")
+        check(UsageSteps.minutes(ofEvent: UsageSteps.eventName(135)) == 135 && UsageSteps.minutes(ofEvent: "limit") == nil,
+              "step event names round-trip; a rule's events aren't steps")
+        var usage = UsageLog()
+        let registered = date("2026-10-13 14:00", seoul)                                  // a Tuesday
+        check(!usage.record(minutes: 60, since: registered, now: registered.addingTimeInterval(5)),
+              "an hour of use 5 s after registering is refused (iOS reports thresholds early)")
+        check(usage.record(minutes: 5, since: registered, now: registered.addingTimeInterval(6 * 60)), "5 min of use 6 min in: kept")
+        check(usage.record(minutes: 10, since: registered, now: registered.addingTimeInterval(20 * 60)), "10 min 20 min in: kept")
+        check(!usage.record(minutes: 30, since: registered, now: registered.addingTimeInterval(25 * 60)), "30 min of use 25 min in: refused")
+        let registeredAgain = date("2026-10-13 16:00", seoul)                                     // registered again: counts afresh
+        usage.record(minutes: 5, since: registeredAgain, now: registeredAgain.addingTimeInterval(10 * 60))
+        check(usage.minutes(on: registered, calendar: seoul) == 15, "a day is the sum of its segments (10 + 5)")
+        check(usage.minutes(on: registered, by: date("2026-10-13 15:00", seoul), calendar: seoul) == 10, "by 15:00: only the first segment's 10")
+        usage.record(minutes: 5, since: date("2026-10-14 00:00", seoul), now: date("2026-10-14 09:00", seoul))
+        let today = usage.today(date("2026-10-14 15:30", seoul), calendar: seoul)
+        check(today.now == 5 && today.before == 10, "Wednesday 5 so far vs Tuesday by 15:30 (10: its 16:10 step came later): \(today)")
+        check(usage.today(date("2026-10-13 15:00", seoul), calendar: seoul).before == nil, "Monday wasn't tracked: nothing to compare")
+        usage.record(minutes: 25, since: date("2026-10-20 00:00", seoul), now: date("2026-10-20 12:00", seoul))
+        let week = usage.week(date("2026-10-20 15:00", seoul), calendar: seoul)
+        check(week.total.now == 25 && week.total.before == 10, "this week 25 vs last week by Tuesday 15:00 (10): \(week.total)")
+        check(week.days.compactMap { $0 } == [25] && week.lastDays.compactMap { $0 }.sorted() == [5, 15], "per day: \(week.days) / \(week.lastDays)")
+        usage.prune(before: date("2026-10-14 00:00", seoul))
+        check(usage.countingSince(registered, calendar: seoul) == nil && usage.minutes(on: date("2026-10-14 10:00", seoul), calendar: seoul) == 5,
+              "pruning forgets earlier days only")
+        let seventeen = Array(repeating: RulePlan(kind: .schedule), count: 17)
+        check(Capacity.fits(seventeen + [RulePlan(kind: .schedule)]) && !Capacity.fits(seventeen + [RulePlan(kind: .schedule)], tracker: true),
+              "18 blocks fit, but only 17 while the screen-time tracker keeps a monitor")
+        check(Capacity.maxBlocks(tracker: true) == 17 && Capacity.maxBlocks(tracker: false) == 18, "max blocks 17 with the tracker, 18 without")
+
         print(failures == 0 ? "OK — \(checks) checks passed" : "\(failures) of \(checks) checks FAILED")
         exit(failures == 0 ? 0 : 1)
     }

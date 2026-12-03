@@ -68,6 +68,16 @@ final class ActivityMonitor: DeviceActivityMonitor {
     }
 
     override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {
+        if activity == Names.usage {
+            // the widgets' screen time: a step to record, nothing to block (the Blocks widget doesn't change)
+            Self.serial.lock()
+            super.eventDidReachThreshold(event, activity: activity)
+            let kept = UsageTracker.record(event: event)
+            Self.serial.unlock()
+            // every 15 minutes of use: WidgetKit allows a widget only so many redraws a day
+            if kept, (UsageSteps.minutes(ofEvent: event.rawValue) ?? 0) % 15 == 0 { ScreenTimeSummary.reload() }
+            return
+        }
         defer { WidgetSummary.reload() }                // after the lock below is released
         Self.serial.lock()
         defer { Self.serial.unlock() }

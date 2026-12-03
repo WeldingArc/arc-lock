@@ -230,7 +230,7 @@ enum Harness {
         print("Arc Lock scenarios — simulated iPhone, time zone \(TimeZone.current.identifier)")
         // daylight-saving scenarios run in a time zone that has it (tools/run_scenarios.py runs them separately)
         let dstZone = TimeZone.current.identifier == "America/Los_Angeles"
-        for s in Scenarios.all + Scenarios.more + Permutations.all + Scenarios.upgrades + Scenarios.upgradeEdits + Scenarios.widgets where s.name.hasPrefix("dst:") == dstZone
+        for s in Scenarios.all + Scenarios.more + Permutations.all + Scenarios.upgrades + Scenarios.upgradeEdits + Scenarios.widgets + Scenarios.screenTime where s.name.hasPrefix("dst:") == dstZone
             && (filter.map({ s.name.localizedCaseInsensitiveContains($0) }) ?? true) {
             let w = s.run()
             checks += w.checks

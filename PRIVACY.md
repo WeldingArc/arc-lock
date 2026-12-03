@@ -1,6 +1,6 @@
 # Arc Lock — Privacy Policy
 
-_Last updated: October 28, 2026_
+_Last updated: December 4, 2026_
 
 **Arc Lock collects no data.** It has no account, no server, no analytics, no ads and no tracking. Nothing you do in Arc Lock leaves your iPhone or iPad.
 
@@ -12,12 +12,13 @@ Everything stays on your device, in Arc Lock's own storage (an App Group shared 
 - Apple's **opaque tokens** for the apps, categories and websites you pick. Arc Lock can't read which apps these tokens stand for — only iOS can show their names and icons;
 - for each daily limit, how far today's use has gone, in tenths (for example "over half used"), and for each time-out, when its current break ends. iOS tells Arc Lock when a threshold passes; it never tells Arc Lock how long you used which app;
 - for each place block (from version 1.1): the place you chose on the map (its coordinates, the size of the circle and the name you gave it), whether you're inside it as iOS last reported, and when the current block started and ends. Arc Lock keeps no record of where you go.
+- if you turn on screen time in widgets (from version 1.2): which apps and categories it counts (Apple's opaque tokens, usually All Apps & Categories) and how much time you spent in them each day, in 5-minute steps (for example "2 hours 10 minutes by 3:00 PM"), for the last 15 days it counted. iOS tells Arc Lock each time another 5 minutes of use pass; it never tells Arc Lock which app you used.
 
 Deleting Arc Lock deletes all of it.
 
 ## Screen Time
 
-Arc Lock uses Apple's Screen Time frameworks (Family Controls, Managed Settings, Device Activity) with the permission you grant. Apple keeps your activity data on the device and does not share it with Arc Lock. The minutes shown under a daily limit or time-out are drawn by a Device Activity report extension: iOS gives the numbers only to that sandboxed extension, which can't send them anywhere, and the Arc Lock app never receives them. Arc Lock never sends Screen Time information anywhere.
+Arc Lock uses Apple's Screen Time frameworks (Family Controls, Managed Settings, Device Activity) with the permission you grant. Apple keeps your activity data on the device and does not share it with Arc Lock. The minutes shown under a daily limit or time-out are drawn by a Device Activity report extension: iOS gives the numbers only to that sandboxed extension, which can't send them anywhere, and the Arc Lock app never receives them. If you turn on screen time in widgets, Arc Lock also asks iOS to tell it each time another 5 minutes of use pass in the apps you chose, and keeps those counts on your device to show in its widgets. Arc Lock never sends Screen Time information anywhere.
 
 ## Location (place blocks only)
 
