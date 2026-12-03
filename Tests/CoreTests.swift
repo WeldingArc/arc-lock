@@ -775,7 +775,150 @@ struct CoreTests {
         check(Counting.creditHolds(creditDay: Period.start(containing: afternoon, resetAt: fourAM, calendar: seoul), resetAt: fourAM,
                                    now: date("2026-10-13 03:30", seoul), calendar: seoul), "a 4 AM reset: 3:30 the next night is the same period")
 
+        UpgradeFixtureTests.run()
+
         print(failures == 0 ? "OK — \(checks) checks passed" : "\(failures) of \(checks) checks FAILED")
         exit(failures == 0 ? 0 : 1)
+    }
+}
+
+// MARK: - Upgrades: what released versions saved (Tests/Fixtures/upgrade, made-up apps and places)
+
+/// Any JSON value, kept as it was (the tests' stand-in for Apple's opaque app selection).
+enum CoreJSON: Codable, Equatable {
+    case null, bool(Bool), number(Double), string(String), array([CoreJSON]), object([String: CoreJSON])
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let b = try? c.decode(Bool.self) { self = .bool(b) }
+        else if let n = try? c.decode(Double.self) { self = .number(n) }
+        else if let s = try? c.decode(String.self) { self = .string(s) }
+        else if let a = try? c.decode([CoreJSON].self) { self = .array(a) }
+        else { self = .object(try c.decode([String: CoreJSON].self)) }
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .null: try c.encodeNil()
+        case .bool(let b): try c.encode(b)
+        case .number(let n): try c.encode(n)
+        case .string(let s): try c.encode(s)
+        case .array(let a): try c.encode(a)
+        case .object(let o): try c.encode(o)
+        }
+    }
+}
+
+/// Each released version's saved blocks, read with today's Core: every field as it was written (fields it didn't have
+/// come back as the defaults it assumed), and every block's status at the moment of the update the same as that version
+/// showed (the fixtures record it). The scenario harness checks the rest on the simulated iPhone (Tests/Harness/
+/// Upgrades.swift); fixtures: tools/make_upgrade_fixtures.py.
+enum UpgradeFixtureTests {
+    typealias Record = RuleRecord<CoreJSON>
+
+    static func run() {
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/upgrade")
+        let versions = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).sorted()
+        check(versions.count >= 4, "upgrade fixtures for every released version (found \(versions))")
+        var files = 0
+        for v in versions {
+            let names = ((try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent(v).path)) ?? [])
+                .filter { $0.hasSuffix(".json") }.sorted()
+            for name in names {
+                files += 1
+                guard let data = try? Data(contentsOf: dir.appendingPathComponent(v).appendingPathComponent(name)),
+                      let fx = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    check(false, "\(v)/\(name) readable"); continue
+                }
+                fixture(fx, tag: "\(v)/\(name.dropLast(5))")
+            }
+        }
+        check(files >= 30, "upgrade fixtures: \(files) read")
+    }
+
+    static func fixture(_ fx: [String: Any], tag: String) {
+        let defaults = fx["defaults"] as? [String: Any] ?? [:]
+        guard let stateData = blob(defaults["state.v1"]),
+              let raw = try? JSONSerialization.jsonObject(with: stateData) as? [String: Any] else {
+            check(false, "\(tag): state.v1 present"); return
+        }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: fx["timeZone"] as? String ?? "Asia/Seoul")!
+        let now = Date(timeIntervalSince1970: fx["clock"] as? Double ?? 0)
+        let rawRules = raw["rules"] as? [Any] ?? []
+        var rules: [Record] = []
+        for (i, r) in rawRules.enumerated() {
+            DecodeReport.droppedPending = 0
+            guard let d = try? JSONSerialization.data(withJSONObject: r), let rec = try? JSONDecoder().decode(Record.self, from: d) else {
+                check(false, "\(tag): block \(i) can't be read"); continue
+            }
+            check(DecodeReport.droppedPending == 0, "\(tag): block \(i)'s waiting change read")
+            // written back, nothing it saved is lost or changed
+            let again = (try? JSONEncoder().encode(rec)).flatMap { try? JSONSerialization.jsonObject(with: $0) } ?? [:]
+            for p in lost(r, again) { check(false, "\(tag): block \(i) (\(rec.plan.name)) read differently: \(p)") }
+            let plan = (r as? [String: Any])?["plan"] as? [String: Any] ?? [:]
+            if plan["resetAt"] == nil { check(rec.plan.resetAt == .midnight, "\(tag): \(rec.plan.name) without a reset time resets at midnight") }
+            if plan["places"] == nil { check(rec.plan.places.isEmpty && rec.plan.untilLeave && rec.plan.placeMinutes == 60,
+                                             "\(tag): \(rec.plan.name) without places reads as no places") }
+            rules.append(rec)
+        }
+        check(rules.count == rawRules.count, "\(tag): \(rawRules.count) blocks saved, \(rules.count) read")
+
+        // place visits, with the field 1.2.0 added (stopped by hand) off when it wasn't saved
+        for (key, box) in defaults where key.hasPrefix("visit.") {
+            guard let d = blob(box), let v = try? JSONDecoder().decode(PlaceVisit.self, from: d),
+                  let rawVisit = try? JSONSerialization.jsonObject(with: d) else { check(false, "\(tag): \(key) can't be read"); continue }
+            let again = (try? JSONEncoder().encode(v)).flatMap { try? JSONSerialization.jsonObject(with: $0) } ?? [:]
+            for p in lost(rawVisit, again) { check(false, "\(tag): \(key) read differently: \(p)") }
+            if (rawVisit as? [String: Any])?["stoppedByHand"] == nil { check(!v.stoppedByHand, "\(tag): \(key) not stopped by hand") }
+        }
+
+        // each block's status at the update, from what was recorded, as the old version showed it when opened then
+        guard let looks = (fx["old"] as? [String: Any])?["looks"] as? [[String: Any]],
+              let shown = looks.first?["view"] as? [String: Any], let blocks = shown["blocks"] as? [[String: Any]] else {
+            check(false, "\(tag): the old version's view is recorded"); return
+        }
+        for b in blocks {
+            guard let id = (b["id"] as? String).flatMap(UUID.init(uuidString:)), let r = rules.first(where: { $0.id == id }) else {
+                check(false, "\(tag): shown block \(b["id"] ?? "?") is saved"); continue
+            }
+            let key = id.uuidString
+            let mark = blob(defaults["mark.\(key)"]).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            let reached = (mark?["level"] as? Int ?? 0) >= 10 ? (mark?["at"] as? Double).map { Date(timeIntervalSinceReferenceDate: $0) } : nil
+            let brk = blob(defaults["break.\(key)"]).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            let breakUntil = (brk?["until"] as? Double).map { Date(timeIntervalSinceReferenceDate: $0) }
+            let stopped = ((defaults["stopped.\(key)"] as? [String: Any])?["date"] as? Double).map { Date(timeIntervalSince1970: $0) }
+            let visit = blob(defaults["visit.\(key)"]).flatMap { try? JSONDecoder().decode(PlaceVisit.self, from: $0) }
+            let status = Status.of(r.plan, now: now, reachedAt: reached, breakUntil: breakUntil, stoppedUntil: stopped, visit: visit,
+                                   calendar: cal)
+            check("\(status)" == b["status"] as? String,
+                  "\(tag): \(r.plan.name) shows \(b["status"] ?? "?") as before, Core reads \(status)")
+        }
+    }
+
+    static func blob(_ box: Any?) -> Data? { ((box as? [String: Any])?["data"] as? String).flatMap { Data(base64Encoded: $0) } }
+
+    /// Every key or element of `old` missing or different in `new` (lists as sets, except blocks, websites and places).
+    static func lost(_ old: Any, _ new: Any, path: String = "") -> [String] {
+        func canon(_ v: Any) -> String {
+            (try? JSONSerialization.data(withJSONObject: ["v": v], options: [.sortedKeys])).map { String(decoding: $0, as: UTF8.self) } ?? "\(v)"
+        }
+        switch (old, new) {
+        case (let o as [String: Any], let n as [String: Any]):
+            return o.keys.sorted().flatMap { k in n[k].map { lost(o[k]!, $0, path: "\(path)\(k).") } ?? ["\(path)\(k) missing"] }
+        case (let o as [Any], let n as [Any]):
+            let key = String(path.dropLast().split(separator: ".").last ?? "")
+            if ["rules", "domains", "places"].contains(key) {
+                return (o.count == n.count ? [] : ["\(path) \(o.count) → \(n.count) items"])
+                    + zip(o, n).enumerated().flatMap { lost($1.0, $1.1, path: "\(path)\($0).") }
+            }
+            var pool = n.map(canon)
+            return o.compactMap { item in
+                if let i = pool.firstIndex(of: canon(item)) { pool.remove(at: i); return nil }
+                return "\(path) lost \(canon(item).prefix(60))"
+            }
+        default:
+            return canon(old) == canon(new) ? [] : ["\(path.dropLast()): \(canon(old).prefix(60)) → \(canon(new).prefix(60))"]
+        }
     }
 }

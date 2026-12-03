@@ -230,17 +230,19 @@ enum Harness {
         print("Arc Lock scenarios — simulated iPhone, time zone \(TimeZone.current.identifier)")
         // daylight-saving scenarios run in a time zone that has it (tools/run_scenarios.py runs them separately)
         let dstZone = TimeZone.current.identifier == "America/Los_Angeles"
-        for s in Scenarios.all + Scenarios.more + Permutations.all where s.name.hasPrefix("dst:") == dstZone
+        for s in Scenarios.all + Scenarios.more + Permutations.all + Scenarios.upgrades where s.name.hasPrefix("dst:") == dstZone
             && (filter.map({ s.name.localizedCaseInsensitiveContains($0) }) ?? true) {
             let w = s.run()
             checks += w.checks
             if w.failures.isEmpty {
                 passed += 1
                 print("PASS  \(s.name)  (\(w.checks) checks)")
+                for n in w.notes { print("      · \(n)") }
             } else {
                 failed += 1
                 print("FAIL  \(s.name)")
                 for f in w.failures { print("      - \(f)") }
+                for n in w.notes { print("      · \(n)") }
                 if ProcessInfo.processInfo.environment["HARNESS_VERBOSE"] != nil {
                     for l in SimOS.shared.calls.suffix(40) { print("        os: \(l)") }
                     for l in (AppGroup.defaults.stringArray(forKey: "diag.log") ?? []).suffix(30) { print("        log: \(l)") }

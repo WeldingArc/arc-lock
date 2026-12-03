@@ -1,0 +1,415 @@
+// Updating from every released version keeps every block and every time exactly as it was (Josh, 2026-12-03: "make sure
+// past blocks and times carry over accurately for those who update").
+//
+// Each fixture in Tests/Fixtures/upgrade/<version>/ was made by that version's own code on the simulated iPhone
+// (tools/make_upgrade_fixtures.py): the App Group's saved data, iOS's monitors with their counts and the shields at the
+// moment of the update, then what that version enforced and showed over the next hours. Here the new version starts
+// from the same moment and must:
+//  1. read every saved field as the old version wrote it (blocks, waiting changes, use marks, breaks, place visits,
+//     registrations, settings), with nothing it can't read;
+//  2. show every block the same way (running until, minutes used, on a break until, locked until, Strict lock);
+//  3. keep it all when it saves (an unrelated change, then a fresh start);
+//  4. enforce the same shields, at the same minutes, as the old version would have over the following hours (a daily
+//     count never restarts mid-day, no extra free time), and show the same at each checkpoint.
+// Differences that follow from a decision Josh made since are listed in `expected`, each with its reason.
+import FamilyControls
+import Foundation
+
+extension Scenarios {
+    /// One scenario per upgrade fixture ($HARNESS_UPGRADE, set by tools/run_scenarios.py).
+    static var upgrades: [Scenario] {
+        guard let dir = ProcessInfo.processInfo.environment["HARNESS_UPGRADE"],
+              let versions = try? FileManager.default.contentsOfDirectory(atPath: dir) else { return [] }
+        var out: [Scenario] = []
+        for v in versions.sorted() {
+            let files = ((try? FileManager.default.contentsOfDirectory(atPath: "\(dir)/\(v)")) ?? []).filter { $0.hasSuffix(".json") }
+            for f in files.sorted() {
+                let world = String(f.dropLast(5))
+                out.append(Scenario(name: "upgrade \(v) → now: \(world)") { Upgrade.check("\(dir)/\(v)/\(f)", version: v, world: world) })
+            }
+        }
+        return out
+    }
+}
+
+@MainActor
+enum Upgrade {
+    /// A difference from the old version that follows from a decision made since. `what` is the check ("view.access",
+    /// "saved.strictLock", "key.registration", "effects.looser.a2"…, matched as a prefix), `versions`/`worlds` limit it
+    /// (empty: any), `when` looks at the old and new values. Anything else that differs fails.
+    struct Allowance {
+        var versions: Set<String> = []
+        var worlds: Set<String> = []
+        let what: String
+        var when: (_ old: String, _ new: String) -> Bool = { _, _ in true }
+        let why: String
+    }
+
+    static let expected: [Allowance] = [
+        // Lock in takes stricter changes (branch lockin-stricter)
+        Allowance(worlds: ["lock-in", "lock-in-1-day"], what: "view.access", when: { o, n in
+            (o.contains("reason: LockReason.lockIn") || o.contains("reason: LockReason.running"))
+                && (n.hasPrefix("lockedIn(") || (n.hasPrefix("locked(") && !n.contains("lockIn")))
+        }, why: "during a lock-in a block can now be made stricter (Josh, 2026-12-01); loosening, deleting and stopping are still refused, and a block strict by itself stays locked while it runs"),
+        Allowance(worlds: ["lock-in"], what: "saved.rules.*.pending.effectiveAt", when: { line, _ in
+            let n = line.split(separator: " ").compactMap { Double($0) }
+            return n.count == 2 && n[1] > n[0]
+        }, why: "a change waiting for its reset is held by a lock-in and lands at the first reset after it ends (since 1.1.0; 1.0.3 held it until then too): the saved date now says when, and it lands at the same moment"),
+        // time-out progress, recorded since 1.1.2
+        Allowance(versions: ["1.0.3", "1.1.0", "1.1.1"], what: "view.level.timeout", when: { o, _ in o == "0" },
+                  why: "time-outs show how far into a stretch you are since 1.1.2 (older versions recorded nothing); shown once the time-out registers the new way, after its next break or reset"),
+        // limits from 1.1.0 and earlier count their whole day (1.1.1, build 18)
+        Allowance(versions: ["1.0.3", "1.1.0"], what: "key.registration.limit", when: { o, n in
+            !o.contains("pastActivity") && n.contains("\"pastActivity\":true")
+        }, why: "a daily limit registered by 1.1.0 or earlier counted only from its registration (iOS can stop reporting such a count, Josh's iPhone 2026-11-23); registered again to count its whole day, earlier use included (1.1.1's fix): its count can only go up"),
+        Allowance(versions: ["1.0.3", "1.1.0"], what: "update.start.rule.limit", when: { o, _ in
+            !o.contains("pastActivity") && o.range(of: #""start":\{"hour":\d+,"minute":0\}"#, options: .regularExpression) != nil
+        },
+                  why: "a daily limit registered by 1.1.0 or earlier is registered again to count its whole day (1.1.1's fix): its count can only go up"),
+        Allowance(versions: ["1.0.3", "1.1.0"], what: "key.regat.limit",
+                  why: "registered again to count its whole day (1.1.1's fix for limits from 1.1.0 and earlier)"),
+        Allowance(versions: ["1.0.3", "1.1.0"], worlds: ["pending"], what: "effects.stricter.a2",
+                  why: "1.0.3 and 1.1.0 carried a stricter limit's earlier use rounded down to a tenth (24 of 25 minutes); counting the whole day since 1.1.1 is exact, so it locks a minute sooner"),
+        // a Strict lock switch-off saved by 1.0.3 (it waited for midnight) is applied the 1.1.0 way
+        Allowance(versions: ["1.0.3"], worlds: ["settings", "strict-off"], what: "view.strictLock",
+                  why: "1.0.3 kept Strict lock on until midnight after it was switched off; since 1.1.0 (Josh, 2026-10-28) it goes off at once and each strict block running or counting keeps it until its own end or reset. 1.1.0 converts a 1.0.3 switch-off that way, and so does the new version"),
+        Allowance(versions: ["1.0.3"], worlds: ["settings", "strict-off"], what: "saved.strictLock",
+                  why: "Strict lock switch-off from 1.0.3 applied the 1.1.0 way (strictLock off, holds in strictUntil)"),
+        Allowance(versions: ["1.0.3"], worlds: ["strict-off"], what: "view.strict.schedule", when: { o, n in o == "true" && n == "false" },
+                  why: "with Strict lock switched off, a strict schedule not running at the update isn't held (1.1.0's rule); 1.0.3 would have kept it strict until midnight. Listed for Josh"),
+        Allowance(versions: ["1.0.3"], worlds: ["strict-off"], what: "view.access.schedule", when: { o, n in o.hasPrefix("locked(") && n == "free" },
+                  why: "the evening schedule starts without Strict lock (1.1.0's switch-off rule), so it can be stopped; 1.0.3 kept it strict until midnight. Listed for Josh"),
+        Allowance(versions: ["1.0.3"], worlds: ["strict-off"], what: "view.canStop.schedule",
+                  why: "the evening schedule starts without Strict lock (1.1.0's switch-off rule). Listed for Josh"),
+        Allowance(versions: ["1.0.3"], worlds: ["settings", "strict-off"], what: "effects.looser.no-deleting-apps", when: { span, _ in span.hasSuffix("23:59–00:00") },
+                  why: "switch-offs and strict holds take effect within a minute of their time since 1.1.0 (Engine.edge), so deleting apps is allowed from 23:59, not 00:00"),
+        Allowance(versions: ["1.0.3"], worlds: ["strict-off"], what: "effects.looser.automatic-clock", when: { span, _ in span.hasSuffix("23:59–00:00") },
+                  why: "strict holds end within a minute of their time since 1.1.0 (Engine.edge): the clock is free from 23:59, not 00:00"),
+    ]
+
+    static func check(_ file: String, version: String, world: String) -> World {
+        guard let fx = UpgradeJSON.read(file) else {
+            let w = World("upgrade-\(version)-\(world)", fixture: [:])
+            w.fail("fixture \(file) unreadable", #line)
+            return w
+        }
+        let w = World("upgrade-\(version)-\(world)", fixture: fx)
+        let defaults = fx["defaults"] as? [String: Any] ?? [:]
+        let oldState = json(defaults["state.v1"]) as? [String: Any] ?? [:]
+        let tag = "\(version)/\(world)"
+
+        // 1. read as saved, before the new version does anything
+        readChecks(w, defaults: defaults, oldState: oldState, tag: tag)
+
+        // 2. the new version opens (the update), and shows what the old one showed at that moment
+        let callsBefore = SimOS.shared.calls.count
+        w.startApp()
+        w.openApp()
+        updateCalls(w, calls: Array(SimOS.shared.calls.dropFirst(callsBefore)), defaults: defaults, tag: tag)
+        compareStores(w, old: fx["shields"] as? [String: Any] ?? [:], tag: tag)
+        let old = fx["old"] as? [String: Any] ?? [:]
+        let oldLooks = old["looks"] as? [[String: Any]] ?? []
+        if let first = oldLooks.first { compareView(w, old: first["view"] as? [String: Any] ?? [:], new: w.view(), at: "update", tag: tag) }
+
+        // 3. nothing is lost when it saves: an unrelated change (heads-ups off and on again), then a fresh start
+        let afterOpen = savedState()
+        compareSaved(w, old: oldState, new: afterOpen, when: "after opening", tag: tag)
+        let heads = w.model.state.headsUp
+        w.model.setHeadsUp(!heads)
+        w.settle()
+        w.model.setHeadsUp(heads)
+        w.settle()
+        w.restartApp()
+        let afterSave = savedState()
+        // written again in full by the save: nothing lost, and read back the same (fields it adds are its defaults)
+        let changed = JSONDiff.lost(afterOpen, afterSave)
+        w.check(changed.isEmpty, "an unrelated save changed the saved blocks: \(changed.prefix(6))")
+        w.check(decoded(afterOpen) == decoded(afterSave), "an unrelated save changed what the saved blocks read as")
+        compareSaved(w, old: oldState, new: afterSave, when: "after a save and a fresh start", tag: tag)
+        compareKeys(w, old: defaults, tag: tag)
+
+        // 4. the same steps as the old version, from the same moment: the same shields at the same minutes
+        let steps = (fx["steps"] as? [[String: Any]] ?? []).compactMap(Step.init(json:))
+        let rec = Recorder()
+        rec.look("update", w.view())
+        StepRunner.run(steps, recorder: rec, settle: { w.settle() }, open: { w.openApp(); return w.view() },
+                       cross: { id, spot, inside in w.cross(id, inside: inside, spot: spot) })
+        compareEffects(w, old: old["effects"] as? [[String: Any]] ?? [], new: rec.effects, tag: tag)
+        for (o, n) in zip(oldLooks.dropFirst(), rec.looks.dropFirst()) {
+            compareView(w, old: o["view"] as? [String: Any] ?? [:], new: n["view"] as? [String: Any] ?? [:],
+                        at: o["label"] as? String ?? "?", tag: tag)
+        }
+        w.check(oldLooks.count == rec.looks.count, "checkpoints: \(oldLooks.count) old, \(rec.looks.count) new")
+        return w
+    }
+
+    // MARK: 1. reading
+
+    static func readChecks(_ w: World, defaults: [String: Any], oldState: [String: Any], tag: String) {
+        DecodeReport.droppedPending = 0
+        let s = StateStore.load()
+        w.check(s.isSetUp, "the saved state reads as set up")
+        w.check(s.unreadRules.isEmpty && !s.hadUnreadable, "every block can be read (\(s.unreadRules.count) can't)")
+        w.check(DecodeReport.droppedPending == 0, "no waiting change dropped (\(DecodeReport.droppedPending))")
+        let oldRules = oldState["rules"] as? [[String: Any]] ?? []
+        w.check(s.rules.count == oldRules.count, "\(oldRules.count) blocks saved, \(s.rules.count) read")
+        let reencoded = (try? JSONEncoder().encode(s)).flatMap { try? JSONSerialization.jsonObject(with: $0) } ?? [:]
+        for p in JSONDiff.lost(oldState, reencoded) { w.fail("read differently: \(p)", #line) }
+        // fields an older version didn't save come back as what it assumed
+        for (r, raw) in zip(s.rules, oldRules) {
+            let plan = raw["plan"] as? [String: Any] ?? [:]
+            if plan["resetAt"] == nil { w.check(r.plan.resetAt == .midnight, "\(r.plan.name): no reset time saved → midnight") }
+            if plan["places"] == nil { w.check(r.plan.places.isEmpty, "\(r.plan.name): no places saved → none") }
+            if plan["untilLeave"] == nil { w.check(r.plan.untilLeave, "\(r.plan.name): untilLeave defaults to true") }
+            if plan["strict"] == nil { w.check(r.plan.strict, "\(r.plan.name): Strict lock defaults to on") }
+        }
+        // the other saved records, each read with today's type and written back the same
+        for (key, box) in defaults {
+            let family = String(key.prefix { $0 != "." })
+            guard let raw = json(box) else { continue }
+            var again: Any?
+            switch family {
+            case "mark": again = reread(UsageMark.self, box)
+            case "break": again = reread(BreakMark.self, box)
+            case "visit": again = reread(PlaceVisit.self, box)
+            case "registration": again = reread(Registration.self, box)
+            default: continue
+            }
+            guard let again else { w.fail("\(key) can't be read", #line); continue }
+            for p in JSONDiff.lost(raw, again) { w.fail("\(key) read differently: \(p)", #line) }
+        }
+        if let theme = (defaults["theme"] as? [String: Any])?["plain"] as? String {
+            w.check(ArcTheme(rawValue: theme) != nil && ArcTheme.current.rawValue == theme, "theme \(theme) kept")
+        }
+    }
+
+    static func reread<T: Codable>(_ type: T.Type, _ box: Any?) -> Any? {
+        guard let d = data(box), let v = try? JSONDecoder().decode(T.self, from: d), let e = try? JSONEncoder().encode(v) else { return nil }
+        return try? JSONSerialization.jsonObject(with: e)
+    }
+
+    // MARK: 2. showing
+
+    static func compareView(_ w: World, old: [String: Any], new: [String: Any], at label: String, tag: String) {
+        let newBlocks = Dictionary((new["blocks"] as? [[String: Any]] ?? []).map { ($0["id"] as? String ?? "", $0) }) { a, _ in a }
+        let oldBlocks = old["blocks"] as? [[String: Any]] ?? []
+        w.check(oldBlocks.count == newBlocks.count, "[\(label)] \(oldBlocks.count) blocks shown before, \(newBlocks.count) now")
+        for o in oldBlocks {
+            let id = o["id"] as? String ?? ""
+            guard let n = newBlocks[id] else { w.fail("[\(label)] block \(id.prefix(8)) no longer shown", #line); continue }
+            let kind = o["kind"] as? String ?? ""
+            for key in o.keys.sorted() where key != "id" {
+                let ov = text(o[key]), nv = text(n[key])
+                w.check(true, "")
+                guard ov != nv else { continue }
+                if let why = allowed(tag, "view.\(key).\(kind)", old: ov, new: nv) {
+                    w.note("[\(label)] \(kind) \(id.prefix(8)) \(key): \(ov) → \(nv) — \(why)"); continue
+                }
+                w.fail("[\(label)] \(kind) \(id.prefix(8)) \(key): was \(ov), now \(nv)", #line)
+            }
+        }
+        for key in old.keys.sorted() where key != "blocks" && key != "now" {
+            var ov = old[key] as Any, nv = new[key] as Any
+            // 1.0.3 recorded only the next start's time
+            if key == "nextStart", ov is Double || ov is NSNumber, let d = nv as? [String: Any] { nv = d["at"] as Any }
+            if key == "blockingNow", let a = ov as? [Double], let b = nv as? [Double] { ov = a.sorted(); nv = b.sorted() }
+            let os = text(ov), ns = text(nv)
+            w.check(true, "")
+            guard os != ns else { continue }
+            if let why = allowed(tag, "view.\(key)", old: os, new: ns) { w.note("[\(label)] \(key): \(os) → \(ns) — \(why)"); continue }
+            w.fail("[\(label)] \(key): was \(os), now \(ns)", #line)
+        }
+    }
+
+    /// A shown value as text, the same whichever program printed it (the writer is another module).
+    static func text(_ v: Any?) -> String {
+        guard let v, !(v is NSNull) else { return "none" }
+        if let s = v as? String { return s.replacingOccurrences(of: "ArcWriter.", with: "").replacingOccurrences(of: "ArcHarness.", with: "") }
+        if let n = v as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() { return n.boolValue ? "true" : "false" }
+        if let d = v as? Double, d > 1_000_000_000 { return Fmt2.time(Date(timeIntervalSince1970: d)) }
+        if let a = v as? [Any] { return "[" + a.map { text($0) }.joined(separator: ", ") + "]" }
+        if let o = v as? [String: Any] { return "{" + o.keys.sorted().map { "\($0): \(text(o[$0]))" }.joined(separator: ", ") + "}" }
+        return "\(v)"
+    }
+
+    /// What the new version asked iOS when it opened: no block's monitor registered again (its count would start over
+    /// mid-day) or stopped, unless the old registration can't serve (a limit from 1.1.0 or earlier, registered again to
+    /// count its whole day: its count only goes up).
+    static func updateCalls(_ w: World, calls: [String], defaults: [String: Any], tag: String) {
+        let rules = StateStore.load().rules
+        for call in calls {
+            guard let r = call.range(of: #"(start|stop) [^ ]+"#, options: .regularExpression) else { continue }
+            let words = call[r].split(separator: " ")
+            let verb = String(words[0])
+            for name in words[1].split(separator: ",") where name.hasPrefix("rule.") || name.hasPrefix("brk.") || name.hasPrefix("plc.") {
+                let prefix = name.drop { $0 != "." }.dropFirst()
+                guard let rule = rules.first(where: { $0.id.uuidString.hasPrefix(prefix) }) else { continue }
+                let oldReg = describe(defaults["registration.\(rule.id.uuidString)"])
+                let what = "update.\(verb).\(name.prefix { $0 != "." }).\(rule.plan.kind.rawValue)"
+                w.check(true, "")
+                if let why = allowed(tag, what, old: oldReg, new: "") { w.note("\(verb) \(name) at the update — \(why)"); continue }
+                w.fail("the update made iOS \(verb) \(rule.plan.kind.rawValue) \(rule.plan.name)'s monitor \(name) (a count could start over)", #line)
+            }
+        }
+    }
+
+    /// Every store shields what it shielded before (the same block in the same slot: the usage line's "slot.N" follows it).
+    static func compareStores(_ w: World, old: [String: Any], tag: String) {
+        let now = FakeShields.snapshot()
+        for name in Set(old.keys).union(now.keys).sorted() {
+            let o = text(old[name]), n = text(now[name])
+            w.check(true, "")
+            guard o != n else { continue }
+            if let why = allowed(tag, "store.\(name)", old: o, new: n) { w.note("store \(name): \(o) → \(n) — \(why)"); continue }
+            w.fail("store \(name) after the update: was \(o), now \(n)", #line)
+        }
+    }
+
+    // MARK: 3. keeping
+
+    static func decoded(_ json: [String: Any]) -> ArcState? {
+        (try? JSONSerialization.data(withJSONObject: json)).flatMap { try? JSONDecoder().decode(ArcState.self, from: $0) }
+    }
+
+    static func savedState() -> [String: Any] {
+        AppGroup.defaults.data(forKey: "state.v1").flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+    }
+
+    static func compareSaved(_ w: World, old: [String: Any], new: [String: Any], when: String, tag: String) {
+        for p in JSONDiff.lost(old, new) {
+            if let why = allowed(tag, "saved.\(p.prefix { $0 != ":" })", old: p, new: "") { w.note("saved \(when): \(p) — \(why)"); continue }
+            w.fail("saved \(when): \(p)", #line)
+        }
+    }
+
+    /// The other records: kept unless the new version has a reason to rewrite them (a monitor registered again, an old
+    /// record it only clears). "what" for an allowance: "key.<family>.<kind of block>".
+    static func compareKeys(_ w: World, old: [String: Any], tag: String) {
+        let now = GroupSnapshot.dump()
+        let kinds = Dictionary(StateStore.load().rules.map { ($0.id.uuidString, $0.plan.kind.rawValue) }) { a, _ in a }
+        for (key, box) in old where key != "state.v1" {
+            let family = String(key.prefix { $0 != "." })
+            let id = String(key.drop { $0 != "." }.dropFirst())
+            let detail = "key.\(family).\(kinds[id] ?? "-")"
+            let oldText = describe(box)
+            w.check(true, "")
+            guard let nb = now[key] else {
+                if let why = allowed(tag, detail, old: oldText, new: "") { w.note("\(key) gone — \(why)"); continue }
+                w.fail("\(key) is gone after the update (was \(oldText))", #line)
+                continue
+            }
+            guard !same(box, nb) else { continue }
+            if let a = json(box), let b = json(nb), JSONDiff.lost(a, b).isEmpty { continue }
+            if let why = allowed(tag, detail, old: oldText, new: describe(nb)) { w.note("\(key) changed — \(why)"); continue }
+            w.fail("\(key) changed after the update: \(oldText) → \(describe(nb))", #line)
+        }
+    }
+
+    // MARK: 4. enforcing
+
+    /// Compares what iOS enforced minute by minute: an item shielded by the old version and not the new one is freed
+    /// early ("looser": extra free time), one shielded only by the new one is held extra ("stricter").
+    static func compareEffects(_ w: World, old: [[String: Any]], new: [[String: Any]], tag: String) {
+        func steps(_ events: [[String: Any]]) -> [(t: Double, items: Set<String>)] {
+            events.map { e in
+                let x = e["effect"] as? [String: Any] ?? [:]
+                var items = Set(["apps", "cats", "webs"].flatMap { x[$0] as? [String] ?? [] })
+                items.formUnion((x["webCats"] as? [String] ?? []).map { "web\($0)" })
+                items.formUnion((x["domains"] as? [String] ?? []).map { "site:\($0)" })
+                if x["denyRemoval"] as? Bool == true { items.insert("no-deleting-apps") }
+                if x["autoTime"] as? Bool == true { items.insert("automatic-clock") }
+                return (e["t"] as? Double ?? 0, items)
+            }
+        }
+        let o = steps(old), n = steps(new)
+        func at(_ s: [(t: Double, items: Set<String>)], _ t: Double) -> Set<String> { s.last { $0.t <= t }?.items ?? [] }
+        let times = Set(o.map(\.t) + n.map(\.t)).sorted()
+        // runs of time with the same difference
+        var runs: [(from: Double, to: Double, looser: Set<String>, stricter: Set<String>)] = []
+        for (i, t) in times.enumerated() {
+            let a = at(o, t), b = at(n, t)
+            w.check(true, "")
+            let looser = a.subtracting(b), stricter = b.subtracting(a)
+            let to = i + 1 < times.count ? times[i + 1] : t
+            if looser.isEmpty && stricter.isEmpty { continue }
+            if let last = runs.last, last.to == t, last.looser == looser, last.stricter == stricter { runs[runs.count - 1].to = to }
+            else { runs.append((t, to, looser, stricter)) }
+        }
+        for r in runs {
+            let span = "\(Fmt2.time(Date(timeIntervalSince1970: r.from)))–\(Fmt2.time(Date(timeIntervalSince1970: r.to)).suffix(5))"
+            var unexplained: [String] = []
+            for item in r.looser.sorted() {
+                if let why = allowed(tag, "effects.looser.\(item)", old: span, new: "") { w.note("\(span) \(item) free in the new version, held in the old — \(why)") }
+                else { unexplained.append("\(item) freed (held by the old version)") }
+            }
+            for item in r.stricter.sorted() {
+                if let why = allowed(tag, "effects.stricter.\(item)", old: span, new: "") { w.note("\(span) \(item) held in the new version, free in the old — \(why)") }
+                else { unexplained.append("\(item) held (free in the old version)") }
+            }
+            if !unexplained.isEmpty { w.fail("enforced differently \(span): \(unexplained.joined(separator: ", "))", #line) }
+        }
+    }
+
+    // MARK: helpers
+
+    static func allowed(_ tag: String, _ what: String, old: String, new: String) -> String? {
+        let parts = tag.split(separator: "/").map(String.init)
+        let version = parts.first ?? "", world = parts.dropFirst().first ?? ""
+        func matches(_ pattern: String) -> Bool {
+            guard pattern.contains("*") else { return what.hasPrefix(pattern) }
+            let rx = "^" + NSRegularExpression.escapedPattern(for: pattern).replacingOccurrences(of: "\\*", with: "[^.]+")
+            return what.range(of: rx, options: .regularExpression) != nil
+        }
+        for a in expected where matches(a.what) && (a.versions.isEmpty || a.versions.contains(version))
+            && (a.worlds.isEmpty || a.worlds.contains(world)) && a.when(old, new) {
+            return a.why
+        }
+        return nil
+    }
+
+    static func data(_ box: Any?) -> Data? {
+        ((box as? [String: Any])?["data"] as? String).flatMap { Data(base64Encoded: $0) }
+    }
+    static func json(_ box: Any?) -> Any? { data(box).flatMap { try? JSONSerialization.jsonObject(with: $0) } }
+    static func describe(_ box: Any?) -> String {
+        if let j = json(box) { return String(UpgradeJSON.canonical(j).dropFirst(5).dropLast()) }
+        if let d = (box as? [String: Any])?["date"] as? Double { return Fmt2.time(Date(timeIntervalSince1970: d)) }
+        if let v = (box as? [String: Any])?["plain"] { return "\(v)" }
+        return "\(box ?? "nil")"
+    }
+    static func same(_ a: Any, _ b: Any) -> Bool { UpgradeJSON.canonical(a) == UpgradeJSON.canonical(b) }
+}
+
+/// What a JSON value lost on the way to another: every key or element of `old` missing or different in `new`. Lists are
+/// compared as sets (Swift writes a Set in any order), except the ones whose order means something.
+enum JSONDiff {
+    static let ordered: Set<String> = ["rules", "domains", "places"]
+
+    static func lost(_ old: Any, _ new: Any, path: String = "") -> [String] {
+        switch (old, new) {
+        case (let o as [String: Any], let n as [String: Any]):
+            return o.keys.sorted().flatMap { k -> [String] in
+                guard let nv = n[k] else { return ["\(path)\(k): missing (was \(short(o[k]!)))"] }
+                return lost(o[k]!, nv, path: "\(path)\(k).")
+            }
+        case (let o as [Any], let n as [Any]):
+            let key = String(path.dropLast().split(separator: ".").last ?? "")
+            if ordered.contains(key) {
+                var out = o.count == n.count ? [] : ["\(path.dropLast()): \(o.count) items, now \(n.count)"]
+                for (i, (a, b)) in zip(o, n).enumerated() { out += lost(a, b, path: "\(path)\(i).") }
+                return out
+            }
+            var pool = n.map(UpgradeJSON.canonical)
+            var out: [String] = []
+            for item in o {
+                let c = UpgradeJSON.canonical(item)
+                if let i = pool.firstIndex(of: c) { pool.remove(at: i) } else { out.append("\(path.dropLast()): lost \(short(item))") }
+            }
+            return out
+        default:
+            return UpgradeJSON.canonical(old) == UpgradeJSON.canonical(new) ? [] : ["\(path.dropLast()): \(short(old)) → \(short(new))"]
+        }
+    }
+
+    static func short(_ v: Any) -> String { String(UpgradeJSON.canonical(v).dropFirst(5).dropLast().prefix(80)) }
+}

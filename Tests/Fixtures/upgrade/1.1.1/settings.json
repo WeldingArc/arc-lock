@@ -1,0 +1,178 @@
+{
+  "about" : "no blocks; Strict lock and deletion protection switched off, heads-ups off, theme Paper, a 90-minute Block now used before",
+  "blocks" : {
+
+  },
+  "clock" : 1796188200,
+  "defaults" : {
+    "state.v1" : {
+      "data" : "eyJydWxlcyI6W10sImhlYWRzVXAiOmZhbHNlLCJvbmJvYXJkZWQiOnRydWUsImRlbGV0aW9uUHJvdGVjdGlvbiI6ZmFsc2UsImxhc3RTZXNzaW9uTWludXRlcyI6OTAsInN0cmljdFVudGlsIjp7fSwic2xvdHMiOnt9LCJsYXN0U2Vzc2lvblNlbGVjdGlvbiI6eyJpbmNsdWRlRW50aXJlQ2F0ZWdvcnkiOmZhbHNlLCJ3ZWJEb21haW5Ub2tlbnMiOlt7ImRhdGEiOiJBZ0VBZnAyODJcL29aT0ZkMmxiVFQ4aEV3VDI2TnJNdnFDU2hIWm9Xa3crSUJJRDllZlp5NzJ2a1lOMVoxbExQUzhSQXZUbTJNcThycENDZEdaWVNqd3VFQUh6NWRmSnU2MmZnWE5sVjBrN0xSOEE4dVRXeUxxc25vQnlaRlpJT2l3ZURcL0hqMWNlNXE1MlBjV05WUnprckhRN3c0dFRHdUtxY2puQmlWRVk0ST0ifV0sInVudG9rZW5pemVkQXBwbGljYXRpb25JZGVudGlmaWVycyI6W10sInVudG9rZW5pemVkV2ViRG9tYWluSWRlbnRpZmllcnMiOltdLCJhcHBsaWNhdGlvblRva2VucyI6W3siZGF0YSI6IkFRUUFocVhFNHdJaFFGOStuYnpiK2hrNFYzYVZ0TlB5RVRCUGJvMnN5K29KS0VkbWhhVEQ0Z0VnUDE1OW5MdmErUmczVm5XVXM5THhFQzlPYll5cnl1a0lKMFpsaEtQQzRRQWZQbDE4bTdyWitCYzJWWFNUc3RId0R5NU5iSXVxeWVnSEprVmtnNkxCNFA4ZVBWeDdtcm5ZOXhZMVZIT1NzZER2RGkxTWE0bz0ifSx7ImRhdGEiOiJBUU1BZjU2OTNQc2FPVmgzbHJYVTh4SXhVRytPcmN6ckNpbElaNGFseE9NQ0lVQmZmcDI4Mlwvb1pPRmQybGJUVDhoRXdUMjZOck12cUNTaEhab1drdytJQklEOWVmWnk3MnZrWU4xWjFsTFBTOFJBdlRtMk1xOHJwQ0NkR1pZU2p3dUVBSHo1ZGZKdTYyZmdYTmxWMGs3TFI4QTh1VFd5THFzbm9CeVpGWklNPSJ9XSwidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwiY2F0ZWdvcnlUb2tlbnMiOltdfSwic3RyaWN0TG9jayI6ZmFsc2V9"
+    },
+    "theme" : {
+      "plain" : "paper"
+    }
+  },
+  "ios" : {
+    "monitors" : [
+      {
+        "end" : {
+          "h" : 23,
+          "m" : 59
+        },
+        "endWarned" : false,
+        "events" : [
+
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796137200,
+          1796223540
+        ],
+        "name" : "daily",
+        "registeredAt" : 1796184000,
+        "repeats" : true,
+        "running" : true,
+        "start" : {
+          "h" : 0,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : null
+      }
+    ],
+    "usage" : [
+
+    ]
+  },
+  "notes" : [
+    "Strict lock off: saved; deletion protection off: saved"
+  ],
+  "old" : {
+    "effects" : [
+      {
+        "effect" : {
+          "apps" : [
+
+          ],
+          "autoTime" : false,
+          "cats" : [
+
+          ],
+          "denyRemoval" : false,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796188200
+      }
+    ],
+    "looks" : [
+      {
+        "label" : "update",
+        "t" : 1796188200,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+
+          ],
+          "deletionProtection" : false,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796188200,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : false
+        }
+      },
+      {
+        "label" : "an hour later",
+        "t" : 1796191800,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+
+          ],
+          "deletionProtection" : false,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796191800,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : false
+        }
+      },
+      {
+        "label" : "after midnight",
+        "t" : 1796227500,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+
+          ],
+          "deletionProtection" : false,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796227500,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : false
+        }
+      }
+    ]
+  },
+  "shields" : {
+    "clock" : {
+
+    },
+    "guard" : {
+
+    }
+  },
+  "steps" : [
+    {
+      "do" : "pass",
+      "minutes" : 60
+    },
+    {
+      "do" : "look",
+      "label" : "an hour later"
+    },
+    {
+      "do" : "pass",
+      "minutes" : 595
+    },
+    {
+      "do" : "look",
+      "label" : "after midnight"
+    }
+  ],
+  "timeZone" : "Asia\/Seoul",
+  "version" : "1.1.1",
+  "world" : "settings"
+}

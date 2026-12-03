@@ -46,6 +46,8 @@ enum FakeApps {
     /// App token n, made the way iOS stores one (opaque bytes in a {"data": …} box).
     static func app(_ n: Int) -> ApplicationToken { token(n, kind: 1) }
     static func web(_ n: Int) -> WebDomainToken { token(n, kind: 2) }
+    /// App category token n (the upgrade fixtures pick whole categories too; nothing is counted against them here).
+    static func category(_ n: Int) -> ActivityCategoryToken { token(n, kind: 3) }
 
     private static func token<T: Decodable>(_ n: Int, kind: UInt8) -> T {
         var bytes = [UInt8](repeating: 0, count: 128)
@@ -55,11 +57,37 @@ enum FakeApps {
         do { return try JSONDecoder().decode(T.self, from: Data(json.utf8)) } catch { fatalError("token: \(error)") }
     }
 
-    static func selection(apps: [Int] = [], webs: [Int] = []) -> FamilyActivitySelection {
+    static func selection(apps: [Int] = [], webs: [Int] = [], cats: [Int] = []) -> FamilyActivitySelection {
         var s = FamilyActivitySelection()
         s.applicationTokens = Set(apps.map(app))
         s.webDomainTokens = Set(webs.map(web))
+        s.categoryTokens = Set(cats.map(category))
         return s
+    }
+
+    /// "a3", "w1" or "c2" for a token made here (app, website, category n); the raw base64 for any other token.
+    static func label<T: Encodable>(_ token: T) -> String {
+        guard let json = try? JSONEncoder().encode(token),
+              let box = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
+              let b64 = box["data"] as? String, let bytes = Data(base64Encoded: b64).map(Array.init) else { return "?" }
+        guard bytes.count == 128, (1...3).contains(bytes[0]) else { return b64 }
+        let n = Int(bytes[1]) | Int(bytes[2]) << 8
+        guard Data(bytes) == Data(base64Encoded: rawData(n, kind: bytes[0])) else { return b64 }
+        return ["", "a", "w", "c"][Int(bytes[0])] + "\(n)"
+    }
+    /// The token a `label` stands for.
+    static func token<T: Decodable>(label: String) -> T {
+        if let kind = ["a": UInt8(1), "w": 2, "c": 3][String(label.prefix(1))], let n = Int(label.dropFirst()) {
+            return token(n, kind: kind)
+        }
+        let json = "{\"data\":\"\(label)\"}"
+        do { return try JSONDecoder().decode(T.self, from: Data(json.utf8)) } catch { fatalError("token: \(error)") }
+    }
+    private static func rawData(_ n: Int, kind: UInt8) -> String {
+        var bytes = [UInt8](repeating: 0, count: 128)
+        bytes[0] = kind; bytes[1] = UInt8(n & 0xff); bytes[2] = UInt8((n >> 8) & 0xff)
+        for i in 3..<128 { bytes[i] = UInt8((i * 31 + n * 7 + Int(kind) * 13) & 0xff) }
+        return Data(bytes).base64EncodedString()
     }
 
     static func matches(_ thing: Thing, _ e: DeviceActivityEvent) -> Bool {
@@ -404,4 +432,165 @@ enum Fmt2 {
         return f.string(from: d)
     }
 }
+
+#if HARNESS
+// MARK: - Snapshots (upgrade fixtures)
+
+/// What iOS holds for Arc Lock at a moment (its monitors with their counts, the use it counted, every store's
+/// settings), as JSON: an older version's run on the simulated iPhone is saved with its App Group (tools/
+/// make_upgrade_fixtures.py), and the new version starts from both, as on an iPhone that updates.
+extension SimOS {
+    func snapshot() -> [String: Any] {
+        lock.lock(); defer { lock.unlock() }
+        func comps(_ c: DateComponents?) -> Any {
+            guard let c else { return NSNull() }
+            var d: [String: Int] = [:]
+            if let h = c.hour { d["h"] = h }
+            if let m = c.minute { d["m"] = m }
+            if let s = c.second { d["s"] = s }
+            return d
+        }
+        let monitors: [[String: Any]] = acts.keys.sorted { $0.rawValue < $1.rawValue }.map { name in
+            let a = acts[name]!
+            let events: [[String: Any]] = a.events.keys.sorted { $0.rawValue < $1.rawValue }.map { en in
+                let e = a.events[en]!
+                return ["name": en.rawValue,
+                        "apps": e.applications.map(FakeApps.label).sorted(),
+                        "cats": e.categories.map(FakeApps.label).sorted(),
+                        "webs": e.webDomains.map(FakeApps.label).sorted(),
+                        "minutes": (e.threshold.hour ?? 0) * 60 + (e.threshold.minute ?? 0),
+                        "past": e.includesPastActivity]
+            }
+            return ["name": name.rawValue, "start": comps(a.schedule.intervalStart), "end": comps(a.schedule.intervalEnd),
+                    "repeats": a.schedule.repeats, "warning": comps(a.schedule.warningTime), "events": events,
+                    "registeredAt": a.registeredAt.timeIntervalSince1970,
+                    "interval": a.interval.map { [$0.start.timeIntervalSince1970, $0.end.timeIntervalSince1970] } as Any? ?? NSNull(),
+                    "running": a.running, "fired": a.fired.map(\.rawValue).sorted(), "warned": a.warned.map(\.rawValue).sorted(),
+                    "startWarned": a.startWarned, "endWarned": a.endWarned]
+        }
+        return ["monitors": monitors,
+                "usage": used.map { [$0.thing.description, $0.at.timeIntervalSince1970] as [Any] }]
+    }
+
+    /// Puts back what `snapshot` saved (no calls, no callbacks: it was all registered before).
+    func restore(_ snap: [String: Any]) {
+        lock.lock(); defer { lock.unlock() }
+        func comps(_ v: Any?) -> DateComponents? {
+            guard let d = v as? [String: Int] else { return nil }
+            return DateComponents(hour: d["h"], minute: d["m"], second: d["s"])
+        }
+        acts = [:]
+        for m in snap["monitors"] as? [[String: Any]] ?? [] {
+            let schedule = DeviceActivitySchedule(intervalStart: comps(m["start"]) ?? DateComponents(),
+                                                  intervalEnd: comps(m["end"]) ?? DateComponents(),
+                                                  repeats: m["repeats"] as? Bool ?? false, warningTime: comps(m["warning"]))
+            var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
+            for e in m["events"] as? [[String: Any]] ?? [] {
+                let apps: [ApplicationToken] = (e["apps"] as? [String] ?? []).map { FakeApps.token(label: $0) }
+                let cats: [ActivityCategoryToken] = (e["cats"] as? [String] ?? []).map { FakeApps.token(label: $0) }
+                let webs: [WebDomainToken] = (e["webs"] as? [String] ?? []).map { FakeApps.token(label: $0) }
+                events[.init(e["name"] as? String ?? "")] = DeviceActivityEvent(
+                    applications: Set(apps), categories: Set(cats), webDomains: Set(webs),
+                    threshold: DateComponents(minute: e["minutes"] as? Int ?? 0), includesPastActivity: e["past"] as? Bool ?? false)
+            }
+            var a = Activity(schedule: schedule, events: events,
+                             registeredAt: Date(timeIntervalSince1970: m["registeredAt"] as? Double ?? 0),
+                             interval: (m["interval"] as? [Double]).map { DateInterval(start: Date(timeIntervalSince1970: $0[0]),
+                                                                                         end: Date(timeIntervalSince1970: $0[1])) })
+            a.running = m["running"] as? Bool ?? false
+            a.fired = Set((m["fired"] as? [String] ?? []).map { DeviceActivityEvent.Name($0) })
+            a.warned = Set((m["warned"] as? [String] ?? []).map { DeviceActivityEvent.Name($0) })
+            a.startWarned = m["startWarned"] as? Bool ?? false
+            a.endWarned = m["endWarned"] as? Bool ?? false
+            acts[.init(m["name"] as? String ?? "")] = a
+        }
+        used = (snap["usage"] as? [[Any]] ?? []).compactMap { pair in
+            guard let label = pair.first as? String, let t = pair.last as? Double,
+                  let n = Int(label.drop { !$0.isNumber }) else { return nil }
+            return (label.hasPrefix("web") ? .web(n) : .app(n), Date(timeIntervalSince1970: t))
+        }
+    }
+}
+
+extension FakeShields {
+    static func snapshot() -> [String: Any] {
+        var out: [String: Any] = [:]
+        for (name, s) in all() {
+            var d: [String: Any] = [:]
+            if let a = s.shield.applications { d["apps"] = a.map(FakeApps.label).sorted() }
+            if case .specific(let cats, _)? = s.shield.applicationCategories { d["cats"] = cats.map(FakeApps.label).sorted() }
+            if let w = s.shield.webDomains { d["webs"] = w.map(FakeApps.label).sorted() }
+            if case .specific(let cats, _)? = s.shield.webDomainCategories { d["webCats"] = cats.map(FakeApps.label).sorted() }
+            if case .specific(let set)? = s.webContent.blockedByFilter { d["domains"] = set.compactMap(\.domain).sorted() }
+            if let v = s.application.denyAppRemoval { d["denyRemoval"] = v }
+            if let v = s.dateAndTime.requireAutomaticDateAndTime { d["autoTime"] = v }
+            out[name] = d
+        }
+        return out
+    }
+
+    static func restore(_ snap: [String: Any]) {
+        reset()
+        for (name, any) in snap {
+            guard let d = any as? [String: Any] else { continue }
+            edit(ManagedSettingsStore.Name(name)) { s in
+                if let a = d["apps"] as? [String] { s.shield.applications = Set(a.map { FakeApps.token(label: $0) as ApplicationToken }) }
+                if let c = d["cats"] as? [String] { s.shield.applicationCategories = .specific(Set(c.map { FakeApps.token(label: $0) as ActivityCategoryToken })) }
+                if let w = d["webs"] as? [String] { s.shield.webDomains = Set(w.map { FakeApps.token(label: $0) as WebDomainToken }) }
+                if let c = d["webCats"] as? [String] { s.shield.webDomainCategories = .specific(Set(c.map { FakeApps.token(label: $0) as ActivityCategoryToken })) }
+                if let dom = d["domains"] as? [String] { s.webContent.blockedByFilter = .specific(Set(dom.map { WebDomain(domain: $0) })) }
+                if let v = d["denyRemoval"] as? Bool { s.application.denyAppRemoval = v }
+                if let v = d["autoTime"] as? Bool { s.dateAndTime.requireAutomaticDateAndTime = v }
+            }
+        }
+    }
+
+    /// What all the stores together do (iOS combines them): every item shielded anywhere, every address filtered,
+    /// whether apps can be deleted and the clock set — the stores' names left out.
+    static func effect() -> [String: Any] {
+        var apps = Set<String>(), cats = Set<String>(), webs = Set<String>(), webCats = Set<String>(), domains = Set<String>()
+        var deny = false, auto = false
+        for s in all().values {
+            apps.formUnion(s.shield.applications.map { $0.map(FakeApps.label) } ?? [])
+            if case .specific(let c, _)? = s.shield.applicationCategories { cats.formUnion(c.map(FakeApps.label)) }
+            webs.formUnion(s.shield.webDomains.map { $0.map(FakeApps.label) } ?? [])
+            if case .specific(let c, _)? = s.shield.webDomainCategories { webCats.formUnion(c.map(FakeApps.label)) }
+            if case .specific(let set)? = s.webContent.blockedByFilter { domains.formUnion(set.compactMap(\.domain)) }
+            deny = deny || s.application.denyAppRemoval == true
+            auto = auto || s.dateAndTime.requireAutomaticDateAndTime == true
+        }
+        return ["apps": apps.sorted(), "cats": cats.sorted(), "webs": webs.sorted(), "webCats": webCats.sorted(),
+                "domains": domains.sorted(), "denyRemoval": deny, "autoTime": auto]
+    }
+}
+
+/// The App Group's saved data, every key, in the fixture format World.loadFixture reads: {"data": base64} for data,
+/// {"date": seconds since 1970} for dates, {"plain": value} for the rest.
+enum GroupSnapshot {
+    static func dump(_ defaults: UserDefaults = AppGroup.defaults) -> [String: Any] {
+        var out: [String: Any] = [:]
+        // only what Arc Lock wrote (the full dictionary also holds the global domain's keys)
+        let own = defaults.persistentDomain(forName: AppGroup.id) ?? [:]
+        for (key, value) in own {
+            if key.hasPrefix("diag.") || key.hasPrefix("calling.") { continue }      // the debug log; in-flight call marks
+            switch value {
+            case let d as Data: out[key] = ["data": d.base64EncodedString()]
+            case let t as Date: out[key] = ["date": t.timeIntervalSince1970]
+            default: out[key] = ["plain": value]
+            }
+        }
+        return out
+    }
+
+    static func load(_ all: [String: Any], into defaults: UserDefaults = AppGroup.defaults) {
+        for key in defaults.dictionaryRepresentation().keys { defaults.removeObject(forKey: key) }
+        for (key, any) in all {
+            guard let box = any as? [String: Any] else { continue }
+            if let b64 = box["data"] as? String, let d = Data(base64Encoded: b64) { defaults.set(d, forKey: key) }
+            else if let t = box["date"] as? Double { defaults.set(Date(timeIntervalSince1970: t), forKey: key) }
+            else if let v = box["plain"] { defaults.set(v, forKey: key) }
+        }
+    }
+}
+#endif
 #endif

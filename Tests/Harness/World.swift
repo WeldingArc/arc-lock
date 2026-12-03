@@ -11,6 +11,8 @@ final class World {
     private(set) var model: AppModel!
     private(set) var failures: [String] = []
     private(set) var checks = 0
+    /// Differences that are expected (each with its reason), printed under the scenario.
+    private(set) var notes: [String] = []
     var calendar: Calendar { .autoupdatingCurrent }
 
     /// `at`: the time the scenario starts (local time on the day 2026-12-02, a Wednesday, unless `day` is given).
@@ -29,6 +31,47 @@ final class World {
         StateStore.save(s)
         model = AppModel()
         settle()
+    }
+
+    /// An iPhone that has just updated (Tests/Harness/Upgrades.swift): the App Group's data, iOS's monitors with their
+    /// counts and the shields an older version left (an upgrade fixture), at that moment. The new version isn't started
+    /// until `startApp()`, so the data can be read first exactly as the old version left it.
+    init(_ name: String, fixture fx: [String: Any]) {
+        self.name = name
+        World.wipe()
+        VClock.set(Date(timeIntervalSince1970: fx["clock"] as? Double ?? 0))
+        GroupSnapshot.load(fx["defaults"] as? [String: Any] ?? [:])
+        SimOS.shared.restore(fx["ios"] as? [String: Any] ?? [:])
+        FakeShields.restore(fx["shields"] as? [String: Any] ?? [:])
+    }
+
+    /// The new version opening for the first time after the update.
+    func startApp() {
+        model = AppModel()
+        settle()
+    }
+
+    /// What Arc Lock shows (the upgrade fixtures record the same from the old version): each block's status, use, what
+    /// may be changed, Strict lock, and what Home lists.
+    func view() -> [String: Any] {
+        let m = model!
+        let now = VClock.now()
+        let blocks: [[String: Any]] = m.state.rules.map { r in
+            ["id": r.id.uuidString, "kind": r.plan.kind.rawValue, "status": "\(m.status(r))", "level": m.usageLevel(r),
+             "access": "\(m.access(r))", "canStop": m.canStop(r), "blocking": Engine.isBlocking(r, now: now),
+             "strict": m.state.isStrict(r, now: now),
+             "hold": m.strictHold(r).map { $0.timeIntervalSince1970 as Any } ?? NSNull()]
+        }
+        return [
+            "now": now.timeIntervalSince1970, "blocks": blocks, "lockInActive": m.lockInActive,
+            "strictLock": m.state.strictLock, "deletionProtection": m.state.deletionProtection,
+            "session": m.activeSession.map { ["endsAt": $0.endsAt.timeIntervalSince1970, "canStop": m.canStopSession,
+                                               "strict": m.state.isStrict($0, now: now)] as [String: Any] } as Any? ?? NSNull(),
+            "blockingNow": m.blockingNow.map { $0.until.timeIntervalSince1970 },
+            "nextStart": m.nextStart.map { ["id": $0.rule.id.uuidString, "at": $0.at.timeIntervalSince1970] as [String: Any] } as Any? ?? NSNull(),
+            "held": m.heldRules.map(\.id.uuidString),
+            "sessionHeld": m.sessionHeld,
+        ]
     }
 
     /// Everything a previous scenario left: saved data, monitors, shields, notifications.
@@ -208,6 +251,7 @@ final class World {
         if !ok { fail(what(), line) }
     }
     func fail(_ what: String, _ line: Int) { failures.append("line \(line) [\(now())]: \(what)") }
+    func note(_ what: String) { notes.append("[\(now())] \(what)") }
 
     /// The permutation tests run one world per case: this one takes over another's checks and failures.
     func absorb(_ other: World, as label: String) {
