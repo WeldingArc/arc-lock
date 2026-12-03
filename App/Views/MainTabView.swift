@@ -79,7 +79,7 @@ struct BlockNowButton: View {
                 }
             }
             .font(.p(16, .semibold, .headline))
-            .foregroundStyle(Palette.brass)
+            .foregroundStyle(Palette.isSky ? Palette.night : Palette.brass)      // Sky: dark words on warm light
             .padding(.horizontal, 18)
             .frame(height: 48)
             .contentShape(Capsule())
@@ -93,7 +93,8 @@ struct BlockNowButton: View {
 private struct GlassCapsule: ViewModifier {
     func body(content: Content) -> some View {
         if Palette.isSky {
-            content.glassSurface(Capsule(), interactive: true)
+            // Sky: the main action is warm light (gold-tinted glass), like Start and Continue
+            content.glassSurface(Capsule(), interactive: true, tint: Palette.brass.opacity(0.9))
         } else if #available(iOS 26.0, *) {
             content.glassEffect(.regular.interactive(), in: .capsule)
         } else {
@@ -147,6 +148,7 @@ struct SessionSheet: View {
                             }
                         }
                         .frame(width: 230, height: 230)
+                        .dialLens(230)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text("Time left"))
                         .accessibilityValue(Text("\(durationText(left)), ends \(Fmt.moment(s.endsAt, now: model.now))"))

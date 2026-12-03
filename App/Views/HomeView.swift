@@ -47,7 +47,7 @@ struct HomeTab: View {
                         Button { if let r = b.rule { editing = .edit(r.id) } else { openBlockNow() } } label: {
                             HomeRow(ring: b.rule.map(ring) ?? .session,
                                     name: { if let r = b.rule { BlockName(rule: r) } else { Text("Block now") } },
-                                    detail: blockingText(b), trailing: nil)
+                                    detail: blockingText(b), trailing: nil, lit: true)
                         }
                         .buttonStyle(.plain)
                         .cardRow()
@@ -74,7 +74,7 @@ struct HomeTab: View {
 
                 LockInSection { showLockIn = true }
             }
-            .listRowSpacing(6)
+            .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
             .themedList()
             .blockNowButton(openBlockNow)
             .toolbar(.hidden, for: .navigationBar)
@@ -243,11 +243,13 @@ private struct HomeRow<Name: View>: View {
     @ViewBuilder let name: () -> Name
     let detail: String
     let trailing: (String, Color)?
+    /// Locking now: its ring is lit (Sky); the others are etched lines.
+    var lit = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 12) {
-            MiniRing(style: ring)
+            MiniRing(style: ring, lit: lit)
             VStack(alignment: .leading, spacing: 2) {
                 name().font(.p(16, .medium, .body)).foregroundStyle(Palette.ink).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 Text(detail).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)

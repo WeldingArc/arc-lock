@@ -145,6 +145,7 @@ struct HomeDial<Center: View>: View {
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)      // the middle of a ring has a fixed space
             }
             .frame(width: s, height: s)
+            .dialLens(s)
             .contentShape(Circle())
             .onTapGesture(coordinateSpace: .local) { p in tap(p, size: s) }
             .frame(width: g.size.width, height: g.size.height)
@@ -261,6 +262,7 @@ struct ScheduleDial: View {
                 }
             }
             .frame(width: s, height: s)
+            .dialLens(s)
             .coordinateSpace(.named(space))
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -420,6 +422,7 @@ struct TimerDial<Center: View>: View {
                 }
             }
             .frame(width: s, height: s)
+            .dialLens(s)
             .coordinateSpace(.named(space))
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -496,6 +499,7 @@ struct DaysDial<Center: View>: View {
                     .accessibilityHidden(true)
             }
             .frame(width: s, height: s)
+            .dialLens(s)
             .coordinateSpace(.named(space))
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -536,6 +540,8 @@ struct MiniRing: View {
     }
     let style: Style
     var size: CGFloat = 40
+    /// Sky: the block is locking now, so its ring is lit; otherwise an etched line.
+    var lit = false
 
     var body: some View {
         // Sky: the canvas reaches past the ring's 40 points, so the glow fades out instead of stopping at a square edge
@@ -548,20 +554,22 @@ struct MiniRing: View {
                 DialInk.track(&ctx, center: c, radius: r, width: w)
                 let overnight = start + length > 1440
                 DialInk.arc(&ctx, center: c, radius: r, from: Double(start) / 4, sweep: Double(length) / 4,
-                            color: overnight ? Palette.overnight : Palette.kind(.schedule), width: w, bloom: false)
+                            color: overnight ? Palette.overnight : Palette.kind(.schedule), width: w, bloom: false, etched: !lit)
             case .limit(let used):
                 DialInk.track(&ctx, center: c, radius: r, width: w)
                 if let used { DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: min(max(used, 0), 1) * 360,
-                                          color: Palette.kind(.limit), width: w, bloom: false) }
+                                          color: Palette.kind(.limit), width: w, bloom: false, etched: !lit) }
             case .timeout(let use, let pause):
                 let total = Double(max(use + pause, 1))
-                DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: Double(use) / total * 360, color: Palette.kind(.timeout), width: w, bloom: false)
+                DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: Double(use) / total * 360, color: Palette.kind(.timeout), width: w, bloom: false, etched: !lit)
                 DialInk.arc(&ctx, center: c, radius: r, from: Double(use) / total * 360, sweep: Double(pause) / total * 360,
-                            color: Palette.brass, width: w, bloom: false)
+                            color: Palette.brass, width: w, bloom: false, etched: !lit)
             case .place:
                 if Palette.isSky {
-                    DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: 360, color: Palette.kind(.place), width: w * 0.7, bloom: false)
-                    Holo.star(&ctx, at: c, radius: 4 * k, color: Palette.kind(.place))
+                    DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: 360, color: Palette.kind(.place), width: w * 0.7, bloom: false, etched: !lit)
+                    if lit { Holo.star(&ctx, at: c, radius: 4 * k, color: Palette.kind(.place)) } else {
+                        ctx.fill(Path(ellipseIn: CGRect(x: c.x - 3 * k, y: c.y - 3 * k, width: 6 * k, height: 6 * k)), with: .color(Palette.kind(.place)))
+                    }
                 } else {
                     ctx.stroke(circle, with: .color(Palette.kind(.place)), style: StrokeStyle(lineWidth: 2 * k, dash: [3 * k, 3 * k]))
                     ctx.fill(Path(ellipseIn: CGRect(x: c.x - 4 * k, y: c.y - 4 * k, width: 8 * k, height: 8 * k)), with: .color(Palette.kind(.place)))

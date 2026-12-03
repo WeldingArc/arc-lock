@@ -553,18 +553,20 @@ extension View {
         }
     }
 
-    /// A row of a list drawn as its own card (the lists use listRowSpacing for the gaps between them). In Sky: glass.
+    /// A row of a list drawn as its own card (the lists use listRowSpacing for the gaps between them). In Sky the rows
+    /// of a section are one glass plate (the list rounds its ends), split by hairlines: no glass card per row.
     @ViewBuilder
     func cardRow(_ color: Color = Palette.card) -> some View {
         if Palette.isSky {
-            self.environment(\.onGlass, true).listRowBackground(GlassRowBackground())
+            self.environment(\.onGlass, true)
+                .listRowBackground(GlassRowBackground(radius: 0))
+                .listRowSeparatorTint(Color.white.opacity(0.16))
         } else {
             listRowBackground(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color))
         }
     }
 
-    /// The rows of a grouped section (one card color behind the section's rows). In Sky each row is a glass card of its
-    /// own, spaced like the other lists.
+    /// The rows of a grouped section (one card color behind the section's rows). In Sky: the section's glass plate.
     @ViewBuilder
     func groupedCardRow() -> some View {
         if Palette.isSky { cardRow() } else { listRowBackground(Palette.card) }

@@ -28,7 +28,7 @@ struct SettingsTab: View {
                     gapsSection
                     aboutSection
                 }
-                .listRowSpacing(6)
+                .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
                 .themedList()
                 .navigationTitle("Settings")
                 .guideDestinations()

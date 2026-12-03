@@ -231,12 +231,17 @@ enum DialInk {
     }
 
     /// A filled part of a ring, `from` degrees (0 at the top, clockwise) for `sweep` degrees.
-    /// `bloom`: false for the small rings in rows (only a screen's main dial blooms).
+    /// `bloom`: false for the small rings in rows (only a screen's main dial blooms). `etched`: a plain thin line in the
+    /// block's color, for a block that isn't locking now (light means locked).
     static func arc(_ ctx: inout GraphicsContext, center c: CGPoint, radius r: CGFloat, from: Double, sweep: Double,
-                    color: Color, width w: CGFloat, cap: CGLineCap = .butt, bloom: Bool = true) {
+                    color: Color, width w: CGFloat, cap: CGLineCap = .butt, bloom: Bool = true, etched: Bool = false) {
         let path = Dial.arc(around: c, radius: r, from: from, sweep: sweep)
         guard Palette.isSky else {
             ctx.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: w, lineCap: cap))
+            return
+        }
+        if etched {
+            ctx.stroke(path, with: .color(color.opacity(0.9)), style: StrokeStyle(lineWidth: max(1.5, w * 0.45), lineCap: cap))
             return
         }
         Holo.light(&ctx, path, color: color, width: w, center: c, cap: cap == .butt ? .butt : .round, bloom: bloom)
@@ -347,6 +352,31 @@ enum Holo {
                   brightness: Double(b), opacity: Double(a))
         }
         return Gradient(colors: [color, shifted(-0.045, 0.05), color, shifted(0.06, -0.08), color])
+    }
+}
+
+/// The darker patch of sky a main dial floats in (Sky): its light carries, and the words in its middle read.
+struct DialLens: View {
+    var body: some View {
+        let c = Color(hex: 0x08102A)
+        Rectangle()
+            .fill(EllipticalGradient(stops: [.init(color: c.opacity(0.44), location: 0), .init(color: c.opacity(0.22), location: 0.55),
+                                             .init(color: c.opacity(0), location: 1)],
+                                     center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// A main dial's lens behind it in Sky (`DialLens`), a little wider than the dial.
+    @ViewBuilder
+    func dialLens(_ size: CGFloat) -> some View {
+        if Palette.isSky {
+            background { DialLens().frame(width: size * 1.22, height: size * 1.22) }
+        } else {
+            self
+        }
     }
 }
 

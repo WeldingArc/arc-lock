@@ -44,7 +44,7 @@ struct BlocksTab: View {
                         .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
                 }
             }
-            .listRowSpacing(6)
+            .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
             .themedList()
             .blockNowButton(openBlockNow)
             .navigationTitle("Blocks")
@@ -116,14 +116,16 @@ struct BlocksTab: View {
                     .padding(.horizontal, 16)
                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                     // the list rounds each row's corners more than 16 points: a rounder box stays inside them
+                    // (Sky: the row is the last part of the section's glass plate, no outline)
                     .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).inset(by: 1)
-                        .strokeBorder(Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+                        .strokeBorder(Palette.isSky ? .clear : Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!model.canAdd(kind))
             .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
+            .listRowBackground(Palette.isSky ? AnyView(GlassRowBackground(radius: 0)) : AnyView(Color.clear))
+            .listRowSeparatorTint(Palette.isSky ? Color.white.opacity(0.16) : nil)
         } header: {
             Text(title).sectionHeader()
         } footer: {
@@ -204,7 +206,7 @@ struct NewBlockSheet: View {
                     .accessibilityIdentifier("newblock.\(kind.rawValue)")
                 }
             }
-            .listRowSpacing(6)
+            .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
             .themedList()
             .navigationTitle("New block")
             .navigationBarTitleDisplayMode(.inline)

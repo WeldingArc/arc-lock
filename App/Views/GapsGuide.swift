@@ -117,7 +117,6 @@ struct GapsList: View {
             }
             .groupedCardRow()
         }
-        .listRowSpacing(Palette.isSky ? 6 : nil)      // Sky: each row is a glass card of its own
         .themedList()
         .navigationTitle("Block the workarounds")
         // a large title too wide for the screen (bigger text on a narrow iPhone) would be cut off: inline instead
