@@ -33,6 +33,14 @@ enum Dial {
 
     static func mod1440(_ m: Int) -> Int { ((m % 1440) + 1440) % 1440 }
 
+    /// A touch alone changes nothing: a drag counts once the finger has moved this far (a tap's jitter stays under
+    /// it) and turned the value half a step. Otherwise touching a ring would round an old 9:07 to 9:05, or 37
+    /// minutes to 35 (the 2026-12-03 update check).
+    static let touchSlop: CGFloat = 4
+    static func movedEnough(_ v: DragGesture.Value) -> Bool {
+        hypot(v.translation.width, v.translation.height) >= touchSlop
+    }
+
     /// "12 AM", "6 AM", "12 PM", "6 PM" in the reader's clock style.
     static func hourLabel(_ hour: Int) -> String {
         let f = DateFormatter()
@@ -201,7 +209,12 @@ struct ScheduleDial: View {
         var rawStart: Double
         var rawEnd: Double
         let length: Int
+        /// Minutes turned since the finger came down, until the drag counts (`Dial.movedEnough`, half a step).
+        var travel: Double = 0
+        var counts = false
     }
+    /// Drag steps, in minutes.
+    private static let step = 5.0
     @State private var drag: DragState?
     private let space = "scheduleDial"
     private var length: Int { let l = Dial.mod1440(end - start); return l == 0 ? 1440 : l }
@@ -266,16 +279,23 @@ struct ScheduleDial: View {
                     drag = DragState(mode: mode == .both ? .both : (close ? .pick : mode), last: Dial.angle(v.startLocation, around: c) * 4,
                                      rawStart: Double(start), rawEnd: Double(start + length), length: length)
                 }
-                move(to: Dial.angle(v.location, around: c) * 4)
+                move(to: Dial.angle(v.location, around: c) * 4, far: Dial.movedEnough(v))
             }
             .onEnded { _ in drag = nil }
     }
 
     /// The prototype's drag rules: the moving end keeps 15 minutes to 22 hours from the other, in 5-minute steps.
-    private func move(to minute: Double) {
+    /// Nothing moves until the drag counts: a touch keeps an old block's 9:07.
+    private func move(to minute: Double, far: Bool) {
         guard var d = drag else { return }
         var delta = Dial.wrap180((minute - d.last) / 4) * 4
         d.last = minute
+        if !d.counts {
+            d.travel += delta
+            guard far, abs(d.travel) >= Self.step / 2 else { drag = d; return }
+            d.counts = true
+            delta = d.travel
+        }
         if d.mode == .pick {
             // both knobs under the finger: the first direction it moves picks one
             d.acc += delta
@@ -287,14 +307,14 @@ struct ScheduleDial: View {
         switch d.mode {
         case .both:
             d.rawStart += delta
-            let s = Int((d.rawStart / 5).rounded()) * 5
+            let s = Int((d.rawStart / Self.step).rounded() * Self.step)
             start = Dial.mod1440(s)
             end = Dial.mod1440(s + d.length)
         case .start, .end, .pick:
             if d.mode == .start { d.rawStart = min(max(d.rawStart + delta, d.rawEnd - hi), d.rawEnd - lo) }
             else { d.rawEnd = min(max(d.rawEnd + delta, d.rawStart + lo), d.rawStart + hi) }
-            var s = d.mode == .start ? (d.rawStart / 5).rounded() * 5 : d.rawStart
-            var e = d.mode == .end ? (d.rawEnd / 5).rounded() * 5 : d.rawEnd
+            var s = d.mode == .start ? (d.rawStart / Self.step).rounded() * Self.step : d.rawStart
+            var e = d.mode == .end ? (d.rawEnd / Self.step).rounded() * Self.step : d.rawEnd
             if e - s < lo { if d.mode == .start { s = e - lo } else { e = s + lo } }
             if e - s > hi { if d.mode == .start { s = e - hi } else { e = s + hi } }
             start = Dial.mod1440(Int(s.rounded()))
@@ -343,7 +363,9 @@ struct TimerDial<Center: View>: View {
     let label: LocalizedStringKey
     @ViewBuilder let center: Center
 
-    @State private var drag: (last: Double, raw: Double)?
+    /// While a drag is under way: the finger's last angle, the unrounded value, and the minutes turned until the
+    /// drag counts (`Dial.movedEnough`, half a step: a touch keeps a typed 37 minutes).
+    @State private var drag: (last: Double, raw: Double, travel: Double, counts: Bool)?
     private let space = "timerDial"
 
     private var laps: Int { value > 0 ? (value - 1) / 60 : 0 }
@@ -399,12 +421,18 @@ struct TimerDial<Center: View>: View {
     private func dragGesture(center c: CGPoint) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named(space))
             .onChanged { v in
-                if drag == nil { drag = (Dial.angle(v.startLocation, around: c), Double(value)) }
+                if drag == nil { drag = (Dial.angle(v.startLocation, around: c), Double(value), 0, false) }
                 guard var d = drag else { return }
                 let deg = Dial.angle(v.location, around: c)
-                d.raw += Dial.wrap180(deg - d.last) / 6
+                var delta = Dial.wrap180(deg - d.last) / 6
                 d.last = deg
-                d.raw = min(max(d.raw, Double(range.lowerBound)), Double(range.upperBound))
+                if !d.counts {
+                    d.travel += delta
+                    guard Dial.movedEnough(v), abs(d.travel) >= Double(step) / 2 else { drag = d; return }
+                    d.counts = true
+                    delta = d.travel
+                }
+                d.raw = min(max(d.raw + delta, Double(range.lowerBound)), Double(range.upperBound))
                 drag = d
                 let snapped = Int((d.raw / Double(step)).rounded()) * step
                 let v = min(max(snapped, range.lowerBound), range.upperBound)

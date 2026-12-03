@@ -269,10 +269,14 @@ struct PlaceRadiusMap: View {
     var readOnly = false
 
     @State private var camera: MapCameraPosition = .automatic
-    /// Meters per point while a drag is under way (the map holds still meanwhile).
-    @State private var dragScale: Double?
-    /// Redraws the knob when the map has moved.
-    @State private var cameraTick = 0
+    /// Where the pin and the knob sit on the map, worked out whenever the map moves or the size changes. (Worked out
+    /// while the overlay was being built, they came back nil, and the knob never appeared: 2026-12-03.)
+    @State private var points: (pin: CGPoint, edge: CGPoint)?
+    /// While the edge is dragged (the map holds still meanwhile): meters per point, the size and the finger's distance
+    /// from the pin when it came down, and whether the drag counts yet (`Dial.movedEnough`, half a step of 10 m). The
+    /// size follows the finger's movement, not where it touched, so a touch keeps the size.
+    @State private var drag: (scale: Double, radius: Double, from: CGFloat, counts: Bool)?
+    private let space = "placeRadiusMap"
 
     private var spot: PlaceSpot { spots[min(max(selected, 0), spots.count - 1)] }
     private var center: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: spot.latitude, longitude: spot.longitude) }
@@ -290,26 +294,35 @@ struct PlaceRadiusMap: View {
                 }
             }
             .mapStyle(.standard(pointsOfInterest: .excludingAll))
-            .onMapCameraChange(frequency: .continuous) { _ in cameraTick &+= 1 }
+            .coordinateSpace(.named(space))
+            .onMapCameraChange(frequency: .continuous) { _ in place(proxy) }
+            .onChange(of: radius) { _, _ in place(proxy) }
+            .onAppear { place(proxy) }
             .overlay {
-                if !readOnly, let c = proxy.convert(center, to: .local), let edge = edgePoint(proxy) {
-                    let _ = cameraTick
+                if !readOnly, let p = points {
                     DialKnob()
-                        .position(edge)
+                        .position(p.edge)
                         .gesture(
-                            DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                            DragGesture(minimumDistance: 0, coordinateSpace: .named(space))
                                 .onChanged { v in
-                                    if dragScale == nil {
-                                        let pts = max(hypot(edge.x - c.x, edge.y - c.y), 1)
-                                        dragScale = radius / Double(pts)
+                                    if drag == nil {
+                                        let pts = max(hypot(p.edge.x - p.pin.x, p.edge.y - p.pin.y), 1)
+                                        drag = (radius / Double(pts), radius,
+                                                hypot(v.startLocation.x - p.pin.x, v.startLocation.y - p.pin.y), false)
                                     }
-                                    guard let k = dragScale else { return }
-                                    let meters = Double(hypot(v.location.x - c.x, v.location.y - c.y)) * k
+                                    guard var d = drag else { return }
+                                    let moved = Double(hypot(v.location.x - p.pin.x, v.location.y - p.pin.y) - d.from) * d.scale
+                                    if !d.counts {
+                                        guard Dial.movedEnough(v), abs(moved) >= 5 else { return }
+                                        d.counts = true
+                                        drag = d
+                                    }
+                                    let meters = d.radius + moved
                                     let r = min(max((meters / 10).rounded() * 10, Limits.placeRadius.lowerBound), Limits.placeRadius.upperBound)
                                     if r != radius { radius = r }
                                 }
                                 .onEnded { _ in
-                                    dragScale = nil
+                                    drag = nil
                                     withAnimation(.easeInOut(duration: 0.35)) { fit() }
                                 }
                         )
@@ -327,8 +340,14 @@ struct PlaceRadiusMap: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
         .onAppear(perform: fit)
         .onChange(of: selected) { _, _ in withAnimation { fit() } }
-        .onChange(of: radius) { _, _ in if dragScale == nil { withAnimation(.easeInOut(duration: 0.25)) { fit() } } }
-        .onChange(of: spots) { _, _ in if dragScale == nil { fit() } }
+        .onChange(of: radius) { _, _ in if drag == nil { withAnimation(.easeInOut(duration: 0.25)) { fit() } } }
+        .onChange(of: spots) { _, _ in if drag == nil { fit() } }
+    }
+
+    /// The pin and the knob in the map's coordinates (nil until the map can say).
+    private func place(_ proxy: MapProxy) {
+        guard let pin = proxy.convert(center, to: .named(space)), let edge = edgePoint(proxy) else { return }
+        points = (pin, edge)
     }
 
     /// The circle's edge, straight out to the lower right of the pin (where the prototype's knob sits).
@@ -336,7 +355,8 @@ struct PlaceRadiusMap: View {
         let r = radius * 0.7071
         let dLat = -r / 111_320
         let dLon = r / (111_320 * max(cos(spot.latitude * .pi / 180), 0.01))
-        return proxy.convert(CLLocationCoordinate2D(latitude: spot.latitude + dLat, longitude: spot.longitude + dLon), to: .local)
+        return proxy.convert(CLLocationCoordinate2D(latitude: spot.latitude + dLat, longitude: spot.longitude + dLon),
+                             to: .named(space))
     }
 
     private func fit() {
