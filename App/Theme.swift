@@ -63,6 +63,7 @@ extension Font {
     /// face; everything you read stays in the system sans. Elsewhere exactly `p`.
     static func display(_ size: CGFloat, _ weight: PWeight = .light, _ style: Font.TextStyle = .largeTitle) -> Font {
         guard Palette.isSky else { return .p(size, weight, style) }
+        // (New York's 7 at these sizes is a plain flat-top 7 that looks much like the sans one: it is the serif)
         return .system(size: UIFontMetrics(forTextStyle: style.uiKit).scaledValue(for: size), weight: weight.system, design: .serif)
     }
 }
@@ -113,9 +114,11 @@ struct ReadableWidth: ViewModifier {
 }
 
 struct Backdrop: View {
+    /// Inside a sheet the sky is a little darker (`sheetBackground`).
+    @Environment(\.skyDim) private var skyDim
     var body: some View {
         if Palette.isSky {
-            SkyBackground()
+            SkyBackground(dim: skyDim)
         } else {
             ZStack {
                 Palette.night
@@ -297,8 +300,9 @@ struct ThemeSwatch: View {
         let c = theme.colors
         Group {
             if theme.isSky {
-                // the sky itself, horizon in the middle
-                Image(uiImage: SkyArt.image).resizable().scaledToFill()
+                // the sky in miniature, horizon in the middle (a gradient: the theme row never decodes the photo)
+                LinearGradient(colors: [Color(hex: 0x1B456D), Color(hex: 0x5F86A8), Color(hex: 0xC9A88F), Color(hex: 0x575B73), Color(hex: 0x27334E)],
+                               startPoint: .top, endPoint: .bottom)
             } else {
                 Circle()
                     .fill(LinearGradient(stops: [.init(color: Color(hex: c.night), location: 0.5), .init(color: Color(hex: c.accent), location: 0.5)],
@@ -395,11 +399,15 @@ struct ChoiceFill<S: Shape>: ViewModifier {
     let shape: S
     var interactive = true
     @Environment(\.onGlass) private var onGlass
+    @Environment(\.isEnabled) private var isEnabled
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if Palette.isSky && !onGlass {
+        if Palette.isSky && !onGlass && isEnabled {
             content.glassSurface(shape, interactive: interactive, tint: on ? color.opacity(0.85) : nil)
+        } else if Palette.isSky && !isEnabled {
+            // Sky, switched off (a running block's days): glass doesn't take the dimming, so a faint fill instead
+            content.background(shape.fill(on ? color.opacity(0.3) : Color.white.opacity(0.06)))
         } else {
             content.background(shape.fill(on ? color : Palette.card))
         }
@@ -482,7 +490,7 @@ extension Palette {
     /// Borders of typing boxes and dashed rows.
     static var edge: Color { wash(0.16) }
     /// What a fade under a pinned button fades to: the night color, or in Sky a dark veil over the photo.
-    static var scrim: Color { isSky ? Color.black.opacity(0.62) : night }
+    static var scrim: Color { isSky ? Color(hex: 0x060E1C, alpha: 0.94) : night }
 }
 
 /// The sizes of the big, thin numbers inside dials and at the start of rows.
@@ -563,14 +571,15 @@ extension View {
         }
     }
 
-    /// A row of a list drawn as its own card (the lists use listRowSpacing for the gaps between them). In Sky the rows
-    /// of a section are one glass plate (the list rounds its ends), split by hairlines: no glass card per row.
+    /// A row of a list drawn as its own card (the lists use listRowSpacing for the gaps between them). In Sky each row
+    /// is a slice of glass with no gap, so a section reads as one plate (the list rounds its ends) and the seams
+    /// between slices are its dividers: no glass card per row.
     @ViewBuilder
     func cardRow(_ color: Color = Palette.card) -> some View {
         if Palette.isSky {
             self.environment(\.onGlass, true)
                 .listRowBackground(GlassRowBackground(radius: 0))
-                .listRowSeparatorTint(Color.white.opacity(0.16))
+                .listRowSeparator(.hidden)      // the seam between two slices of glass is the divider
         } else {
             listRowBackground(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color))
         }
@@ -614,7 +623,10 @@ extension View {
     @ViewBuilder
     func sheetBackground() -> some View {
         if Palette.isSky {
-            presentationBackground { SkyBackground(dim: 0.14) }
+            // the paler gold: toolbar buttons sit on the system's glass over the sky (gold Done measured 4.2:1)
+            presentationBackground { SkyBackground(dim: SkyBackground.sheetDim) }
+                .environment(\.skyDim, SkyBackground.sheetDim)
+                .tint(Palette.accentLight)
         } else {
             presentationBackground(Palette.night)
         }

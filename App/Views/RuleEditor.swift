@@ -148,7 +148,7 @@ struct RuleEditor: View {
                         .multilineTextAlignment(.center)
                         .padding(12)
                         .frame(maxWidth: .infinity)
-                        .background(Palette.cardHi, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .surface(cornerRadius: 14, color: Palette.cardHi)
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.rose.opacity(0.7), lineWidth: 1))
                         .padding(.horizontal, 16)
                         .padding(.bottom, 8)

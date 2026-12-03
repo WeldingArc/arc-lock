@@ -1,6 +1,8 @@
 # Sky theme background: image source
 
-Recorded at download time (2026-12-04, KST), before the file was fetched.
+Recorded at download time, 2026-12-04 KST: the table below was written at about 03:12, just before the file was
+fetched (the download landed at 03:13:01); the check and resize lines were added at about 03:54, and that edit rewrote
+this file, so its own creation time on disk reads 03:54.
 
 | Field | Value |
 |---|---|

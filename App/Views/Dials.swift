@@ -186,7 +186,7 @@ struct HomeDial<Center: View>: View {
         let (c, r, w, k) = geometry(size.width)
         drawHours(&ctx, center: c, radius: r, scale: k)
         DialInk.track(&ctx, center: c, radius: r, width: w)
-        for a in arcs {
+        for a in Palette.isSky ? Self.joinedAtMidnight(arcs) : arcs {
             let width = a.ring == .outer ? w : 6 * k
             DialInk.arc(&ctx, center: c, radius: radius(a.ring, r, k), from: a.start / 4, sweep: a.length / 4, color: a.color,
                         width: width, cap: a.ring == .outer ? .butt : .round)
@@ -199,6 +199,24 @@ struct HomeDial<Center: View>: View {
             ctx.fill(Path(ellipseIn: dot), with: .color(Palette.night))
             ctx.fill(Path(ellipseIn: dot.insetBy(dx: 3, dy: 3)), with: .color(Palette.ink))
         }
+    }
+
+    /// Sky: a schedule that runs past midnight is two arcs, tonight's part and last night's tail. Drawn as light, each
+    /// would bloom on its own and leave a notch at 12 AM, so the two pieces that meet there are drawn as one.
+    private static func joinedAtMidnight(_ arcs: [DialArc]) -> [DialArc] {
+        var out: [DialArc] = []
+        var used = Set<String>()
+        for a in arcs where !used.contains(a.id) {
+            var a = a
+            if a.ring == .outer, a.start + a.length >= 1439.99,
+               let tail = arcs.first(where: { $0.ring == .outer && $0.start < 0.01 && $0.target == a.target && $0.id != a.id && !used.contains($0.id) }) {
+                a.length += tail.length
+                used.insert(tail.id)
+            }
+            used.insert(a.id)
+            out.append(a)
+        }
+        return out
     }
 
     private func tap(_ p: CGPoint, size s: CGFloat) {

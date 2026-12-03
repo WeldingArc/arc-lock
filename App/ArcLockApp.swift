@@ -64,8 +64,7 @@ struct RootView: View {
             .id("\(themeRaw)|\(typeSize)")
         }
         .preferredColorScheme(ArcTheme(rawValue: themeRaw)?.isLight == true ? .light : .dark)
-        // Sky: the paler gold, so toolbar buttons on the system's glass read at 4.5:1 too
-        .tint(Palette.isSky ? Palette.accentLight : Palette.brass)
+        .tint(Palette.brass)
         .animation(.easeInOut(duration: 0.35), value: model.state.onboarded)
         .problemAlert($model.problem)
         // a short message at the top: at the bottom it covered the tab bar and Block now (and took their taps)

@@ -21,8 +21,15 @@ extension Palette {
 }
 
 private struct OnGlassKey: EnvironmentKey { static let defaultValue = false }
+private struct SkyDimKey: EnvironmentKey { static let defaultValue = 0.0 }
 
 extension EnvironmentValues {
+    /// How much darker the sky is drawn here (0 on the main screens, `SkyBackground.sheetDim` inside a sheet).
+    var skyDim: Double {
+        get { self[SkyDimKey.self] }
+        set { self[SkyDimKey.self] = newValue }
+    }
+
     /// Inside a glass surface: controls draw plain fills there (glass on glass muddies both).
     var onGlass: Bool {
         get { self[OnGlassKey.self] }
@@ -96,6 +103,8 @@ enum SkyArt {
 /// The sky behind every screen. It stays put on screen: a sheet or a pushed page shows the same sky at the same place
 /// (a sheet a little darker, so it reads as a layer on top).
 struct SkyBackground: View {
+    /// A sheet's sky is this much darker, so it reads as a layer on top.
+    static let sheetDim = 0.14
     var dim: Double = 0
 
     var body: some View {
@@ -136,8 +145,15 @@ extension View {
             self.environment(\.onGlass, true)
                 .glassEffect(Self.glass(interactive: interactive, tint: tint ?? (Palette.isSky ? SkyGlass.smoke : nil)), in: shape)
         } else {
+            // before iOS 26: frosted, with the same tint over it (gold buttons and chosen chips stay gold)
+            let t = tint ?? (Palette.isSky ? SkyGlass.smoke : nil)
             self.environment(\.onGlass, true)
-                .background(.ultraThinMaterial, in: shape)
+                .background {
+                    ZStack {
+                        shape.fill(.ultraThinMaterial)
+                        if let t { shape.fill(t) }
+                    }
+                }
                 .overlay(shape.stroke(Color.white.opacity(0.16), lineWidth: 1))
         }
     }
@@ -364,7 +380,8 @@ enum Holo {
     static func vivid(_ color: Color) -> Color {
         var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         UIColor(color).getHue(&h, saturation: &s, brightness: &b, alpha: &a)
-        return Color(hue: Double(h), saturation: Double(min(0.72, max(s * 1.6, 0.45))), brightness: 1, opacity: Double(a))
+        let sat = s < 0.04 ? 0 : min(0.72, max(s * 1.6, 0.45))      // white stays white
+        return Color(hue: Double(h), saturation: Double(sat), brightness: 1, opacity: Double(a))
     }
 
     /// The hot middle of a line of light: its hue, mostly white.

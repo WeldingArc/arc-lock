@@ -125,7 +125,7 @@ struct BlocksTab: View {
             .disabled(!model.canAdd(kind))
             .listRowInsets(EdgeInsets())
             .listRowBackground(Palette.isSky ? AnyView(GlassRowBackground(radius: 0)) : AnyView(Color.clear))
-            .listRowSeparatorTint(Palette.isSky ? Color.white.opacity(0.16) : nil)
+            .listRowSeparator(Palette.isSky ? .hidden : .automatic)
         } header: {
             Text(title).sectionHeader()
         } footer: {
