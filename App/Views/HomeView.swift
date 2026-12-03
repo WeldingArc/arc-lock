@@ -40,7 +40,7 @@ struct HomeTab: View {
                 let blocking = model.blockingNow
                 Section {
                     if blocking.isEmpty {
-                        Text("Nothing is blocked right now.").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                        Text("Nothing is blocked right now.").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted).onSky()
                             .listRowBackground(Color.clear)
                     }
                     ForEach(Array(blocking.enumerated()), id: \.offset) { _, b in
@@ -97,7 +97,7 @@ struct HomeTab: View {
             Text(verbatim: "\(Self.day(model.now)) · \(Fmt.time(model.now))")
         }
         .font(.p(14, .regular, .subheadline))
-        .foregroundStyle(Palette.muted)
+        .foregroundStyle(Palette.muted).onSky()
         .padding(.horizontal, 4)
         .padding(.top, 6)
         .accessibilityElement(children: .combine)
@@ -205,13 +205,14 @@ private struct DialCenter: View {
         let blocks = model.blockingNow, words = Self.words(model)
         VStack(spacing: 4) {
             Text(verbatim: words[0])
-                .font(.p(blocks.isEmpty ? 34 : 40, .extraLight, .largeTitle))
+                .font(.display(blocks.isEmpty ? 34 : 40, .extraLight, .largeTitle))
                 .tracking(-0.5)
                 .foregroundStyle(Palette.ink)
+                .onSky()
                 .lineLimit(1).minimumScaleFactor(0.6)
             Text(verbatim: words[1])
                 .font(.p(13, .regular, .footnote))
-                .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.brass)
+                .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.brass).onSky()
                 .multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.8)
         }

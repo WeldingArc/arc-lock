@@ -26,9 +26,11 @@ struct LockInConfirm: View {
                     Text(locked ? "Locked in" : "Are you sure?")
                         .font(.p(32, .extraLight, .largeTitle))
                         .foregroundStyle(Palette.ink)
+                        .onSky()
                     Text(locked ? "Through \(through)" : "Lock-in starts as soon as you confirm and lasts through \(through).")
                         .font(.p(16, .regular))
                         .foregroundStyle(locked ? Palette.brass : Palette.muted)
+                        .onSky()
                     if !locked {
                         // what a lock-in does (Core Policy.access: every block can only get stricter, .lockedIn; new blocks can
                         // still be added)
@@ -44,7 +46,7 @@ struct LockInConfirm: View {
                         }
                         Text("It buzzes as it fills. One strong buzz means you're locked in.")
                             .font(.p(13, .regular, .footnote))
-                            .foregroundStyle(Palette.faint)
+                            .foregroundStyle(Palette.faint).onSky()
                     }
                 }
                 .multilineTextAlignment(.center)

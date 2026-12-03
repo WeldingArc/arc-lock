@@ -40,7 +40,8 @@ enum PWeight {
     case extraLight, light, regular, medium, semibold
     var system: Font.Weight {
         switch self {
-        case .extraLight: .thin
+        // Sky: no hairline weights over the photo (thin Korean breaks up first)
+        case .extraLight: Palette.isSky ? .light : .thin
         case .light: .light
         case .regular: .regular
         case .medium: .medium
@@ -54,6 +55,15 @@ extension Font {
     /// when the text size changes (RootView), so every size follows it.
     static func p(_ size: CGFloat, _ weight: PWeight = .regular, _ style: Font.TextStyle = .body) -> Font {
         .system(size: UIFontMetrics(forTextStyle: style.uiKit).scaledValue(for: size), weight: weight.system)
+    }
+}
+
+extension Font {
+    /// Big numbers and the dial's state word. In Sky they're set in Apple's serif (New York), the look's one display
+    /// face; everything you read stays in the system sans. Elsewhere exactly `p`.
+    static func display(_ size: CGFloat, _ weight: PWeight = .light, _ style: Font.TextStyle = .largeTitle) -> Font {
+        guard Palette.isSky else { return .p(size, weight, style) }
+        return .system(size: UIFontMetrics(forTextStyle: style.uiKit).scaledValue(for: size), weight: weight.system, design: .serif)
     }
 }
 
@@ -508,7 +518,7 @@ struct DurationNumber: View {
         } else {
             VStack(spacing: 0) {
                 NumberUnit(number: "\(h)", unit: String(localized: "hr"), size: size, color: color)
-                Text("\(m) min").font(.p(size == .dial ? 18 : 15, .light)).monospacedDigit().foregroundStyle(color)
+                Text("\(m) min").font(.display(size == .dial ? 18 : 15, .light, .body)).monospacedDigit().foregroundStyle(color)
             }
         }
     }
@@ -524,7 +534,7 @@ struct NumberUnit: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Text(verbatim: number)
-                .font(.p(size.number, size.weight, .largeTitle))
+                .font(.display(size.number, size.weight, .largeTitle))
                 .monospacedDigit()
                 .tracking(-0.5)
                 .foregroundStyle(color)
@@ -573,11 +583,11 @@ extension View {
     }
 
     /// A section header in the prototype's style: small, plain case, muted. In Sky it sits on the photo, so it's
-    /// white and a little heavier.
+    /// white and a little heavier, with a soft shadow.
     @ViewBuilder
     func sectionHeader() -> some View {
         if Palette.isSky {
-            font(.p(13, .semibold, .footnote)).foregroundStyle(Palette.ink).textCase(nil)
+            font(.p(13, .semibold, .footnote)).foregroundStyle(Palette.ink).textCase(nil).onSky()
         } else {
             font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).textCase(nil)
         }

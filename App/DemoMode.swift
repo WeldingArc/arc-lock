@@ -24,11 +24,13 @@ enum Demo {
         }
     }
 
-    /// A Monday at 10:30 in the device's time zone, so the sample blocks show every state.
+    /// A Monday at 10:30 in the device's time zone, so the sample blocks show every state. `-demoHour 22`: another hour
+    /// (the Sky look's moon by night).
     static var now: Date {
         let cal = Calendar.current
         var c = cal.dateComponents([.year, .month, .day], from: Date())
-        c.hour = 10; c.minute = 30
+        let hour = UserDefaults.standard.integer(forKey: "demoHour")
+        c.hour = (1...23).contains(hour) ? hour : 10; c.minute = 30
         var d = cal.date(from: c)!
         while cal.component(.weekday, from: d) != 2 { d = cal.date(byAdding: .day, value: 1, to: d)! }
         return d

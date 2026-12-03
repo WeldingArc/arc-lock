@@ -97,11 +97,22 @@ private func drawHours(_ ctx: inout GraphicsContext, center c: CGPoint, radius r
         ctx.stroke(p, with: .color(Palette.isSky ? .white.opacity(0.42) : Palette.wash(0.22)),
                    style: StrokeStyle(lineWidth: Palette.isSky ? 1 : 1.5, lineCap: .round))
     }
-    for h in [0, 6, 12, 18] {
-        let at = Dial.point(Double(h) * 15, radius: r + 31 * k, around: c)
-        // Sky: the labels sit on the photo, so the lighter grey (4.5:1 on its brightest part)
-        ctx.draw(Text(verbatim: Dial.hourLabel(h)).font(.system(size: 12 * max(k, 0.9), weight: Palette.isSky ? .medium : .regular))
+    func labels(_ g: inout GraphicsContext) {
+        for h in [0, 6, 12, 18] {
+            let at = Dial.point(Double(h) * 15, radius: r + 31 * k, around: c)
+            g.draw(Text(verbatim: Dial.hourLabel(h)).font(.system(size: 12 * max(k, 0.9), weight: Palette.isSky ? .medium : .regular))
                     .foregroundColor(Palette.isSky ? Palette.ink : Palette.faint), at: at)
+        }
+    }
+    if Palette.isSky {
+        // Sky: white labels on the photo, with the soft shadow other words there have (in a layer of their own, so the
+        // rings drawn after them get none)
+        ctx.drawLayer { l in
+            l.addFilter(.shadow(color: Color(hex: 0x040A18, alpha: 0.6), radius: 4, x: 0, y: 1))
+            labels(&l)
+        }
+    } else {
+        labels(&ctx)
     }
 }
 
@@ -182,7 +193,7 @@ struct HomeDial<Center: View>: View {
         }
         let p = Dial.point(now / 4, radius: r, around: c)
         if Palette.isSky {
-            Holo.star(&ctx, at: p, radius: 7 * k, color: .white)
+            Holo.now(&ctx, at: p, radius: 8 * k, minute: now)
         } else {
             let dot = CGRect(x: p.x - 8 * k - 1.5, y: p.y - 8 * k - 1.5, width: 16 * k + 3, height: 16 * k + 3)
             ctx.fill(Path(ellipseIn: dot), with: .color(Palette.night))

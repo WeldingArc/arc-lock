@@ -90,13 +90,13 @@ struct OnboardingView: View {
             // the page as designed, when it fits
             VStack(spacing: 22) {
                 Spacer(minLength: 20)
-                content()
+                content().onSky()
                 Spacer(minLength: 20)
                 buttons
             }
             // very large text: the words scroll and the button stays on screen
             ScrollView {
-                VStack(spacing: 22) { content() }
+                VStack(spacing: 22) { content().onSky() }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
             }

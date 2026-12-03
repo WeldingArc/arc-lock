@@ -173,6 +173,15 @@ extension View {
     }
 }
 
+extension View {
+    /// Words straight on the photo (Sky): near-white with a soft dark shadow under them, so they hold over bright clouds
+    /// (research 2026-12-04: no grey 13 pt text bare on a photo). Nothing elsewhere.
+    @ViewBuilder
+    func onSky() -> some View {
+        if Palette.isSky { shadow(color: Color(hex: 0x040A18, alpha: 0.6), radius: 4, x: 0, y: 1) } else { self }
+    }
+}
+
 /// A list row's glass (Sky's `cardRow`).
 struct GlassRowBackground: View {
     var radius: CGFloat = SkyShape.rowRadius
@@ -325,6 +334,29 @@ enum Holo {
                 b.fill(Path(ellipseIn: CGRect(x: p.x - d * 1.6, y: p.y - d * 1.6, width: d * 3.2, height: d * 3.2)), with: .color(vivid(color).opacity(0.7)))
             }
             l.fill(Path(ellipseIn: CGRect(x: p.x - d * 0.55, y: p.y - d * 0.55, width: d * 1.1, height: d * 1.1)), with: .color(.white))
+        }
+    }
+
+    /// "Now" on the Home dial: a small sun by day, a crescent moon by night, travelling the ring.
+    static func now(_ ctx: inout GraphicsContext, at p: CGPoint, radius d: CGFloat, minute: Double) {
+        let day = minute >= 6 * 60 && minute < 18 * 60
+        ctx.drawLayer { l in
+            l.blendMode = .plusLighter
+            l.drawLayer { b in
+                b.addFilter(.blur(radius: d * 1.5))
+                let halo = day ? Color(hex: 0xFFD27F) : Color(hex: 0xBFD8FF)
+                b.fill(Path(ellipseIn: CGRect(x: p.x - d * 1.9, y: p.y - d * 1.9, width: d * 3.8, height: d * 3.8)), with: .color(halo.opacity(0.75)))
+            }
+        }
+        let disc = CGRect(x: p.x - d * 0.72, y: p.y - d * 0.72, width: d * 1.44, height: d * 1.44)
+        if day {
+            ctx.fill(Path(ellipseIn: disc), with: .color(Color(hex: 0xFFF6E2)))
+        } else {
+            ctx.drawLayer { l in
+                l.fill(Path(ellipseIn: disc), with: .color(Color(hex: 0xF2F6FF)))
+                l.blendMode = .destinationOut
+                l.fill(Path(ellipseIn: disc.offsetBy(dx: d * 0.5, dy: -d * 0.32)), with: .color(.black))
+            }
         }
     }
 
