@@ -1,0 +1,1002 @@
+{
+  "about" : "a place block running until you leave (2 places), one running for a set time, one on a day it doesn't start, one whose time is up, one stopped by hand, one switched off",
+  "blocks" : {
+    "place for a set time" : "5D81EB62-EC17-4E6B-9F36-9E17028F0BC0",
+    "place not today" : "0D34E7A9-5743-44A5-A762-E1D31BB18881",
+    "place stopped by hand" : "3FBA497C-A868-41FE-9BA9-E89BBC6307A9",
+    "place switched off" : "320C5E8E-9FE5-4D63-BE1D-9DF42EB64228",
+    "place time is up" : "7D559B0C-5724-48D9-BD3F-C67813454C55",
+    "place until you leave" : "33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0"
+  },
+  "clock" : 1796188200,
+  "defaults" : {
+    "state.v1" : {
+      "data" : "eyJydWxlcyI6W3siaWQiOiIzM0JDOEYzNy04OTFELTQ4RTQtQUQzRi1CMEZFMzVFRDVDRTAiLCJjcmVhdGVkQXQiOjgxNzg3NjgwMCwicGxhbiI6eyJicmVha01pbnV0ZXMiOjEwLCJwbGFjZU1pbnV0ZXMiOjYwLCJyZXNldEF0Ijp7ImhvdXIiOjAsIm1pbnV0ZSI6MH0sImVuZCI6eyJob3VyIjoxNywibWludXRlIjowfSwiZGF5cyI6WzcsNiwzLDEsMiw0LDVdLCJraW5kIjoicGxhY2UiLCJsaW1pdE1pbnV0ZXMiOjMwLCJpc09uIjp0cnVlLCJzdHJpY3QiOnRydWUsInVudGlsTGVhdmUiOnRydWUsIm5hbWUiOiJTdHVkeSIsInBsYWNlcyI6W3sibGF0aXR1ZGUiOjM3LjU2NjUsImxvbmdpdHVkZSI6MTI2Ljk3OCwicmFkaXVzIjoxNTAsIm5hbWUiOiJMaWJyYXJ5In0seyJsYXRpdHVkZSI6MzcuNTcsImxvbmdpdHVkZSI6MTI2Ljk4MiwicmFkaXVzIjozMDAsIm5hbWUiOiJHeW0ifV0sInN0YXJ0Ijp7ImhvdXIiOjksIm1pbnV0ZSI6MH0sImRvbWFpbnMiOltdfSwic2VsZWN0aW9uIjp7InVudG9rZW5pemVkV2ViRG9tYWluSWRlbnRpZmllcnMiOltdLCJjYXRlZ29yeVRva2VucyI6W10sInVudG9rZW5pemVkQ2F0ZWdvcnlJZGVudGlmaWVycyI6W10sIndlYkRvbWFpblRva2VucyI6W3siZGF0YSI6IkFnSUFoYVRENGdFZ1AxNTluTHZhK1JnM1ZuV1VzOUx4RUM5T2JZeXJ5dWtJSjBabGhLUEM0UUFmUGwxOG03clorQmMyVlhTVHN0SHdEeTVOYkl1cXllZ0hKa1ZrZzZMQjRQOGVQVng3bXJuWTl4WTFWSE9Tc2REdkRpMU1hNHFweU9jR0pVUmpncUhBM1wvNGRQRnQ2bWJqWDloVTBVM0tSc01cL3VEU3hMYW9rPSJ9XSwiaW5jbHVkZUVudGlyZUNhdGVnb3J5IjpmYWxzZSwiYXBwbGljYXRpb25Ub2tlbnMiOlt7ImRhdGEiOiJBUUVBY1pDdnp1ME1LMHBwaUtmRzVRUWpRbUdBbjc3ZFwvQnM2V1hpWHR0WDBFekpSY0krdXpld0xLa2xvaDZiRjVBTWlRV0JcL25yM2MreG81V0hlV3RkVHpFakZRYjQ2dHpPc0tLVWhuaHFYRTR3SWhRRjkrbmJ6YitoazRWM2FWdE5QeUVUQlBibzJzeStvSktFZG1oYVRENGdFZ1AxNTluTHZhK1JnM1ZuVT0ifV0sInVudG9rZW5pemVkQXBwbGljYXRpb25JZGVudGlmaWVycyI6W119fSx7ImlkIjoiNUQ4MUVCNjItRUMxNy00RTZCLTlGMzYtOUUxNzAyOEYwQkMwIiwiY3JlYXRlZEF0Ijo4MTc4NzY4MDAsInBsYW4iOnsiYnJlYWtNaW51dGVzIjoxMCwicGxhY2VNaW51dGVzIjo2MCwicmVzZXRBdCI6eyJtaW51dGUiOjAsImhvdXIiOjB9LCJlbmQiOnsiaG91ciI6MTcsIm1pbnV0ZSI6MH0sImRheXMiOlsyLDUsMywxLDYsNyw0XSwia2luZCI6InBsYWNlIiwibGltaXRNaW51dGVzIjozMCwiaXNPbiI6dHJ1ZSwic3RyaWN0IjpmYWxzZSwidW50aWxMZWF2ZSI6ZmFsc2UsIm5hbWUiOiIiLCJwbGFjZXMiOlt7ImxvbmdpdHVkZSI6MTI2Ljk3LCJsYXRpdHVkZSI6MzcuNTYsIm5hbWUiOiJDYWZlIiwicmFkaXVzIjoyMDB9XSwic3RhcnQiOnsiaG91ciI6OSwibWludXRlIjowfSwiZG9tYWlucyI6W119LCJzZWxlY3Rpb24iOnsidW50b2tlbml6ZWRXZWJEb21haW5JZGVudGlmaWVycyI6W10sImNhdGVnb3J5VG9rZW5zIjpbXSwidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwid2ViRG9tYWluVG9rZW5zIjpbXSwiaW5jbHVkZUVudGlyZUNhdGVnb3J5IjpmYWxzZSwiYXBwbGljYXRpb25Ub2tlbnMiOlt7ImRhdGEiOiJBUUlBZUplMjFmUVRNbEZ3ajY3TjdBc3FTV2lIcHNYa0F5SkJZSCtldmR6N0dqbFlkNWExMVBNU01WQnZqcTNNNndvcFNHZUdwY1RqQWlGQVgzNmR2TnY2R1RoWGRwVzAwXC9JUk1FOXVqYXpMNmdrb1IyYUZwTVBpQVNBXC9YbjJjdTlyNUdEZFdkWlN6MHZFUUwwNXRqS3ZLNlFnblJtV0VvOExoQUI4K1hYdz0ifV0sInVudG9rZW5pemVkQXBwbGljYXRpb25JZGVudGlmaWVycyI6W119fSx7ImlkIjoiMEQzNEU3QTktNTc0My00NEE1LUE3NjItRTFEMzFCQjE4ODgxIiwiY3JlYXRlZEF0Ijo4MTc4NzY4MDAsInBsYW4iOnsiYnJlYWtNaW51dGVzIjoxMCwicGxhY2VNaW51dGVzIjo2MCwicmVzZXRBdCI6eyJob3VyIjowLCJtaW51dGUiOjB9LCJlbmQiOnsiaG91ciI6MTcsIm1pbnV0ZSI6MH0sImRheXMiOls3LDYsMiwzLDUsMV0sImtpbmQiOiJwbGFjZSIsImxpbWl0TWludXRlcyI6MzAsImlzT24iOnRydWUsInN0cmljdCI6dHJ1ZSwidW50aWxMZWF2ZSI6dHJ1ZSwibmFtZSI6IldvcmsiLCJwbGFjZXMiOlt7ImxvbmdpdHVkZSI6MTI2Ljk2LCJsYXRpdHVkZSI6MzcuNTUsInJhZGl1cyI6MTUwLCJuYW1lIjoiT2ZmaWNlIn1dLCJzdGFydCI6eyJob3VyIjo5LCJtaW51dGUiOjB9LCJkb21haW5zIjpbXX0sInNlbGVjdGlvbiI6eyJ1bnRva2VuaXplZFdlYkRvbWFpbklkZW50aWZpZXJzIjpbXSwiY2F0ZWdvcnlUb2tlbnMiOltdLCJ1bnRva2VuaXplZENhdGVnb3J5SWRlbnRpZmllcnMiOltdLCJ3ZWJEb21haW5Ub2tlbnMiOltdLCJpbmNsdWRlRW50aXJlQ2F0ZWdvcnkiOmZhbHNlLCJ1bnRva2VuaXplZEFwcGxpY2F0aW9uSWRlbnRpZmllcnMiOltdLCJhcHBsaWNhdGlvblRva2VucyI6W3siZGF0YSI6IkFRTUFmNTY5M1BzYU9WaDNsclhVOHhJeFVHK09yY3pyQ2lsSVo0YWx4T01DSVVCZmZwMjgyXC9vWk9GZDJsYlRUOGhFd1QyNk5yTXZxQ1NoSFpvV2t3K0lCSUQ5ZWZaeTcydmtZTjFaMWxMUFM4UkF2VG0yTXE4cnBDQ2RHWllTand1RUFIejVkZkp1NjJmZ1hObFYwazdMUjhBOHVUV3lMcXNub0J5WkZaSU09In1dfX0seyJpZCI6IjdENTU5QjBDLTU3MjQtNDhEOS1CRDNGLUM2NzgxMzQ1NEM1NSIsImNyZWF0ZWRBdCI6ODE3ODc2ODAwLCJwbGFuIjp7ImJyZWFrTWludXRlcyI6MTAsInBsYWNlTWludXRlcyI6MzAsInJlc2V0QXQiOnsiaG91ciI6MCwibWludXRlIjowfSwiZW5kIjp7Im1pbnV0ZSI6MCwiaG91ciI6MTd9LCJkYXlzIjpbNyw1LDYsMSw0LDMsMl0sImtpbmQiOiJwbGFjZSIsImxpbWl0TWludXRlcyI6MzAsImlzT24iOnRydWUsInN0cmljdCI6dHJ1ZSwidW50aWxMZWF2ZSI6ZmFsc2UsIm5hbWUiOiJXYWxrIiwicGxhY2VzIjpbeyJuYW1lIjoiUGFyayIsImxvbmdpdHVkZSI6MTI2Ljk1LCJsYXRpdHVkZSI6MzcuNTQsInJhZGl1cyI6MTAwMH1dLCJzdGFydCI6eyJtaW51dGUiOjAsImhvdXIiOjl9LCJkb21haW5zIjpbXX0sInNlbGVjdGlvbiI6eyJ1bnRva2VuaXplZFdlYkRvbWFpbklkZW50aWZpZXJzIjpbXSwiY2F0ZWdvcnlUb2tlbnMiOltdLCJ1bnRva2VuaXplZENhdGVnb3J5SWRlbnRpZmllcnMiOltdLCJ3ZWJEb21haW5Ub2tlbnMiOltdLCJpbmNsdWRlRW50aXJlQ2F0ZWdvcnkiOmZhbHNlLCJ1bnRva2VuaXplZEFwcGxpY2F0aW9uSWRlbnRpZmllcnMiOltdLCJhcHBsaWNhdGlvblRva2VucyI6W3siZGF0YSI6IkFRUUFocVhFNHdJaFFGOStuYnpiK2hrNFYzYVZ0TlB5RVRCUGJvMnN5K29KS0VkbWhhVEQ0Z0VnUDE1OW5MdmErUmczVm5XVXM5THhFQzlPYll5cnl1a0lKMFpsaEtQQzRRQWZQbDE4bTdyWitCYzJWWFNUc3RId0R5NU5iSXVxeWVnSEprVmtnNkxCNFA4ZVBWeDdtcm5ZOXhZMVZIT1NzZER2RGkxTWE0bz0ifV19fSx7ImlkIjoiM0ZCQTQ5N0MtQTg2OC00MUZFLTlCQTktRTg5QkJDNjMwN0E5IiwiY3JlYXRlZEF0Ijo4MTc4NzY4MDAsInBsYW4iOnsiYnJlYWtNaW51dGVzIjoxMCwicGxhY2VNaW51dGVzIjo2MCwicmVzZXRBdCI6eyJtaW51dGUiOjAsImhvdXIiOjB9LCJlbmQiOnsiaG91ciI6MTcsIm1pbnV0ZSI6MH0sImRheXMiOls0LDcsMSwyLDMsNSw2XSwia2luZCI6InBsYWNlIiwibGltaXRNaW51dGVzIjozMCwiaXNPbiI6dHJ1ZSwic3RyaWN0IjpmYWxzZSwidW50aWxMZWF2ZSI6dHJ1ZSwibmFtZSI6IlNob3BwaW5nIiwicGxhY2VzIjpbeyJsb25naXR1ZGUiOjEyNi45NCwibmFtZSI6Ik1hbGwiLCJsYXRpdHVkZSI6MzcuNTMsInJhZGl1cyI6MTAwfV0sInN0YXJ0Ijp7ImhvdXIiOjksIm1pbnV0ZSI6MH0sImRvbWFpbnMiOltdfSwic2VsZWN0aW9uIjp7InVudG9rZW5pemVkV2ViRG9tYWluSWRlbnRpZmllcnMiOltdLCJjYXRlZ29yeVRva2VucyI6W10sInVudG9rZW5pemVkQ2F0ZWdvcnlJZGVudGlmaWVycyI6W10sInVudG9rZW5pemVkQXBwbGljYXRpb25JZGVudGlmaWVycyI6W10sIndlYkRvbWFpblRva2VucyI6W10sImFwcGxpY2F0aW9uVG9rZW5zIjpbeyJkYXRhIjoiQVFVQWphekw2Z2tvUjJhRnBNUGlBU0FcL1huMmN1OXI1R0RkV2RaU3owdkVRTDA1dGpLdks2UWduUm1XRW84TGhBQjgrWFh5YnV0bjRGelpWZEpPeTBmQVBMazFzaTZySjZBY21SV1NEb3NIZ1wveDQ5WEh1YXVkajNGalZVYzVLeDBPOE9MVXhyaXFuSTV3WWxSR09Db2NEZlwvaDA4VzNxWnVOZjJGVFJUY3BFPSJ9XSwiaW5jbHVkZUVudGlyZUNhdGVnb3J5IjpmYWxzZX19LHsiY3JlYXRlZEF0Ijo4MTc4NzY4MDAsImlkIjoiMzIwQzVFOEUtOUZFNS00RDYzLUJFMUQtOURGNDJFQjY0MjI4IiwicGxhbiI6eyJicmVha01pbnV0ZXMiOjEwLCJwbGFjZU1pbnV0ZXMiOjYwLCJyZXNldEF0Ijp7ImhvdXIiOjAsIm1pbnV0ZSI6MH0sImVuZCI6eyJob3VyIjoxNywibWludXRlIjowfSwiZGF5cyI6WzYsMiwxLDcsNCwzLDVdLCJraW5kIjoicGxhY2UiLCJsaW1pdE1pbnV0ZXMiOjMwLCJpc09uIjpmYWxzZSwic3RyaWN0Ijp0cnVlLCJ1bnRpbExlYXZlIjp0cnVlLCJuYW1lIjoiT2ZmIiwicGxhY2VzIjpbeyJuYW1lIjoiTGlicmFyeSIsImxvbmdpdHVkZSI6MTI2Ljk3OCwicmFkaXVzIjoxNTAsImxhdGl0dWRlIjozNy41NjY1fV0sInN0YXJ0Ijp7ImhvdXIiOjksIm1pbnV0ZSI6MH0sImRvbWFpbnMiOltdfSwic2VsZWN0aW9uIjp7InVudG9rZW5pemVkV2ViRG9tYWluSWRlbnRpZmllcnMiOltdLCJjYXRlZ29yeVRva2VucyI6W10sInVudG9rZW5pemVkQ2F0ZWdvcnlJZGVudGlmaWVycyI6W10sIndlYkRvbWFpblRva2VucyI6W10sImluY2x1ZGVFbnRpcmVDYXRlZ29yeSI6ZmFsc2UsImFwcGxpY2F0aW9uVG9rZW5zIjpbeyJkYXRhIjoiQVFZQWxMUFM4UkF2VG0yTXE4cnBDQ2RHWllTand1RUFIejVkZkp1NjJmZ1hObFYwazdMUjhBOHVUV3lMcXNub0J5WkZaSU9pd2VEXC9IajFjZTVxNTJQY1dOVlJ6a3JIUTd3NHRUR3VLcWNqbkJpVkVZNEtod05cLytIVHhiZXBtNDFcL1lWTkZOeWtiRFA3ZzBzUzJxSnFNZm1CU1JEWW9HZ3Y5NzlIRHRhZVpnPSJ9XSwidW50b2tlbml6ZWRBcHBsaWNhdGlvbklkZW50aWZpZXJzIjpbXX19XSwic3RyaWN0VW50aWwiOnt9LCJzbG90cyI6eyIwRDM0RTdBOS01NzQzLTQ0QTUtQTc2Mi1FMUQzMUJCMTg4ODEiOjIsIjdENTU5QjBDLTU3MjQtNDhEOS1CRDNGLUM2NzgxMzQ1NEM1NSI6MywiMzNCQzhGMzctODkxRC00OEU0LUFEM0YtQjBGRTM1RUQ1Q0UwIjowLCI1RDgxRUI2Mi1FQzE3LTRFNkItOUYzNi05RTE3MDI4RjBCQzAiOjEsIjNGQkE0OTdDLUE4NjgtNDFGRS05QkE5LUU4OUJCQzYzMDdBOSI6NCwiMzIwQzVFOEUtOUZFNS00RDYzLUJFMUQtOURGNDJFQjY0MjI4Ijo1fSwiZGVsZXRpb25Qcm90ZWN0aW9uIjp0cnVlLCJzdHJpY3RMb2NrIjp0cnVlLCJsYXN0U2Vzc2lvbk1pbnV0ZXMiOjYwLCJvbmJvYXJkZWQiOnRydWUsImhlYWRzVXAiOnRydWV9"
+    },
+    "visit.0D34E7A9-5743-44A5-A762-E1D31BB18881" : {
+      "data" : "eyJzcG90cyI6WzBdLCJpbnNpZGUiOnRydWV9"
+    },
+    "visit.3FBA497C-A868-41FE-9BA9-E89BBC6307A9" : {
+      "data" : "eyJlbmRzIjo4MTc4ODA0MDAsInNwb3RzIjpbMF0sInN0YXJ0ZWQiOjgxNzg3OTgwMCwiaW5zaWRlIjp0cnVlfQ=="
+    },
+    "visit.5D81EB62-EC17-4E6B-9F36-9E17028F0BC0" : {
+      "data" : "eyJpbnNpZGUiOnRydWUsInN0YXJ0ZWQiOjgxNzg3OTgwMCwiZW5kcyI6ODE3ODgzNDAwLCJzcG90cyI6WzBdfQ=="
+    },
+    "visit.7D559B0C-5724-48D9-BD3F-C67813454C55" : {
+      "data" : "eyJpbnNpZGUiOnRydWUsInN0YXJ0ZWQiOjgxNzg3NjgwMCwiZW5kcyI6ODE3ODc4NjAwLCJzcG90cyI6WzBdfQ=="
+    },
+    "visit.33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0" : {
+      "data" : "eyJpbnNpZGUiOnRydWUsInN0YXJ0ZWQiOjgxNzg3ODYwMCwic3BvdHMiOlswXX0="
+    }
+  },
+  "ios" : {
+    "monitors" : [
+      {
+        "end" : {
+          "h" : 23,
+          "m" : 59
+        },
+        "endWarned" : false,
+        "events" : [
+
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796137200,
+          1796223540
+        ],
+        "name" : "daily",
+        "registeredAt" : 1796184000,
+        "repeats" : true,
+        "running" : true,
+        "start" : {
+          "h" : 0,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : null
+      },
+      {
+        "end" : {
+          "h" : 1,
+          "m" : 30,
+          "s" : 0
+        },
+        "endWarned" : false,
+        "events" : [
+
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796185740,
+          1796229000
+        ],
+        "name" : "plc.33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0",
+        "registeredAt" : 1796185800,
+        "repeats" : false,
+        "running" : true,
+        "start" : {
+          "h" : 13,
+          "m" : 29,
+          "s" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : null
+      },
+      {
+        "end" : {
+          "h" : 14,
+          "m" : 50,
+          "s" : 0
+        },
+        "endWarned" : false,
+        "events" : [
+
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796186940,
+          1796190600
+        ],
+        "name" : "plc.5D81EB62-EC17-4E6B-9F36-9E17028F0BC0",
+        "registeredAt" : 1796187000,
+        "repeats" : false,
+        "running" : true,
+        "start" : {
+          "h" : 13,
+          "m" : 49,
+          "s" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : null
+      }
+    ],
+    "usage" : [
+
+    ]
+  },
+  "notes" : [
+    "place stopped by hand stopped by hand at 12-02 14:00: saved"
+  ],
+  "old" : {
+    "effects" : [
+      {
+        "effect" : {
+          "apps" : [
+            "a1",
+            "a2"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+            "w2"
+          ]
+        },
+        "t" : 1796188200
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a2"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796189400
+      },
+      {
+        "effect" : {
+          "apps" : [
+
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796190600
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a4"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796191260
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a4",
+            "a5"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796192160
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a5"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796193060
+      }
+    ],
+    "looks" : [
+      {
+        "label" : "update",
+        "t" : 1796188200,
+        "view" : {
+          "blockingNow" : [
+            1796190600,
+            64092211200
+          ],
+          "blocks" : [
+            {
+              "access" : "locked(until: 2026-12-02 16:30:00 +0000, reason: ArcHarness.LockReason.atPlace)",
+              "blocking" : true,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "atPlace(latest: 2026-12-02 16:30:00 +0000)",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : true,
+              "canStop" : true,
+              "hold" : null,
+              "id" : "5D81EB62-EC17-4E6B-9F36-9E17028F0BC0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "running(until: 2026-12-02 05:50:00 +0000)",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "0D34E7A9-5743-44A5-A762-E1D31BB18881",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "7D559B0C-5724-48D9-BD3F-C67813454C55",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "3FBA497C-A868-41FE-9BA9-E89BBC6307A9",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "320C5E8E-9FE5-4D63-BE1D-9DF42EB64228",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "off",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796188200,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "still there",
+        "t" : 1796189400,
+        "view" : {
+          "blockingNow" : [
+            1796190600,
+            64092211200
+          ],
+          "blocks" : [
+            {
+              "access" : "locked(until: 2026-12-02 16:30:00 +0000, reason: ArcHarness.LockReason.atPlace)",
+              "blocking" : true,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "atPlace(latest: 2026-12-02 16:30:00 +0000)",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : true,
+              "canStop" : true,
+              "hold" : null,
+              "id" : "5D81EB62-EC17-4E6B-9F36-9E17028F0BC0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "running(until: 2026-12-02 05:50:00 +0000)",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "0D34E7A9-5743-44A5-A762-E1D31BB18881",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "7D559B0C-5724-48D9-BD3F-C67813454C55",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "3FBA497C-A868-41FE-9BA9-E89BBC6307A9",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "320C5E8E-9FE5-4D63-BE1D-9DF42EB64228",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "off",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796189400,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "left the library",
+        "t" : 1796189700,
+        "view" : {
+          "blockingNow" : [
+            1796190600
+          ],
+          "blocks" : [
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : true,
+              "canStop" : true,
+              "hold" : null,
+              "id" : "5D81EB62-EC17-4E6B-9F36-9E17028F0BC0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "running(until: 2026-12-02 05:50:00 +0000)",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "0D34E7A9-5743-44A5-A762-E1D31BB18881",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "7D559B0C-5724-48D9-BD3F-C67813454C55",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "3FBA497C-A868-41FE-9BA9-E89BBC6307A9",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "320C5E8E-9FE5-4D63-BE1D-9DF42EB64228",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "off",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796189700,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "set time over",
+        "t" : 1796190660,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "5D81EB62-EC17-4E6B-9F36-9E17028F0BC0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "0D34E7A9-5743-44A5-A762-E1D31BB18881",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "7D559B0C-5724-48D9-BD3F-C67813454C55",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "3FBA497C-A868-41FE-9BA9-E89BBC6307A9",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "320C5E8E-9FE5-4D63-BE1D-9DF42EB64228",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "off",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796190660,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "back at the park",
+        "t" : 1796191560,
+        "view" : {
+          "blockingNow" : [
+            1796193060
+          ],
+          "blocks" : [
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "5D81EB62-EC17-4E6B-9F36-9E17028F0BC0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "0D34E7A9-5743-44A5-A762-E1D31BB18881",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "locked(until: 2026-12-02 06:31:00 +0000, reason: ArcHarness.LockReason.running)",
+              "blocking" : true,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "7D559B0C-5724-48D9-BD3F-C67813454C55",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "running(until: 2026-12-02 06:31:00 +0000)",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "3FBA497C-A868-41FE-9BA9-E89BBC6307A9",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "320C5E8E-9FE5-4D63-BE1D-9DF42EB64228",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "off",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796191560,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "back at the mall",
+        "t" : 1796192460,
+        "view" : {
+          "blockingNow" : [
+            1796193060,
+            64092211200
+          ],
+          "blocks" : [
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "5D81EB62-EC17-4E6B-9F36-9E17028F0BC0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "0D34E7A9-5743-44A5-A762-E1D31BB18881",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "locked(until: 2026-12-02 06:31:00 +0000, reason: ArcHarness.LockReason.running)",
+              "blocking" : true,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "7D559B0C-5724-48D9-BD3F-C67813454C55",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "running(until: 2026-12-02 06:31:00 +0000)",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : true,
+              "canStop" : true,
+              "hold" : null,
+              "id" : "3FBA497C-A868-41FE-9BA9-E89BBC6307A9",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "atPlace(latest: 2026-12-02 18:16:00 +0000)",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "320C5E8E-9FE5-4D63-BE1D-9DF42EB64228",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "off",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796192460,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "later",
+        "t" : 1796194860,
+        "view" : {
+          "blockingNow" : [
+            64092211200
+          ],
+          "blocks" : [
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "5D81EB62-EC17-4E6B-9F36-9E17028F0BC0",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "0D34E7A9-5743-44A5-A762-E1D31BB18881",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "7D559B0C-5724-48D9-BD3F-C67813454C55",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "away",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : true,
+              "canStop" : true,
+              "hold" : null,
+              "id" : "3FBA497C-A868-41FE-9BA9-E89BBC6307A9",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "atPlace(latest: 2026-12-02 18:16:00 +0000)",
+              "strict" : false
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "320C5E8E-9FE5-4D63-BE1D-9DF42EB64228",
+              "kind" : "place",
+              "level" : 0,
+              "status" : "off",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796194860,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      }
+    ]
+  },
+  "shields" : {
+    "clock" : {
+      "autoTime" : true
+    },
+    "guard" : {
+      "denyRemoval" : true
+    },
+    "slot.0" : {
+      "apps" : [
+        "a1"
+      ],
+      "autoTime" : true,
+      "denyRemoval" : true,
+      "webs" : [
+        "w2"
+      ]
+    },
+    "slot.1" : {
+      "apps" : [
+        "a2"
+      ]
+    }
+  },
+  "steps" : [
+    {
+      "do" : "pass",
+      "minutes" : 20
+    },
+    {
+      "do" : "look",
+      "label" : "still there"
+    },
+    {
+      "block" : "33BC8F37-891D-48E4-AD3F-B0FE35ED5CE0",
+      "do" : "cross",
+      "inside" : false,
+      "spot" : 0
+    },
+    {
+      "do" : "pass",
+      "minutes" : 5
+    },
+    {
+      "do" : "look",
+      "label" : "left the library"
+    },
+    {
+      "do" : "pass",
+      "minutes" : 16
+    },
+    {
+      "do" : "look",
+      "label" : "set time over"
+    },
+    {
+      "block" : "7D559B0C-5724-48D9-BD3F-C67813454C55",
+      "do" : "cross",
+      "inside" : false,
+      "spot" : 0
+    },
+    {
+      "do" : "pass",
+      "minutes" : 10
+    },
+    {
+      "block" : "7D559B0C-5724-48D9-BD3F-C67813454C55",
+      "do" : "cross",
+      "inside" : true,
+      "spot" : 0
+    },
+    {
+      "do" : "pass",
+      "minutes" : 5
+    },
+    {
+      "do" : "look",
+      "label" : "back at the park"
+    },
+    {
+      "block" : "3FBA497C-A868-41FE-9BA9-E89BBC6307A9",
+      "do" : "cross",
+      "inside" : false,
+      "spot" : 0
+    },
+    {
+      "do" : "pass",
+      "minutes" : 10
+    },
+    {
+      "block" : "3FBA497C-A868-41FE-9BA9-E89BBC6307A9",
+      "do" : "cross",
+      "inside" : true,
+      "spot" : 0
+    },
+    {
+      "do" : "pass",
+      "minutes" : 5
+    },
+    {
+      "do" : "look",
+      "label" : "back at the mall"
+    },
+    {
+      "do" : "pass",
+      "minutes" : 40
+    },
+    {
+      "do" : "look",
+      "label" : "later"
+    }
+  ],
+  "timeZone" : "Asia\/Seoul",
+  "version" : "1.1.0",
+  "world" : "places"
+}

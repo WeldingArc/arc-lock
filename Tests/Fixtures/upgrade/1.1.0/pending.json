@@ -1,0 +1,2083 @@
+{
+  "about" : "a looser limit change and a deletion waiting for midnight, a stricter limit change applied mid-day, time-out changes waiting or applied, a schedule changed while free, a reset time change waiting (1.1.0 on)",
+  "blocks" : {
+    "limit deleted" : "26C5F7EC-5ACE-49C5-86F9-CE31D058DA62",
+    "limit made looser" : "AFC69E28-9556-4612-AC04-FC1474C447DC",
+    "limit made stricter" : "C87ECB21-40C3-4494-83CE-1247E6C76EF0",
+    "limit reset time changed" : "2FD9A747-569A-4C80-9F12-D0EEE6B9C07A",
+    "schedule changed" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB",
+    "time-out made looser" : "91EC5C5E-B96F-4DB8-A345-186623DC7049",
+    "time-out made stricter" : "B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2"
+  },
+  "clock" : 1796169900,
+  "defaults" : {
+    "credit.C87ECB21-40C3-4494-83CE-1247E6C76EF0" : {
+      "data" : "eyJkYXkiOjgxNzgzMDAwMCwibWludXRlcyI6MjR9"
+    },
+    "mark.2FD9A747-569A-4C80-9F12-D0EEE6B9C07A" : {
+      "data" : "eyJhdCI6ODE3ODYxODYwLCJsZXZlbCI6MSwiZGF5Ijo4MTc4NDQ0MDB9"
+    },
+    "mark.AFC69E28-9556-4612-AC04-FC1474C447DC" : {
+      "data" : "eyJhdCI6ODE3ODU5MzQwLCJsZXZlbCI6MiwiZGF5Ijo4MTc4MzAwMDB9"
+    },
+    "mark.C87ECB21-40C3-4494-83CE-1247E6C76EF0" : {
+      "data" : "eyJhdCI6ODE3ODYyNDAwLCJsZXZlbCI6OCwiZGF5Ijo4MTc4MzAwMDB9"
+    },
+    "regat.2FD9A747-569A-4C80-9F12-D0EEE6B9C07A" : {
+      "date" : 1796166000
+    },
+    "regat.26C5F7EC-5ACE-49C5-86F9-CE31D058DA62" : {
+      "date" : 1796166000
+    },
+    "regat.91EC5C5E-B96F-4DB8-A345-186623DC7049" : {
+      "date" : 1796166000
+    },
+    "regat.AFC69E28-9556-4612-AC04-FC1474C447DC" : {
+      "date" : 1796166000
+    },
+    "regat.B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2" : {
+      "date" : 1796166000
+    },
+    "regat.C87ECB21-40C3-4494-83CE-1247E6C76EF0" : {
+      "date" : 1796169600
+    },
+    "regat.D922F3C3-716D-49CB-9C84-DBF1A2D296EB" : {
+      "date" : 1796169600
+    },
+    "registration.2FD9A747-569A-4C80-9F12-D0EEE6B9C07A" : {
+      "data" : "eyJsaW1pdCI6NjAsInN0YXJ0Ijp7Im1pbnV0ZSI6MCwiaG91ciI6NH0sImtpbmQiOiJsaW1pdCIsImVuZCI6eyJtaW51dGUiOjU5LCJob3VyIjozfSwic2VsZWN0aW9uIjp7InVudG9rZW5pemVkQ2F0ZWdvcnlJZGVudGlmaWVycyI6W10sInVudG9rZW5pemVkV2ViRG9tYWluSWRlbnRpZmllcnMiOltdLCJjYXRlZ29yeVRva2VucyI6W10sImluY2x1ZGVFbnRpcmVDYXRlZ29yeSI6ZmFsc2UsIndlYkRvbWFpblRva2VucyI6W10sImFwcGxpY2F0aW9uVG9rZW5zIjpbeyJkYXRhIjoiQVFjQW03clorQmMyVlhTVHN0SHdEeTVOYkl1cXllZ0hKa1ZrZzZMQjRQOGVQVng3bXJuWTl4WTFWSE9Tc2REdkRpMU1hNHFweU9jR0pVUmpncUhBM1wvNGRQRnQ2bWJqWDloVTBVM0tSc01cL3VEU3hMYW9tb3grWUZKRU5pZ2FDXC8zdjBjTzFwNW1MZlc5UlF6VW5HUXI4N3REQ3RLYVlpbnh1VUVJMEpoZ0o4PSJ9XSwidW50b2tlbml6ZWRBcHBsaWNhdGlvbklkZW50aWZpZXJzIjpbXX0sInRocmVzaG9sZHMiOnsicDYiOjM2LCJwNCI6MjQsInAyIjoxMiwicDkiOjU0LCJwNSI6MzAsInAxIjo2LCJwNyI6NDIsInAzIjoxOCwibGltaXQiOjYwLCJwOCI6NDh9fQ=="
+    },
+    "registration.26C5F7EC-5ACE-49C5-86F9-CE31D058DA62" : {
+      "data" : "eyJraW5kIjoibGltaXQiLCJsaW1pdCI6NDUsInN0YXJ0Ijp7ImhvdXIiOjAsIm1pbnV0ZSI6MH0sInNlbGVjdGlvbiI6eyJhcHBsaWNhdGlvblRva2VucyI6W3siZGF0YSI6IkFRTUFmNTY5M1BzYU9WaDNsclhVOHhJeFVHK09yY3pyQ2lsSVo0YWx4T01DSVVCZmZwMjgyXC9vWk9GZDJsYlRUOGhFd1QyNk5yTXZxQ1NoSFpvV2t3K0lCSUQ5ZWZaeTcydmtZTjFaMWxMUFM4UkF2VG0yTXE4cnBDQ2RHWllTand1RUFIejVkZkp1NjJmZ1hObFYwazdMUjhBOHVUV3lMcXNub0J5WkZaSU09In1dLCJ1bnRva2VuaXplZEFwcGxpY2F0aW9uSWRlbnRpZmllcnMiOltdLCJ3ZWJEb21haW5Ub2tlbnMiOltdLCJ1bnRva2VuaXplZFdlYkRvbWFpbklkZW50aWZpZXJzIjpbXSwiaW5jbHVkZUVudGlyZUNhdGVnb3J5IjpmYWxzZSwidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwiY2F0ZWdvcnlUb2tlbnMiOltdfSwidGhyZXNob2xkcyI6eyJwOSI6NDAsInA1IjoyMiwicDgiOjM2LCJwNiI6MjcsInAyIjo5LCJwNyI6MzEsInA0IjoxOCwibGltaXQiOjQ1LCJwMyI6MTMsInAxIjo0fSwiZW5kIjp7ImhvdXIiOjIzLCJtaW51dGUiOjU5fX0="
+    },
+    "registration.91EC5C5E-B96F-4DB8-A345-186623DC7049" : {
+      "data" : "eyJsaW1pdCI6MjAsInRocmVzaG9sZHMiOnsibGltaXQiOjIwfSwic2VsZWN0aW9uIjp7ImNhdGVnb3J5VG9rZW5zIjpbXSwidW50b2tlbml6ZWRBcHBsaWNhdGlvbklkZW50aWZpZXJzIjpbXSwid2ViRG9tYWluVG9rZW5zIjpbXSwidW50b2tlbml6ZWRXZWJEb21haW5JZGVudGlmaWVycyI6W10sImluY2x1ZGVFbnRpcmVDYXRlZ29yeSI6ZmFsc2UsInVudG9rZW5pemVkQ2F0ZWdvcnlJZGVudGlmaWVycyI6W10sImFwcGxpY2F0aW9uVG9rZW5zIjpbeyJkYXRhIjoiQVFRQWhxWEU0d0loUUY5K25iemIraGs0VjNhVnROUHlFVEJQYm8yc3krb0pLRWRtaGFURDRnRWdQMTU5bkx2YStSZzNWbldVczlMeEVDOU9iWXlyeXVrSUowWmxoS1BDNFFBZlBsMThtN3JaK0JjMlZYU1RzdEh3RHk1TmJJdXF5ZWdISmtWa2c2TEI0UDhlUFZ4N21yblk5eFkxVkhPU3NkRHZEaTFNYTRvPSJ9XX0sImtpbmQiOiJ0aW1lb3V0IiwiZW5kIjp7ImhvdXIiOjIzLCJtaW51dGUiOjU5fSwic3RhcnQiOnsiaG91ciI6MCwibWludXRlIjowfX0="
+    },
+    "registration.AFC69E28-9556-4612-AC04-FC1474C447DC" : {
+      "data" : "eyJzdGFydCI6eyJob3VyIjowLCJtaW51dGUiOjB9LCJlbmQiOnsiaG91ciI6MjMsIm1pbnV0ZSI6NTl9LCJ0aHJlc2hvbGRzIjp7ImxpbWl0Ijo0NSwicDQiOjE4LCJwMiI6OSwicDEiOjQsInA4IjozNiwicDciOjMxLCJwMyI6MTMsInA5Ijo0MCwicDUiOjIyLCJwNiI6Mjd9LCJsaW1pdCI6NDUsInNlbGVjdGlvbiI6eyJ3ZWJEb21haW5Ub2tlbnMiOltdLCJjYXRlZ29yeVRva2VucyI6W10sImluY2x1ZGVFbnRpcmVDYXRlZ29yeSI6ZmFsc2UsInVudG9rZW5pemVkQ2F0ZWdvcnlJZGVudGlmaWVycyI6W10sInVudG9rZW5pemVkQXBwbGljYXRpb25JZGVudGlmaWVycyI6W10sInVudG9rZW5pemVkV2ViRG9tYWluSWRlbnRpZmllcnMiOltdLCJhcHBsaWNhdGlvblRva2VucyI6W3siZGF0YSI6IkFRRUFjWkN2enUwTUswcHBpS2ZHNVFRalFtR0FuNzdkXC9CczZXWGlYdHRYMEV6SlJjSSt1emV3TEtrbG9oNmJGNUFNaVFXQlwvbnIzYyt4bzVXSGVXdGRUekVqRlFiNDZ0ek9zS0tVaG5ocVhFNHdJaFFGOStuYnpiK2hrNFYzYVZ0TlB5RVRCUGJvMnN5K29KS0VkbWhhVEQ0Z0VnUDE1OW5MdmErUmczVm5VPSJ9XX0sImtpbmQiOiJsaW1pdCJ9"
+    },
+    "registration.B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2" : {
+      "data" : "eyJraW5kIjoidGltZW91dCIsInNlbGVjdGlvbiI6eyJ1bnRva2VuaXplZENhdGVnb3J5SWRlbnRpZmllcnMiOltdLCJ1bnRva2VuaXplZFdlYkRvbWFpbklkZW50aWZpZXJzIjpbXSwiY2F0ZWdvcnlUb2tlbnMiOltdLCJpbmNsdWRlRW50aXJlQ2F0ZWdvcnkiOmZhbHNlLCJ3ZWJEb21haW5Ub2tlbnMiOltdLCJ1bnRva2VuaXplZEFwcGxpY2F0aW9uSWRlbnRpZmllcnMiOltdLCJhcHBsaWNhdGlvblRva2VucyI6W3siZGF0YSI6IkFRVUFqYXpMNmdrb1IyYUZwTVBpQVNBXC9YbjJjdTlyNUdEZFdkWlN6MHZFUUwwNXRqS3ZLNlFnblJtV0VvOExoQUI4K1hYeWJ1dG40RnpaVmRKT3kwZkFQTGsxc2k2cko2QWNtUldTRG9zSGdcL3g0OVhIdWF1ZGozRmpWVWM1S3gwTzhPTFV4cmlxbkk1d1lsUkdPQ29jRGZcL2gwOFczcVp1TmYyRlRSVGNwRT0ifV19LCJzdGFydCI6eyJob3VyIjowLCJtaW51dGUiOjB9LCJlbmQiOnsiaG91ciI6MjMsIm1pbnV0ZSI6NTl9LCJ0aHJlc2hvbGRzIjp7ImxpbWl0IjoyMH0sImxpbWl0IjoyMH0="
+    },
+    "registration.C87ECB21-40C3-4494-83CE-1247E6C76EF0" : {
+      "data" : "eyJzdGFydCI6eyJob3VyIjowLCJtaW51dGUiOjB9LCJzZWxlY3Rpb24iOnsidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwiaW5jbHVkZUVudGlyZUNhdGVnb3J5IjpmYWxzZSwiY2F0ZWdvcnlUb2tlbnMiOltdLCJhcHBsaWNhdGlvblRva2VucyI6W3siZGF0YSI6IkFRSUFlSmUyMWZRVE1sRndqNjdON0FzcVNXaUhwc1hrQXlKQllIK2V2ZHo3R2psWWQ1YTExUE1TTVZCdmpxM002d29wU0dlR3BjVGpBaUZBWDM2ZHZOdjZHVGhYZHBXMDBcL0lSTUU5dWphekw2Z2tvUjJhRnBNUGlBU0FcL1huMmN1OXI1R0RkV2RaU3owdkVRTDA1dGpLdks2UWduUm1XRW84TGhBQjgrWFh3PSJ9XSwidW50b2tlbml6ZWRXZWJEb21haW5JZGVudGlmaWVycyI6W10sInVudG9rZW5pemVkQXBwbGljYXRpb25JZGVudGlmaWVycyI6W10sIndlYkRvbWFpblRva2VucyI6W119LCJraW5kIjoibGltaXQiLCJjcmVkaXREYXkiOjgxNzgzMDAwMCwiZW5kIjp7ImhvdXIiOjIzLCJtaW51dGUiOjU5fSwibGltaXQiOjMwLCJ0aHJlc2hvbGRzIjp7InA5IjozLCJsaW1pdCI6Nn19"
+    },
+    "registration.D922F3C3-716D-49CB-9C84-DBF1A2D296EB" : {
+      "data" : "eyJsaW1pdCI6MCwidGhyZXNob2xkcyI6e30sInNlbGVjdGlvbiI6eyJ1bnRva2VuaXplZFdlYkRvbWFpbklkZW50aWZpZXJzIjpbXSwiYXBwbGljYXRpb25Ub2tlbnMiOlt7ImRhdGEiOiJBUVlBbExQUzhSQXZUbTJNcThycENDZEdaWVNqd3VFQUh6NWRmSnU2MmZnWE5sVjBrN0xSOEE4dVRXeUxxc25vQnlaRlpJT2l3ZURcL0hqMWNlNXE1MlBjV05WUnprckhRN3c0dFRHdUtxY2puQmlWRVk0S2h3TlwvK0hUeGJlcG00MVwvWVZORk55a2JEUDdnMHNTMnFKcU1mbUJTUkRZb0dndjk3OUhEdGFlWmc9In1dLCJ3ZWJEb21haW5Ub2tlbnMiOltdLCJpbmNsdWRlRW50aXJlQ2F0ZWdvcnkiOmZhbHNlLCJ1bnRva2VuaXplZENhdGVnb3J5SWRlbnRpZmllcnMiOltdLCJjYXRlZ29yeVRva2VucyI6W10sInVudG9rZW5pemVkQXBwbGljYXRpb25JZGVudGlmaWVycyI6W119LCJraW5kIjoic2NoZWR1bGUiLCJlbmQiOnsiaG91ciI6MjEsIm1pbnV0ZSI6MH0sInN0YXJ0Ijp7ImhvdXIiOjE5LCJtaW51dGUiOjB9fQ=="
+    },
+    "restart.C87ECB21-40C3-4494-83CE-1247E6C76EF0" : {
+      "date" : 1796169600
+    },
+    "state.v1" : {
+      "data" : "eyJoZWFkc1VwIjp0cnVlLCJvbmJvYXJkZWQiOnRydWUsInN0cmljdFVudGlsIjp7fSwic3RyaWN0TG9jayI6dHJ1ZSwiZGVsZXRpb25Qcm90ZWN0aW9uIjp0cnVlLCJzbG90cyI6eyJEOTIyRjNDMy03MTZELTQ5Q0ItOUM4NC1EQkYxQTJEMjk2RUIiOjUsIjI2QzVGN0VDLTVBQ0UtNDlDNS04NkY5LUNFMzFEMDU4REE2MiI6MiwiQzg3RUNCMjEtNDBDMy00NDk0LTgzQ0UtMTI0N0U2Qzc2RUYwIjoxLCIyRkQ5QTc0Ny01NjlBLTRDODAtOUYxMi1EMEVFRTZCOUMwN0EiOjYsIjkxRUM1QzVFLUI5NkYtNERCOC1BMzQ1LTE4NjYyM0RDNzA0OSI6MywiQjVCMTE3ODQtMzdGQS00RUQ5LUFERTgtQ0M0QzFEREMwMkQyIjo0LCJBRkM2OUUyOC05NTU2LTQ2MTItQUMwNC1GQzE0NzRDNDQ3REMiOjB9LCJsYXN0U2Vzc2lvbk1pbnV0ZXMiOjYwLCJydWxlcyI6W3sic2VsZWN0aW9uIjp7InVudG9rZW5pemVkQ2F0ZWdvcnlJZGVudGlmaWVycyI6W10sImFwcGxpY2F0aW9uVG9rZW5zIjpbeyJkYXRhIjoiQVFFQWNaQ3Z6dTBNSzBwcGlLZkc1UVFqUW1HQW43N2RcL0JzNldYaVh0dFgwRXpKUmNJK3V6ZXdMS2tsb2g2YkY1QU1pUVdCXC9ucjNjK3hvNVdIZVd0ZFR6RWpGUWI0NnR6T3NLS1VobmhxWEU0d0loUUY5K25iemIraGs0VjNhVnROUHlFVEJQYm8yc3krb0pLRWRtaGFURDRnRWdQMTU5bkx2YStSZzNWblU9In1dLCJ1bnRva2VuaXplZFdlYkRvbWFpbklkZW50aWZpZXJzIjpbXSwid2ViRG9tYWluVG9rZW5zIjpbXSwidW50b2tlbml6ZWRBcHBsaWNhdGlvbklkZW50aWZpZXJzIjpbXSwiaW5jbHVkZUVudGlyZUNhdGVnb3J5IjpmYWxzZSwiY2F0ZWdvcnlUb2tlbnMiOltdfSwicGVuZGluZyI6eyJlZmZlY3RpdmVBdCI6ODE3OTE2NDAwLCJzZWxlY3Rpb24iOnsidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwiYXBwbGljYXRpb25Ub2tlbnMiOlt7ImRhdGEiOiJBUUVBY1pDdnp1ME1LMHBwaUtmRzVRUWpRbUdBbjc3ZFwvQnM2V1hpWHR0WDBFekpSY0krdXpld0xLa2xvaDZiRjVBTWlRV0JcL25yM2MreG81V0hlV3RkVHpFakZRYjQ2dHpPc0tLVWhuaHFYRTR3SWhRRjkrbmJ6YitoazRWM2FWdE5QeUVUQlBibzJzeStvSktFZG1oYVRENGdFZ1AxNTluTHZhK1JnM1ZuVT0ifV0sInVudG9rZW5pemVkV2ViRG9tYWluSWRlbnRpZmllcnMiOltdLCJ3ZWJEb21haW5Ub2tlbnMiOltdLCJ1bnRva2VuaXplZEFwcGxpY2F0aW9uSWRlbnRpZmllcnMiOltdLCJpbmNsdWRlRW50aXJlQ2F0ZWdvcnkiOmZhbHNlLCJjYXRlZ29yeVRva2VucyI6W119LCJwbGFuIjp7ImlzT24iOnRydWUsImtpbmQiOiJsaW1pdCIsInJlc2V0QXQiOnsiaG91ciI6MCwibWludXRlIjowfSwibGltaXRNaW51dGVzIjo2MCwidW50aWxMZWF2ZSI6dHJ1ZSwiZGF5cyI6WzEsMyw1LDcsMiw2LDRdLCJicmVha01pbnV0ZXMiOjEwLCJuYW1lIjoiVmlkZW8iLCJkb21haW5zIjpbXSwicGxhY2VNaW51dGVzIjo2MCwic3RyaWN0Ijp0cnVlLCJzdGFydCI6eyJob3VyIjo5LCJtaW51dGUiOjB9LCJlbmQiOnsiaG91ciI6MTcsIm1pbnV0ZSI6MH0sInBsYWNlcyI6W119fSwiY3JlYXRlZEF0Ijo4MTc4NTg4MDAsImlkIjoiQUZDNjlFMjgtOTU1Ni00NjEyLUFDMDQtRkMxNDc0QzQ0N0RDIiwicGxhbiI6eyJpc09uIjp0cnVlLCJraW5kIjoibGltaXQiLCJyZXNldEF0Ijp7ImhvdXIiOjAsIm1pbnV0ZSI6MH0sImxpbWl0TWludXRlcyI6NDUsInVudGlsTGVhdmUiOnRydWUsImRheXMiOlsxLDUsNCwzLDIsNiw3XSwiYnJlYWtNaW51dGVzIjoxMCwibmFtZSI6IlZpZGVvIiwiZG9tYWlucyI6W10sInBsYWNlTWludXRlcyI6NjAsInN0cmljdCI6dHJ1ZSwic3RhcnQiOnsibWludXRlIjowLCJob3VyIjo5fSwiZW5kIjp7Im1pbnV0ZSI6MCwiaG91ciI6MTd9LCJwbGFjZXMiOltdfX0seyJzZWxlY3Rpb24iOnsidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwiYXBwbGljYXRpb25Ub2tlbnMiOlt7ImRhdGEiOiJBUUlBZUplMjFmUVRNbEZ3ajY3TjdBc3FTV2lIcHNYa0F5SkJZSCtldmR6N0dqbFlkNWExMVBNU01WQnZqcTNNNndvcFNHZUdwY1RqQWlGQVgzNmR2TnY2R1RoWGRwVzAwXC9JUk1FOXVqYXpMNmdrb1IyYUZwTVBpQVNBXC9YbjJjdTlyNUdEZFdkWlN6MHZFUUwwNXRqS3ZLNlFnblJtV0VvOExoQUI4K1hYdz0ifV0sInVudG9rZW5pemVkV2ViRG9tYWluSWRlbnRpZmllcnMiOltdLCJ3ZWJEb21haW5Ub2tlbnMiOltdLCJ1bnRva2VuaXplZEFwcGxpY2F0aW9uSWRlbnRpZmllcnMiOltdLCJpbmNsdWRlRW50aXJlQ2F0ZWdvcnkiOmZhbHNlLCJjYXRlZ29yeVRva2VucyI6W119LCJjcmVhdGVkQXQiOjgxNzg1ODgwMCwiaWQiOiJDODdFQ0IyMS00MEMzLTQ0OTQtODNDRS0xMjQ3RTZDNzZFRjAiLCJwbGFuIjp7ImlzT24iOnRydWUsImtpbmQiOiJsaW1pdCIsInJlc2V0QXQiOnsibWludXRlIjowLCJob3VyIjowfSwibGltaXRNaW51dGVzIjozMCwidW50aWxMZWF2ZSI6dHJ1ZSwiZGF5cyI6WzIsNSwzLDEsNiw3LDRdLCJicmVha01pbnV0ZXMiOjEwLCJuYW1lIjoiU29jaWFsIiwiZG9tYWlucyI6W10sInBsYWNlTWludXRlcyI6NjAsInN0cmljdCI6dHJ1ZSwic3RhcnQiOnsibWludXRlIjowLCJob3VyIjo5fSwiZW5kIjp7Im1pbnV0ZSI6MCwiaG91ciI6MTd9LCJwbGFjZXMiOltdfX0seyJzZWxlY3Rpb24iOnsidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwiYXBwbGljYXRpb25Ub2tlbnMiOlt7ImRhdGEiOiJBUU1BZjU2OTNQc2FPVmgzbHJYVTh4SXhVRytPcmN6ckNpbElaNGFseE9NQ0lVQmZmcDI4Mlwvb1pPRmQybGJUVDhoRXdUMjZOck12cUNTaEhab1drdytJQklEOWVmWnk3MnZrWU4xWjFsTFBTOFJBdlRtMk1xOHJwQ0NkR1pZU2p3dUVBSHo1ZGZKdTYyZmdYTmxWMGs3TFI4QTh1VFd5THFzbm9CeVpGWklNPSJ9XSwidW50b2tlbml6ZWRXZWJEb21haW5JZGVudGlmaWVycyI6W10sIndlYkRvbWFpblRva2VucyI6W10sInVudG9rZW5pemVkQXBwbGljYXRpb25JZGVudGlmaWVycyI6W10sImluY2x1ZGVFbnRpcmVDYXRlZ29yeSI6ZmFsc2UsImNhdGVnb3J5VG9rZW5zIjpbXX0sInBlbmRpbmciOnsiZWZmZWN0aXZlQXQiOjgxNzkxNjQwMH0sImNyZWF0ZWRBdCI6ODE3ODU4ODAwLCJpZCI6IjI2QzVGN0VDLTVBQ0UtNDlDNS04NkY5LUNFMzFEMDU4REE2MiIsInBsYW4iOnsiaXNPbiI6dHJ1ZSwia2luZCI6ImxpbWl0IiwicmVzZXRBdCI6eyJob3VyIjowLCJtaW51dGUiOjB9LCJsaW1pdE1pbnV0ZXMiOjQ1LCJ1bnRpbExlYXZlIjp0cnVlLCJkYXlzIjpbNCw3LDUsMSwzLDYsMl0sImJyZWFrTWludXRlcyI6MTAsIm5hbWUiOiJTaG9wIiwiZG9tYWlucyI6W10sInBsYWNlTWludXRlcyI6NjAsInN0cmljdCI6dHJ1ZSwic3RhcnQiOnsiaG91ciI6OSwibWludXRlIjowfSwiZW5kIjp7ImhvdXIiOjE3LCJtaW51dGUiOjB9LCJwbGFjZXMiOltdfX0seyJzZWxlY3Rpb24iOnsidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwiYXBwbGljYXRpb25Ub2tlbnMiOlt7ImRhdGEiOiJBUVFBaHFYRTR3SWhRRjkrbmJ6YitoazRWM2FWdE5QeUVUQlBibzJzeStvSktFZG1oYVRENGdFZ1AxNTluTHZhK1JnM1ZuV1VzOUx4RUM5T2JZeXJ5dWtJSjBabGhLUEM0UUFmUGwxOG03clorQmMyVlhTVHN0SHdEeTVOYkl1cXllZ0hKa1ZrZzZMQjRQOGVQVng3bXJuWTl4WTFWSE9Tc2REdkRpMU1hNG89In1dLCJ1bnRva2VuaXplZFdlYkRvbWFpbklkZW50aWZpZXJzIjpbXSwid2ViRG9tYWluVG9rZW5zIjpbXSwidW50b2tlbml6ZWRBcHBsaWNhdGlvbklkZW50aWZpZXJzIjpbXSwiaW5jbHVkZUVudGlyZUNhdGVnb3J5IjpmYWxzZSwiY2F0ZWdvcnlUb2tlbnMiOltdfSwicGVuZGluZyI6eyJwbGFuIjp7ImlzT24iOnRydWUsImtpbmQiOiJ0aW1lb3V0IiwicmVzZXRBdCI6eyJtaW51dGUiOjAsImhvdXIiOjB9LCJsaW1pdE1pbnV0ZXMiOjMwLCJ1bnRpbExlYXZlIjp0cnVlLCJkYXlzIjpbNyw1LDYsMSwzLDIsNF0sImJyZWFrTWludXRlcyI6MTAsIm5hbWUiOiJDbGlwcyIsImRvbWFpbnMiOltdLCJwbGFjZU1pbnV0ZXMiOjYwLCJzdHJpY3QiOnRydWUsInN0YXJ0Ijp7ImhvdXIiOjksIm1pbnV0ZSI6MH0sImVuZCI6eyJob3VyIjoxNywibWludXRlIjowfSwicGxhY2VzIjpbXX0sInNlbGVjdGlvbiI6eyJ1bnRva2VuaXplZENhdGVnb3J5SWRlbnRpZmllcnMiOltdLCJhcHBsaWNhdGlvblRva2VucyI6W3siZGF0YSI6IkFRUUFocVhFNHdJaFFGOStuYnpiK2hrNFYzYVZ0TlB5RVRCUGJvMnN5K29KS0VkbWhhVEQ0Z0VnUDE1OW5MdmErUmczVm5XVXM5THhFQzlPYll5cnl1a0lKMFpsaEtQQzRRQWZQbDE4bTdyWitCYzJWWFNUc3RId0R5NU5iSXVxeWVnSEprVmtnNkxCNFA4ZVBWeDdtcm5ZOXhZMVZIT1NzZER2RGkxTWE0bz0ifV0sInVudG9rZW5pemVkV2ViRG9tYWluSWRlbnRpZmllcnMiOltdLCJ3ZWJEb21haW5Ub2tlbnMiOltdLCJ1bnRva2VuaXplZEFwcGxpY2F0aW9uSWRlbnRpZmllcnMiOltdLCJpbmNsdWRlRW50aXJlQ2F0ZWdvcnkiOmZhbHNlLCJjYXRlZ29yeVRva2VucyI6W119LCJlZmZlY3RpdmVBdCI6ODE3OTE2NDAwfSwiY3JlYXRlZEF0Ijo4MTc4NTg4MDAsImlkIjoiOTFFQzVDNUUtQjk2Ri00REI4LUEzNDUtMTg2NjIzREM3MDQ5IiwicGxhbiI6eyJpc09uIjp0cnVlLCJraW5kIjoidGltZW91dCIsInJlc2V0QXQiOnsiaG91ciI6MCwibWludXRlIjowfSwibGltaXRNaW51dGVzIjoyMCwidW50aWxMZWF2ZSI6dHJ1ZSwiZGF5cyI6WzQsNiwxLDMsNSw3LDJdLCJicmVha01pbnV0ZXMiOjEwLCJuYW1lIjoiQ2xpcHMiLCJkb21haW5zIjpbXSwicGxhY2VNaW51dGVzIjo2MCwic3RyaWN0Ijp0cnVlLCJzdGFydCI6eyJtaW51dGUiOjAsImhvdXIiOjl9LCJlbmQiOnsibWludXRlIjowLCJob3VyIjoxN30sInBsYWNlcyI6W119fSx7ImlkIjoiQjVCMTE3ODQtMzdGQS00RUQ5LUFERTgtQ0M0QzFEREMwMkQyIiwicGVuZGluZyI6eyJlZmZlY3RpdmVBdCI6ODE3OTE2NDAwLCJzZWxlY3Rpb24iOnsidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwiYXBwbGljYXRpb25Ub2tlbnMiOlt7ImRhdGEiOiJBUVVBamF6TDZna29SMmFGcE1QaUFTQVwvWG4yY3U5cjVHRGRXZFpTejB2RVFMMDV0akt2SzZRZ25SbVdFbzhMaEFCOCtYWHlidXRuNEZ6WlZkSk95MGZBUExrMXNpNnJKNkFjbVJXU0Rvc0hnXC94NDlYSHVhdWRqM0ZqVlVjNUt4ME84T0xVeHJpcW5JNXdZbFJHT0NvY0RmXC9oMDhXM3FadU5mMkZUUlRjcEU9In1dLCJ1bnRva2VuaXplZFdlYkRvbWFpbklkZW50aWZpZXJzIjpbXSwid2ViRG9tYWluVG9rZW5zIjpbXSwidW50b2tlbml6ZWRBcHBsaWNhdGlvbklkZW50aWZpZXJzIjpbXSwiaW5jbHVkZUVudGlyZUNhdGVnb3J5IjpmYWxzZSwiY2F0ZWdvcnlUb2tlbnMiOltdfSwicGxhbiI6eyJpc09uIjp0cnVlLCJraW5kIjoidGltZW91dCIsInJlc2V0QXQiOnsibWludXRlIjowLCJob3VyIjowfSwibGltaXRNaW51dGVzIjoxNSwidW50aWxMZWF2ZSI6dHJ1ZSwiZGF5cyI6WzcsNiwxLDIsNCw1LDNdLCJicmVha01pbnV0ZXMiOjEwLCJuYW1lIjoiQ2hhdCIsImRvbWFpbnMiOltdLCJwbGFjZU1pbnV0ZXMiOjYwLCJzdHJpY3QiOnRydWUsInN0YXJ0Ijp7Im1pbnV0ZSI6MCwiaG91ciI6OX0sImVuZCI6eyJtaW51dGUiOjAsImhvdXIiOjE3fSwicGxhY2VzIjpbXX19LCJzZWxlY3Rpb24iOnsidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwiYXBwbGljYXRpb25Ub2tlbnMiOlt7ImRhdGEiOiJBUVVBamF6TDZna29SMmFGcE1QaUFTQVwvWG4yY3U5cjVHRGRXZFpTejB2RVFMMDV0akt2SzZRZ25SbVdFbzhMaEFCOCtYWHlidXRuNEZ6WlZkSk95MGZBUExrMXNpNnJKNkFjbVJXU0Rvc0hnXC94NDlYSHVhdWRqM0ZqVlVjNUt4ME84T0xVeHJpcW5JNXdZbFJHT0NvY0RmXC9oMDhXM3FadU5mMkZUUlRjcEU9In1dLCJ1bnRva2VuaXplZFdlYkRvbWFpbklkZW50aWZpZXJzIjpbXSwid2ViRG9tYWluVG9rZW5zIjpbXSwidW50b2tlbml6ZWRBcHBsaWNhdGlvbklkZW50aWZpZXJzIjpbXSwiaW5jbHVkZUVudGlyZUNhdGVnb3J5IjpmYWxzZSwiY2F0ZWdvcnlUb2tlbnMiOltdfSwicGxhbiI6eyJpc09uIjp0cnVlLCJraW5kIjoidGltZW91dCIsInJlc2V0QXQiOnsiaG91ciI6MCwibWludXRlIjowfSwibGltaXRNaW51dGVzIjoyMCwidW50aWxMZWF2ZSI6dHJ1ZSwiZGF5cyI6WzcsNiw0LDMsNSwxLDJdLCJicmVha01pbnV0ZXMiOjEwLCJuYW1lIjoiQ2hhdCIsImRvbWFpbnMiOltdLCJwbGFjZU1pbnV0ZXMiOjYwLCJzdHJpY3QiOnRydWUsInN0YXJ0Ijp7ImhvdXIiOjksIm1pbnV0ZSI6MH0sImVuZCI6eyJob3VyIjoxNywibWludXRlIjowfSwicGxhY2VzIjpbXX0sImNyZWF0ZWRBdCI6ODE3ODU4ODAwfSx7ImlkIjoiRDkyMkYzQzMtNzE2RC00OUNCLTlDODQtREJGMUEyRDI5NkVCIiwic2VsZWN0aW9uIjp7InVudG9rZW5pemVkQ2F0ZWdvcnlJZGVudGlmaWVycyI6W10sImFwcGxpY2F0aW9uVG9rZW5zIjpbeyJkYXRhIjoiQVFZQWxMUFM4UkF2VG0yTXE4cnBDQ2RHWllTand1RUFIejVkZkp1NjJmZ1hObFYwazdMUjhBOHVUV3lMcXNub0J5WkZaSU9pd2VEXC9IajFjZTVxNTJQY1dOVlJ6a3JIUTd3NHRUR3VLcWNqbkJpVkVZNEtod05cLytIVHhiZXBtNDFcL1lWTkZOeWtiRFA3ZzBzUzJxSnFNZm1CU1JEWW9HZ3Y5NzlIRHRhZVpnPSJ9XSwidW50b2tlbml6ZWRXZWJEb21haW5JZGVudGlmaWVycyI6W10sIndlYkRvbWFpblRva2VucyI6W10sInVudG9rZW5pemVkQXBwbGljYXRpb25JZGVudGlmaWVycyI6W10sImluY2x1ZGVFbnRpcmVDYXRlZ29yeSI6ZmFsc2UsImNhdGVnb3J5VG9rZW5zIjpbXX0sInBsYW4iOnsic3RhcnQiOnsibWludXRlIjowLCJob3VyIjoxOX0sInBsYWNlTWludXRlcyI6NjAsInVudGlsTGVhdmUiOnRydWUsImxpbWl0TWludXRlcyI6MzAsImRvbWFpbnMiOltdLCJlbmQiOnsibWludXRlIjowLCJob3VyIjoyMX0sIm5hbWUiOiJFdmVuaW5nIiwic3RyaWN0IjpmYWxzZSwiaXNPbiI6dHJ1ZSwiZGF5cyI6WzQsMiw2LDUsNywxLDNdLCJraW5kIjoic2NoZWR1bGUiLCJyZXNldEF0Ijp7ImhvdXIiOjAsIm1pbnV0ZSI6MH0sInBsYWNlcyI6W10sImJyZWFrTWludXRlcyI6MTB9LCJjcmVhdGVkQXQiOjgxNzg1ODgwMH0seyJpZCI6IjJGRDlBNzQ3LTU2OUEtNEM4MC05RjEyLUQwRUVFNkI5QzA3QSIsInBlbmRpbmciOnsicGxhbiI6eyJzdGFydCI6eyJtaW51dGUiOjAsImhvdXIiOjl9LCJwbGFjZU1pbnV0ZXMiOjYwLCJ1bnRpbExlYXZlIjp0cnVlLCJsaW1pdE1pbnV0ZXMiOjYwLCJkb21haW5zIjpbXSwiZW5kIjp7Im1pbnV0ZSI6MCwiaG91ciI6MTd9LCJuYW1lIjoiTGF0ZSIsInN0cmljdCI6dHJ1ZSwiaXNPbiI6dHJ1ZSwiZGF5cyI6WzYsMiwxLDcsNCwzLDVdLCJraW5kIjoibGltaXQiLCJyZXNldEF0Ijp7ImhvdXIiOjUsIm1pbnV0ZSI6MH0sInBsYWNlcyI6W10sImJyZWFrTWludXRlcyI6MTB9LCJzZWxlY3Rpb24iOnsidW50b2tlbml6ZWRDYXRlZ29yeUlkZW50aWZpZXJzIjpbXSwiYXBwbGljYXRpb25Ub2tlbnMiOlt7ImRhdGEiOiJBUWNBbTdyWitCYzJWWFNUc3RId0R5NU5iSXVxeWVnSEprVmtnNkxCNFA4ZVBWeDdtcm5ZOXhZMVZIT1NzZER2RGkxTWE0cXB5T2NHSlVSamdxSEEzXC80ZFBGdDZtYmpYOWhVMFUzS1JzTVwvdURTeExhb21veCtZRkpFTmlnYUNcLzN2MGNPMXA1bUxmVzlSUXpVbkdRcjg3dERDdEthWWlueHVVRUkwSmhnSjg9In1dLCJ1bnRva2VuaXplZFdlYkRvbWFpbklkZW50aWZpZXJzIjpbXSwid2ViRG9tYWluVG9rZW5zIjpbXSwidW50b2tlbml6ZWRBcHBsaWNhdGlvbklkZW50aWZpZXJzIjpbXSwiaW5jbHVkZUVudGlyZUNhdGVnb3J5IjpmYWxzZSwiY2F0ZWdvcnlUb2tlbnMiOltdfSwiZWZmZWN0aXZlQXQiOjgxNzkzMDgwMH0sInNlbGVjdGlvbiI6eyJ1bnRva2VuaXplZENhdGVnb3J5SWRlbnRpZmllcnMiOltdLCJhcHBsaWNhdGlvblRva2VucyI6W3siZGF0YSI6IkFRY0FtN3JaK0JjMlZYU1RzdEh3RHk1TmJJdXF5ZWdISmtWa2c2TEI0UDhlUFZ4N21yblk5eFkxVkhPU3NkRHZEaTFNYTRxcHlPY0dKVVJqZ3FIQTNcLzRkUEZ0Nm1ialg5aFUwVTNLUnNNXC91RFN4TGFvbW94K1lGSkVOaWdhQ1wvM3YwY08xcDVtTGZXOVJRelVuR1FyODd0REN0S2FZaW54dVVFSTBKaGdKOD0ifV0sInVudG9rZW5pemVkV2ViRG9tYWluSWRlbnRpZmllcnMiOltdLCJ3ZWJEb21haW5Ub2tlbnMiOltdLCJ1bnRva2VuaXplZEFwcGxpY2F0aW9uSWRlbnRpZmllcnMiOltdLCJpbmNsdWRlRW50aXJlQ2F0ZWdvcnkiOmZhbHNlLCJjYXRlZ29yeVRva2VucyI6W119LCJwbGFuIjp7InN0YXJ0Ijp7Im1pbnV0ZSI6MCwiaG91ciI6OX0sInBsYWNlTWludXRlcyI6NjAsInVudGlsTGVhdmUiOnRydWUsImxpbWl0TWludXRlcyI6NjAsImRvbWFpbnMiOltdLCJlbmQiOnsibWludXRlIjowLCJob3VyIjoxN30sIm5hbWUiOiJMYXRlIiwic3RyaWN0Ijp0cnVlLCJpc09uIjp0cnVlLCJkYXlzIjpbNyw0LDEsMiwzLDUsNl0sImtpbmQiOiJsaW1pdCIsInJlc2V0QXQiOnsiaG91ciI6NCwibWludXRlIjowfSwicGxhY2VzIjpbXSwiYnJlYWtNaW51dGVzIjoxMH0sImNyZWF0ZWRBdCI6ODE3ODU4ODAwfV19"
+    }
+  },
+  "ios" : {
+    "monitors" : [
+      {
+        "end" : {
+          "h" : 23,
+          "m" : 59
+        },
+        "endWarned" : false,
+        "events" : [
+
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796137200,
+          1796223540
+        ],
+        "name" : "daily",
+        "registeredAt" : 1796166000,
+        "repeats" : true,
+        "running" : true,
+        "start" : {
+          "h" : 0,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : null
+      },
+      {
+        "end" : {
+          "h" : 23,
+          "m" : 59
+        },
+        "endWarned" : false,
+        "events" : [
+          {
+            "apps" : [
+              "a3"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 45,
+            "name" : "limit",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a3"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 4,
+            "name" : "p1",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a3"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 9,
+            "name" : "p2",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a3"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 13,
+            "name" : "p3",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a3"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 18,
+            "name" : "p4",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a3"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 22,
+            "name" : "p5",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a3"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 27,
+            "name" : "p6",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a3"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 31,
+            "name" : "p7",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a3"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 36,
+            "name" : "p8",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a3"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 40,
+            "name" : "p9",
+            "past" : false,
+            "webs" : [
+
+            ]
+          }
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796137200,
+          1796223540
+        ],
+        "name" : "rule.26C5F7EC-5ACE-49C5-86F9-CE31D058DA62",
+        "registeredAt" : 1796166000,
+        "repeats" : true,
+        "running" : true,
+        "start" : {
+          "h" : 0,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : {
+          "m" : 5
+        }
+      },
+      {
+        "end" : {
+          "h" : 3,
+          "m" : 59
+        },
+        "endWarned" : false,
+        "events" : [
+          {
+            "apps" : [
+              "a7"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 60,
+            "name" : "limit",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a7"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 6,
+            "name" : "p1",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a7"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 12,
+            "name" : "p2",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a7"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 18,
+            "name" : "p3",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a7"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 24,
+            "name" : "p4",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a7"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 30,
+            "name" : "p5",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a7"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 36,
+            "name" : "p6",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a7"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 42,
+            "name" : "p7",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a7"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 48,
+            "name" : "p8",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a7"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 54,
+            "name" : "p9",
+            "past" : false,
+            "webs" : [
+
+            ]
+          }
+        ],
+        "fired" : [
+          "p1"
+        ],
+        "interval" : [
+          1796151600,
+          1796237940
+        ],
+        "name" : "rule.2FD9A747-569A-4C80-9F12-D0EEE6B9C07A",
+        "registeredAt" : 1796166000,
+        "repeats" : true,
+        "running" : true,
+        "start" : {
+          "h" : 4,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+          "p1",
+          "p2"
+        ],
+        "warning" : {
+          "m" : 5
+        }
+      },
+      {
+        "end" : {
+          "h" : 23,
+          "m" : 59
+        },
+        "endWarned" : false,
+        "events" : [
+          {
+            "apps" : [
+              "a4"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 20,
+            "name" : "limit",
+            "past" : false,
+            "webs" : [
+
+            ]
+          }
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796137200,
+          1796223540
+        ],
+        "name" : "rule.91EC5C5E-B96F-4DB8-A345-186623DC7049",
+        "registeredAt" : 1796166000,
+        "repeats" : true,
+        "running" : true,
+        "start" : {
+          "h" : 0,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : {
+          "m" : 1
+        }
+      },
+      {
+        "end" : {
+          "h" : 23,
+          "m" : 59
+        },
+        "endWarned" : false,
+        "events" : [
+          {
+            "apps" : [
+              "a1"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 45,
+            "name" : "limit",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a1"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 4,
+            "name" : "p1",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a1"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 9,
+            "name" : "p2",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a1"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 13,
+            "name" : "p3",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a1"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 18,
+            "name" : "p4",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a1"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 22,
+            "name" : "p5",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a1"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 27,
+            "name" : "p6",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a1"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 31,
+            "name" : "p7",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a1"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 36,
+            "name" : "p8",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a1"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 40,
+            "name" : "p9",
+            "past" : false,
+            "webs" : [
+
+            ]
+          }
+        ],
+        "fired" : [
+          "p1",
+          "p2"
+        ],
+        "interval" : [
+          1796137200,
+          1796223540
+        ],
+        "name" : "rule.AFC69E28-9556-4612-AC04-FC1474C447DC",
+        "registeredAt" : 1796166000,
+        "repeats" : true,
+        "running" : true,
+        "start" : {
+          "h" : 0,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+          "p2",
+          "p3"
+        ],
+        "warning" : {
+          "m" : 5
+        }
+      },
+      {
+        "end" : {
+          "h" : 23,
+          "m" : 59
+        },
+        "endWarned" : false,
+        "events" : [
+          {
+            "apps" : [
+              "a5"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 20,
+            "name" : "limit",
+            "past" : false,
+            "webs" : [
+
+            ]
+          }
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796137200,
+          1796223540
+        ],
+        "name" : "rule.B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2",
+        "registeredAt" : 1796166000,
+        "repeats" : true,
+        "running" : true,
+        "start" : {
+          "h" : 0,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : {
+          "m" : 1
+        }
+      },
+      {
+        "end" : {
+          "h" : 23,
+          "m" : 59
+        },
+        "endWarned" : false,
+        "events" : [
+          {
+            "apps" : [
+              "a2"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 6,
+            "name" : "limit",
+            "past" : false,
+            "webs" : [
+
+            ]
+          },
+          {
+            "apps" : [
+              "a2"
+            ],
+            "cats" : [
+
+            ],
+            "minutes" : 3,
+            "name" : "p9",
+            "past" : false,
+            "webs" : [
+
+            ]
+          }
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796137200,
+          1796223540
+        ],
+        "name" : "rule.C87ECB21-40C3-4494-83CE-1247E6C76EF0",
+        "registeredAt" : 1796169600,
+        "repeats" : true,
+        "running" : true,
+        "start" : {
+          "h" : 0,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : null
+      },
+      {
+        "end" : {
+          "h" : 21,
+          "m" : 0
+        },
+        "endWarned" : false,
+        "events" : [
+
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796205600,
+          1796212800
+        ],
+        "name" : "rule.D922F3C3-716D-49CB-9C84-DBF1A2D296EB",
+        "registeredAt" : 1796169600,
+        "repeats" : true,
+        "running" : false,
+        "start" : {
+          "h" : 19,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : {
+          "m" : 5
+        }
+      }
+    ],
+    "usage" : [
+      [
+        "app1",
+        1796166000
+      ],
+      [
+        "app1",
+        1796166060
+      ],
+      [
+        "app1",
+        1796166120
+      ],
+      [
+        "app1",
+        1796166180
+      ],
+      [
+        "app1",
+        1796166240
+      ],
+      [
+        "app1",
+        1796166300
+      ],
+      [
+        "app1",
+        1796166360
+      ],
+      [
+        "app1",
+        1796166420
+      ],
+      [
+        "app1",
+        1796166480
+      ],
+      [
+        "app1",
+        1796166540
+      ],
+      [
+        "app2",
+        1796166600
+      ],
+      [
+        "app2",
+        1796166660
+      ],
+      [
+        "app2",
+        1796166720
+      ],
+      [
+        "app2",
+        1796166780
+      ],
+      [
+        "app2",
+        1796166840
+      ],
+      [
+        "app2",
+        1796166900
+      ],
+      [
+        "app2",
+        1796166960
+      ],
+      [
+        "app2",
+        1796167020
+      ],
+      [
+        "app2",
+        1796167080
+      ],
+      [
+        "app2",
+        1796167140
+      ],
+      [
+        "app2",
+        1796167200
+      ],
+      [
+        "app2",
+        1796167260
+      ],
+      [
+        "app2",
+        1796167320
+      ],
+      [
+        "app2",
+        1796167380
+      ],
+      [
+        "app2",
+        1796167440
+      ],
+      [
+        "app2",
+        1796167500
+      ],
+      [
+        "app2",
+        1796167560
+      ],
+      [
+        "app2",
+        1796167620
+      ],
+      [
+        "app2",
+        1796167680
+      ],
+      [
+        "app2",
+        1796167740
+      ],
+      [
+        "app2",
+        1796167800
+      ],
+      [
+        "app2",
+        1796167860
+      ],
+      [
+        "app2",
+        1796167920
+      ],
+      [
+        "app2",
+        1796167980
+      ],
+      [
+        "app2",
+        1796168040
+      ],
+      [
+        "app4",
+        1796168100
+      ],
+      [
+        "app4",
+        1796168160
+      ],
+      [
+        "app4",
+        1796168220
+      ],
+      [
+        "app4",
+        1796168280
+      ],
+      [
+        "app4",
+        1796168340
+      ],
+      [
+        "app5",
+        1796168400
+      ],
+      [
+        "app5",
+        1796168460
+      ],
+      [
+        "app5",
+        1796168520
+      ],
+      [
+        "app5",
+        1796168580
+      ],
+      [
+        "app5",
+        1796168640
+      ],
+      [
+        "app7",
+        1796168700
+      ],
+      [
+        "app7",
+        1796168760
+      ],
+      [
+        "app7",
+        1796168820
+      ],
+      [
+        "app7",
+        1796168880
+      ],
+      [
+        "app7",
+        1796168940
+      ],
+      [
+        "app7",
+        1796169000
+      ],
+      [
+        "app7",
+        1796169060
+      ],
+      [
+        "app7",
+        1796169120
+      ],
+      [
+        "app7",
+        1796169180
+      ],
+      [
+        "app7",
+        1796169240
+      ]
+    ]
+  },
+  "notes" : [
+    "limit made looser edited at 12-02 09:00: scheduled(2026-12-02 15:00:00 +0000)",
+    "limit made stricter edited at 12-02 09:00: saved",
+    "limit deleted deleted at 12-02 09:00: scheduled(2026-12-02 15:00:00 +0000)",
+    "time-out made looser edited at 12-02 09:00: scheduled(2026-12-02 15:00:00 +0000)",
+    "time-out made stricter edited at 12-02 09:00: scheduled(2026-12-02 15:00:00 +0000)",
+    "schedule changed edited at 12-02 09:00: saved",
+    "limit reset time changed edited at 12-02 09:00: scheduled(2026-12-02 19:00:00 +0000)"
+  ],
+  "old" : {
+    "effects" : [
+      {
+        "effect" : {
+          "apps" : [
+
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796169900
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a2"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796170260
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a1",
+            "a2"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796172600
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a1",
+            "a2",
+            "a5"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796174100
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a1",
+            "a2"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796174700
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a1",
+            "a2",
+            "a4"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796175300
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a1",
+            "a2"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796175900
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a1",
+            "a2",
+            "a6"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796205600
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a1",
+            "a2"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796212800
+      },
+      {
+        "effect" : {
+          "apps" : [
+
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796223540
+      },
+      {
+        "effect" : {
+          "apps" : [
+            "a4"
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796231700
+      },
+      {
+        "effect" : {
+          "apps" : [
+
+          ],
+          "autoTime" : true,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796232300
+      }
+    ],
+    "looks" : [
+      {
+        "label" : "update",
+        "t" : 1796169900,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "AFC69E28-9556-4612-AC04-FC1474C447DC",
+              "kind" : "limit",
+              "level" : 2,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "C87ECB21-40C3-4494-83CE-1247E6C76EF0",
+              "kind" : "limit",
+              "level" : 8,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "26C5F7EC-5ACE-49C5-86F9-CE31D058DA62",
+              "kind" : "limit",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "91EC5C5E-B96F-4DB8-A345-186623DC7049",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB",
+              "kind" : "schedule",
+              "level" : 0,
+              "status" : "waiting(next: Optional(2026-12-02 10:00:00 +0000))",
+              "strict" : false
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 19:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "2FD9A747-569A-4C80-9F12-D0EEE6B9C07A",
+              "kind" : "limit",
+              "level" : 1,
+              "status" : "counting",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : {
+            "at" : 1796205600,
+            "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB"
+          },
+          "now" : 1796169900,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "used up",
+        "t" : 1796173200,
+        "view" : {
+          "blockingNow" : [
+            1796223600,
+            1796223600
+          ],
+          "blocks" : [
+            {
+              "access" : "locked(until: 2026-12-02 15:00:00 +0000, reason: ArcHarness.LockReason.reached)",
+              "blocking" : true,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "AFC69E28-9556-4612-AC04-FC1474C447DC",
+              "kind" : "limit",
+              "level" : 10,
+              "status" : "reached(until: 2026-12-02 15:00:00 +0000)",
+              "strict" : true
+            },
+            {
+              "access" : "locked(until: 2026-12-02 15:00:00 +0000, reason: ArcHarness.LockReason.reached)",
+              "blocking" : true,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "C87ECB21-40C3-4494-83CE-1247E6C76EF0",
+              "kind" : "limit",
+              "level" : 10,
+              "status" : "reached(until: 2026-12-02 15:00:00 +0000)",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "26C5F7EC-5ACE-49C5-86F9-CE31D058DA62",
+              "kind" : "limit",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "91EC5C5E-B96F-4DB8-A345-186623DC7049",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB",
+              "kind" : "schedule",
+              "level" : 0,
+              "status" : "waiting(next: Optional(2026-12-02 10:00:00 +0000))",
+              "strict" : false
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 19:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "2FD9A747-569A-4C80-9F12-D0EEE6B9C07A",
+              "kind" : "limit",
+              "level" : 1,
+              "status" : "counting",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : {
+            "at" : 1796205600,
+            "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB"
+          },
+          "now" : 1796173200,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "time-outs",
+        "t" : 1796176200,
+        "view" : {
+          "blockingNow" : [
+            1796223600,
+            1796223600
+          ],
+          "blocks" : [
+            {
+              "access" : "locked(until: 2026-12-02 15:00:00 +0000, reason: ArcHarness.LockReason.reached)",
+              "blocking" : true,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "AFC69E28-9556-4612-AC04-FC1474C447DC",
+              "kind" : "limit",
+              "level" : 10,
+              "status" : "reached(until: 2026-12-02 15:00:00 +0000)",
+              "strict" : true
+            },
+            {
+              "access" : "locked(until: 2026-12-02 15:00:00 +0000, reason: ArcHarness.LockReason.reached)",
+              "blocking" : true,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "C87ECB21-40C3-4494-83CE-1247E6C76EF0",
+              "kind" : "limit",
+              "level" : 10,
+              "status" : "reached(until: 2026-12-02 15:00:00 +0000)",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "26C5F7EC-5ACE-49C5-86F9-CE31D058DA62",
+              "kind" : "limit",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "91EC5C5E-B96F-4DB8-A345-186623DC7049",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB",
+              "kind" : "schedule",
+              "level" : 0,
+              "status" : "waiting(next: Optional(2026-12-02 10:00:00 +0000))",
+              "strict" : false
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 19:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "2FD9A747-569A-4C80-9F12-D0EEE6B9C07A",
+              "kind" : "limit",
+              "level" : 1,
+              "status" : "counting",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : {
+            "at" : 1796205600,
+            "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB"
+          },
+          "now" : 1796176200,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "evening",
+        "t" : 1796208600,
+        "view" : {
+          "blockingNow" : [
+            1796212800,
+            1796223600,
+            1796223600
+          ],
+          "blocks" : [
+            {
+              "access" : "locked(until: 2026-12-02 15:00:00 +0000, reason: ArcHarness.LockReason.reached)",
+              "blocking" : true,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "AFC69E28-9556-4612-AC04-FC1474C447DC",
+              "kind" : "limit",
+              "level" : 10,
+              "status" : "reached(until: 2026-12-02 15:00:00 +0000)",
+              "strict" : true
+            },
+            {
+              "access" : "locked(until: 2026-12-02 15:00:00 +0000, reason: ArcHarness.LockReason.reached)",
+              "blocking" : true,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "C87ECB21-40C3-4494-83CE-1247E6C76EF0",
+              "kind" : "limit",
+              "level" : 10,
+              "status" : "reached(until: 2026-12-02 15:00:00 +0000)",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "26C5F7EC-5ACE-49C5-86F9-CE31D058DA62",
+              "kind" : "limit",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "91EC5C5E-B96F-4DB8-A345-186623DC7049",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : true,
+              "canStop" : true,
+              "hold" : null,
+              "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB",
+              "kind" : "schedule",
+              "level" : 0,
+              "status" : "running(until: 2026-12-02 12:00:00 +0000)",
+              "strict" : false
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 19:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "2FD9A747-569A-4C80-9F12-D0EEE6B9C07A",
+              "kind" : "limit",
+              "level" : 1,
+              "status" : "counting",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796208600,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "after midnight",
+        "t" : 1796226900,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "AFC69E28-9556-4612-AC04-FC1474C447DC",
+              "kind" : "limit",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "C87ECB21-40C3-4494-83CE-1247E6C76EF0",
+              "kind" : "limit",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "91EC5C5E-B96F-4DB8-A345-186623DC7049",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB",
+              "kind" : "schedule",
+              "level" : 0,
+              "status" : "waiting(next: Optional(2026-12-03 10:00:00 +0000))",
+              "strict" : false
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 19:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "2FD9A747-569A-4C80-9F12-D0EEE6B9C07A",
+              "kind" : "limit",
+              "level" : 1,
+              "status" : "counting",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : {
+            "at" : 1796292000,
+            "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB"
+          },
+          "now" : 1796226900,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "after 04:00",
+        "t" : 1796239500,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "AFC69E28-9556-4612-AC04-FC1474C447DC",
+              "kind" : "limit",
+              "level" : 8,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "C87ECB21-40C3-4494-83CE-1247E6C76EF0",
+              "kind" : "limit",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "91EC5C5E-B96F-4DB8-A345-186623DC7049",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB",
+              "kind" : "schedule",
+              "level" : 0,
+              "status" : "waiting(next: Optional(2026-12-03 10:00:00 +0000))",
+              "strict" : false
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-02 20:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "2FD9A747-569A-4C80-9F12-D0EEE6B9C07A",
+              "kind" : "limit",
+              "level" : 3,
+              "status" : "counting",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : {
+            "at" : 1796292000,
+            "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB"
+          },
+          "now" : 1796239500,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "after 05:00",
+        "t" : 1796241900,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "AFC69E28-9556-4612-AC04-FC1474C447DC",
+              "kind" : "limit",
+              "level" : 8,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "C87ECB21-40C3-4494-83CE-1247E6C76EF0",
+              "kind" : "limit",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "91EC5C5E-B96F-4DB8-A345-186623DC7049",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 15:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "B5B11784-37FA-4ED9-ADE8-CC4C1DDC02D2",
+              "kind" : "timeout",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            },
+            {
+              "access" : "free",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB",
+              "kind" : "schedule",
+              "level" : 0,
+              "status" : "waiting(next: Optional(2026-12-03 10:00:00 +0000))",
+              "strict" : false
+            },
+            {
+              "access" : "stricterOnly(loosenFrom: 2026-12-03 20:00:00 +0000)",
+              "blocking" : false,
+              "canStop" : false,
+              "hold" : null,
+              "id" : "2FD9A747-569A-4C80-9F12-D0EEE6B9C07A",
+              "kind" : "limit",
+              "level" : 0,
+              "status" : "counting",
+              "strict" : true
+            }
+          ],
+          "deletionProtection" : true,
+          "held" : [
+
+          ],
+          "lockInActive" : false,
+          "nextStart" : {
+            "at" : 1796292000,
+            "id" : "D922F3C3-716D-49CB-9C84-DBF1A2D296EB"
+          },
+          "now" : 1796241900,
+          "session" : null,
+          "sessionHeld" : false,
+          "strictLock" : true
+        }
+      }
+    ]
+  },
+  "shields" : {
+    "clock" : {
+      "autoTime" : true
+    },
+    "guard" : {
+      "denyRemoval" : true
+    }
+  },
+  "steps" : [
+    {
+      "do" : "use",
+      "minutes" : 10,
+      "thing" : "app2"
+    },
+    {
+      "do" : "use",
+      "minutes" : 45,
+      "thing" : "app1"
+    },
+    {
+      "do" : "look",
+      "label" : "used up"
+    },
+    {
+      "do" : "use",
+      "minutes" : 20,
+      "thing" : "app5"
+    },
+    {
+      "do" : "use",
+      "minutes" : 30,
+      "thing" : "app4"
+    },
+    {
+      "do" : "look",
+      "label" : "time-outs"
+    },
+    {
+      "do" : "pass",
+      "minutes" : 540
+    },
+    {
+      "do" : "look",
+      "label" : "evening"
+    },
+    {
+      "do" : "pass",
+      "minutes" : 305
+    },
+    {
+      "do" : "look",
+      "label" : "after midnight"
+    },
+    {
+      "do" : "use",
+      "minutes" : 50,
+      "thing" : "app1"
+    },
+    {
+      "do" : "use",
+      "minutes" : 35,
+      "thing" : "app4"
+    },
+    {
+      "do" : "use",
+      "minutes" : 10,
+      "thing" : "app3"
+    },
+    {
+      "do" : "pass",
+      "minutes" : 95
+    },
+    {
+      "do" : "use",
+      "minutes" : 20,
+      "thing" : "app7"
+    },
+    {
+      "do" : "look",
+      "label" : "after 04:00"
+    },
+    {
+      "do" : "pass",
+      "minutes" : 40
+    },
+    {
+      "do" : "look",
+      "label" : "after 05:00"
+    }
+  ],
+  "timeZone" : "Asia\/Seoul",
+  "version" : "1.1.0",
+  "world" : "pending"
+}

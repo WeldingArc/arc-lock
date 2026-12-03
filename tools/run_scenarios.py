@@ -7,7 +7,8 @@
    `private`s opened for the tests. The real files are never changed.
 2. Compiles it with Tests/Harness/*.swift for the iOS Simulator (the fakes there shadow DeviceActivityCenter,
    ManagedSettingsStore, AuthorizationCenter, notifications and UIApplication).
-3. Runs it inside a booted simulator (`simctl spawn`), booting one if none is, and shuts that one down afterwards.
+3. Runs it inside a simulator (`simctl spawn`): $HARNESS_SIM (a UDID) if set, else a booted one, else it boots an
+   iPhone; one it booted is shut down afterwards.
 """
 import os
 import pathlib
@@ -60,6 +61,7 @@ def prepare():
     files.append(str(helpers))
     files += sorted(str(p) for p in (root / "Tests" / "Fakes").glob("*.swift"))
     files += sorted(str(p) for p in (root / "Tests" / "Harness").glob("*.swift"))
+    files.append(str(root / "Tests" / "Upgrade" / "Common.swift"))      # shared with the upgrade fixtures' writer
     return files
 
 
@@ -77,6 +79,15 @@ def build(files):
 
 
 def simulator():
+    # $HARNESS_SIM: a simulator of its own (another session's booted one may be running its UI tests, and two harness
+    # runs in one simulator would share, and wipe, the same saved data)
+    own = os.environ.get("HARNESS_SIM")
+    if own:
+        state = subprocess.check_output(["xcrun", "simctl", "list", "devices"], text=True)
+        if re.search(re.escape(own) + r"\) \(Booted\)", state):
+            return own, False
+        subprocess.check_call(["xcrun", "simctl", "boot", own])
+        return own, True
     listing = subprocess.check_output(["xcrun", "simctl", "list", "devices", "booted"], text=True)
     m = re.search(r"\(([0-9A-F-]{36})\) \(Booted\)", listing)
     if m:
@@ -102,9 +113,12 @@ def main():
     try:
         # everything in Seoul (no daylight saving), then the daylight-saving scenarios in Los Angeles
         for zone in [tz, "America/Los_Angeles"]:
-            env = dict(os.environ, SIMCTL_CHILD_TZ=zone, SIMCTL_CHILD_HARNESS_FIXTURES=fixtures)
+            env = dict(os.environ, SIMCTL_CHILD_TZ=zone, SIMCTL_CHILD_HARNESS_FIXTURES=fixtures,
+                       SIMCTL_CHILD_HARNESS_UPGRADE=str(root / "Tests" / "Fixtures" / "upgrade"))
             if "HARNESS_VERBOSE" in os.environ:
                 env["SIMCTL_CHILD_HARNESS_VERBOSE"] = "1"
+            if "HARNESS_UPGRADE_DUMP" in os.environ:          # see Tests/Harness/Upgrades.swift
+                env["SIMCTL_CHILD_HARNESS_UPGRADE_DUMP"] = os.environ["HARNESS_UPGRADE_DUMP"]
             r = subprocess.run(["xcrun", "simctl", "spawn", udid, str(exe)] + args, env=env)
             code = max(code, r.returncode)
             if zone == "America/Los_Angeles" or tz == "America/Los_Angeles":

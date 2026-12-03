@@ -1,0 +1,188 @@
+{
+  "about" : "no blocks; Strict lock and deletion protection switched off, heads-ups off, theme Paper, a 90-minute Block now used before",
+  "blocks" : {
+
+  },
+  "clock" : 1796188200,
+  "defaults" : {
+    "state.v1" : {
+      "data" : "eyJkZWxldGlvblByb3RlY3Rpb25PZmZBdCI6ODE3OTE2NDAwLCJsYXN0U2Vzc2lvblNlbGVjdGlvbiI6eyJ1bnRva2VuaXplZENhdGVnb3J5SWRlbnRpZmllcnMiOltdLCJ3ZWJEb21haW5Ub2tlbnMiOlt7ImRhdGEiOiJBZ0VBZnAyODJcL29aT0ZkMmxiVFQ4aEV3VDI2TnJNdnFDU2hIWm9Xa3crSUJJRDllZlp5NzJ2a1lOMVoxbExQUzhSQXZUbTJNcThycENDZEdaWVNqd3VFQUh6NWRmSnU2MmZnWE5sVjBrN0xSOEE4dVRXeUxxc25vQnlaRlpJT2l3ZURcL0hqMWNlNXE1MlBjV05WUnprckhRN3c0dFRHdUtxY2puQmlWRVk0ST0ifV0sImNhdGVnb3J5VG9rZW5zIjpbXSwidW50b2tlbml6ZWRXZWJEb21haW5JZGVudGlmaWVycyI6W10sInVudG9rZW5pemVkQXBwbGljYXRpb25JZGVudGlmaWVycyI6W10sImluY2x1ZGVFbnRpcmVDYXRlZ29yeSI6ZmFsc2UsImFwcGxpY2F0aW9uVG9rZW5zIjpbeyJkYXRhIjoiQVFNQWY1NjkzUHNhT1ZoM2xyWFU4eEl4VUcrT3JjenJDaWxJWjRhbHhPTUNJVUJmZnAyODJcL29aT0ZkMmxiVFQ4aEV3VDI2TnJNdnFDU2hIWm9Xa3crSUJJRDllZlp5NzJ2a1lOMVoxbExQUzhSQXZUbTJNcThycENDZEdaWVNqd3VFQUh6NWRmSnU2MmZnWE5sVjBrN0xSOEE4dVRXeUxxc25vQnlaRlpJTT0ifSx7ImRhdGEiOiJBUVFBaHFYRTR3SWhRRjkrbmJ6YitoazRWM2FWdE5QeUVUQlBibzJzeStvSktFZG1oYVRENGdFZ1AxNTluTHZhK1JnM1ZuV1VzOUx4RUM5T2JZeXJ5dWtJSjBabGhLUEM0UUFmUGwxOG03clorQmMyVlhTVHN0SHdEeTVOYkl1cXllZ0hKa1ZrZzZMQjRQOGVQVng3bXJuWTl4WTFWSE9Tc2REdkRpMU1hNG89In1dfSwic3RyaWN0TG9jayI6dHJ1ZSwic2xvdHMiOnt9LCJzdHJpY3RMb2NrT2ZmQXQiOjgxNzkxNjQwMCwicnVsZXMiOltdLCJsYXN0U2Vzc2lvbk1pbnV0ZXMiOjkwLCJvbmJvYXJkZWQiOnRydWUsImhlYWRzVXAiOmZhbHNlLCJkZWxldGlvblByb3RlY3Rpb24iOnRydWV9"
+    },
+    "theme" : {
+      "plain" : "paper"
+    }
+  },
+  "ios" : {
+    "monitors" : [
+      {
+        "end" : {
+          "h" : 23,
+          "m" : 59
+        },
+        "endWarned" : false,
+        "events" : [
+
+        ],
+        "fired" : [
+
+        ],
+        "interval" : [
+          1796137200,
+          1796223540
+        ],
+        "name" : "daily",
+        "registeredAt" : 1796184000,
+        "repeats" : true,
+        "running" : true,
+        "start" : {
+          "h" : 0,
+          "m" : 0
+        },
+        "startWarned" : false,
+        "warned" : [
+
+        ],
+        "warning" : null
+      }
+    ],
+    "usage" : [
+
+    ]
+  },
+  "notes" : [
+    "Strict lock off: scheduled(2026-12-02 15:00:00 +0000); deletion protection off: scheduled(2026-12-02 15:00:00 +0000)"
+  ],
+  "old" : {
+    "effects" : [
+      {
+        "effect" : {
+          "apps" : [
+
+          ],
+          "autoTime" : false,
+          "cats" : [
+
+          ],
+          "denyRemoval" : true,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796188200
+      },
+      {
+        "effect" : {
+          "apps" : [
+
+          ],
+          "autoTime" : false,
+          "cats" : [
+
+          ],
+          "denyRemoval" : false,
+          "domains" : [
+
+          ],
+          "webCats" : [
+
+          ],
+          "webs" : [
+
+          ]
+        },
+        "t" : 1796223600
+      }
+    ],
+    "looks" : [
+      {
+        "label" : "update",
+        "t" : 1796188200,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+
+          ],
+          "deletionProtection" : true,
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796188200,
+          "session" : null,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "an hour later",
+        "t" : 1796191800,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+
+          ],
+          "deletionProtection" : true,
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796191800,
+          "session" : null,
+          "strictLock" : true
+        }
+      },
+      {
+        "label" : "after midnight",
+        "t" : 1796227500,
+        "view" : {
+          "blockingNow" : [
+
+          ],
+          "blocks" : [
+
+          ],
+          "deletionProtection" : false,
+          "lockInActive" : false,
+          "nextStart" : null,
+          "now" : 1796227500,
+          "session" : null,
+          "strictLock" : false
+        }
+      }
+    ]
+  },
+  "shields" : {
+    "clock" : {
+
+    },
+    "guard" : {
+      "denyRemoval" : true
+    }
+  },
+  "steps" : [
+    {
+      "do" : "pass",
+      "minutes" : 60
+    },
+    {
+      "do" : "look",
+      "label" : "an hour later"
+    },
+    {
+      "do" : "pass",
+      "minutes" : 595
+    },
+    {
+      "do" : "look",
+      "label" : "after midnight"
+    }
+  ],
+  "timeZone" : "Asia\/Seoul",
+  "version" : "1.0.3",
+  "world" : "settings"
+}

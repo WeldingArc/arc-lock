@@ -60,7 +60,8 @@ struct Registration: Codable, Equatable {
     /// Event name → minutes after the count starts.
     var thresholds: [String: Int]
     /// With `credit`: the start of the period the credit belongs to (its thresholds hold only then). Versions before
-    /// 1.1.1 set it without `credit` (a daily limit's carried-over use); such a registration is registered again.
+    /// 1.1.1 set it without `credit` (a daily limit's carried-over use): such a registration is registered again to count
+    /// the whole day, or, for a limit that counts from registration, kept for the rest of that period (`serves`).
     var creditDay: Date?
     var selection: FamilyActivitySelection
     /// true = the events count use from before the monitor was registered (daily limits: the whole period). nil in
@@ -78,6 +79,18 @@ struct Registration: Codable, Equatable {
     /// used up locks at once; the saved registration then counts the whole day, so this happens once.
     /// A registration with a credit (counting on from use already proven) serves the plain one for the rest of the
     /// period it was given in: its thresholds are the rest of the same limit. After the block's reset it doesn't.
+    /// Use already proven when this count began: `credit`, or, in a daily limit's registration saved by 1.1.0 or earlier
+    /// with carried-over use (`creditDay` without `credit`), what its limit event leaves out of the limit.
+    var carriedMinutes: Int? {
+        if let credit, credit > 0 { return credit }
+        guard kind == .limit, pastActivity == nil, creditDay != nil, let last = thresholds[Names.limitEvent.rawValue], last < limit else { return nil }
+        // at 1 minute (the least an event can be) the whole limit or more may have been carried: used up
+        return last <= 1 ? limit : limit - last
+    }
+
+    /// A time-out registered by 1.1.1 or earlier: one event, at the break, and no tenths for its marks.
+    var breakEventOnly: Bool { kind == .timeout && credit == nil && thresholds == [Names.limitEvent.rawValue: limit] }
+
     func serves(_ wanted: Registration, now: Date = Date(), calendar: Calendar = .current) -> Bool {
         if pastActivity != true && wanted.pastActivity == true { return false }
         var mine = self
@@ -91,11 +104,20 @@ struct Registration: Codable, Equatable {
             mine.creditDay = wanted.creditDay
             mine.thresholds = wanted.thresholds
         }
+        // A daily limit made stricter mid-day by 1.1.0 or earlier counts on from the use it carried (its thresholds are
+        // the rest of the same limit, `creditDay` its period; the minutes went into `Credits`). One that should count its
+        // whole day is registered again above (iOS then counts that use itself). One that counts from registration (a
+        // reset off the hour) keeps serving for the rest of that period: registered anew it could carry only the tenths
+        // its marks prove and hand out the rest again (found by the upgrade fixtures, 2026-12-03: 2 minutes).
+        if kind == .limit, pastActivity == nil, mine.credit == nil, let day = mine.creditDay {
+            guard Counting.creditHolds(creditDay: day, resetAt: start, now: now, calendar: calendar) else { return false }
+            mine.creditDay = wanted.creditDay
+            mine.thresholds = wanted.thresholds
+        }
         // A time-out registered by 1.1.1 or earlier has one event, at the break, and no tenths: the same break, so it
         // keeps serving until that break registers it again (Monitoring.finishBreaks). Registering it anew right after
         // the update would start its stretch over, and its break would be read as one from another version — skipped.
-        if kind == .timeout, mine.credit == nil, mine.thresholds == [Names.limitEvent.rawValue: limit],
-           wanted.thresholds[Names.limitEvent.rawValue] == limit {
+        if breakEventOnly, wanted.thresholds[Names.limitEvent.rawValue] == limit {
             mine.thresholds = wanted.thresholds
         }
         return mine == wanted
@@ -216,6 +238,20 @@ enum Monitoring {
         let level = Marks.level(rule.id, period: Period.start(containing: now, resetAt: p.resetAt, calendar: calendar))
         return LimitMath.usedAtLeast(level: level, limit: p.limitMinutes)
     }
+
+    /// Minutes the usage line adds to what iOS counted since a limit's registration: use proven before it was registered
+    /// mid-way (a limit counting from registration, Registration.credit), in the period that credit was given in. It's
+    /// part of the count that locks the limit, so it's part of the line too.
+    static func usageCredit(for rule: Rule, now: Date = Date(), calendar: Calendar = .current) -> Int {
+        guard rule.plan.kind == .limit, let r = registration(rule.id), let c = r.carriedMinutes, c > 0,
+              Counting.creditHolds(creditDay: r.creditDay, resetAt: rule.plan.resetAt, now: now, calendar: calendar) else { return 0 }
+        return c
+    }
+
+    /// Whether a block's count reports its use every tenth, so its marks show how far it got. Not a time-out still
+    /// registered by 1.1.1 or earlier (Registration.breakEventOnly): until its next break nothing is known about the
+    /// current stretch.
+    static func marksEveryTenth(_ id: UUID) -> Bool { !(registration(id)?.breakEventOnly ?? false) }
 
     /// Whether a daily limit (with this plan) registered now counts its whole period, earlier use included (Core
     /// `Counting.includesPast`). When it doesn't, a restart of its count would hand out time already used.
@@ -431,6 +467,11 @@ enum Monitoring {
         let done = state.rules.filter { $0.plan.kind == .timeout && (Breaks.until($0.id).map { $0 <= due } ?? false) }
         guard !done.isEmpty else { return false }
         for r in done {
+            // the new stretch's count begins at the break's end: recorded before any iOS call (stopping the break's
+            // monitor and registering the next stretch can take half a minute), so an edit meanwhile measures from it
+            if let ended = Breaks.until(r.id), ended > (registeredAt(r.id) ?? .distantPast) {
+                AppGroup.defaults.set(min(ended, now), forKey: regAtKey(r.id))
+            }
             Breaks.clear(r.id)
             Marks.clear(r.id)         // a new stretch of use: its count starts at zero (Monitoring.credit)
             resetRearms(r.id)
