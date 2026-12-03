@@ -401,10 +401,10 @@ struct ChipFlow: View {
     }
 }
 
-// MARK: - When the count starts over
+// MARK: - When the count resets
 
-/// "Start over at": midnight or an early-morning hour, or a typed time. A daily limit starts over on the hour (iOS
-/// counts a limit's earlier use from the start of an hour); a time-out at any minute.
+/// "Limit resets at" (a daily limit) or "Resets at" (a time-out): midnight or an early-morning hour, or a typed time. A
+/// daily limit resets on the hour (iOS counts a limit's earlier use from the start of an hour); a time-out at any minute.
 struct ResetSheet: View {
     @Environment(\.dismiss) private var dismiss
     let onTheHour: Bool
@@ -423,6 +423,12 @@ struct ResetSheet: View {
         return o
     }
 
+    /// "Limit resets at 4 AM", or for a time-out "Resets at 4:30 AM".
+    private var resetLine: Text {
+        let when = value == .midnight ? String(localized: "midnight") : value.short
+        return onTheHour ? Text("Limit resets at \(when)") : Text("Resets at \(when)")
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -435,7 +441,7 @@ struct ResetSheet: View {
                         }
                     }
                     if typing {
-                        TimeEntry(caption: onTheHour ? "Type an hour. A daily limit starts over on the hour." : "Type a time, then press Set.",
+                        TimeEntry(caption: onTheHour ? "Type an hour. A daily limit resets on the hour." : "Type a time, then press Set.",
                                   initial: value.minutes, hoursOnly: onTheHour, pending: pending, check: { _ in nil },
                                   set: { value = TimeOfDay(minutes: $0); typing = false }, cancel: { typing = false })
                     } else {
@@ -444,7 +450,7 @@ struct ResetSheet: View {
                         }
                         .foregroundStyle(Palette.brass)
                     }
-                    Text("Starts over at \(value == .midnight ? String(localized: "midnight") : value.short)")
+                    resetLine
                         .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.ink)
                         .frame(maxWidth: .infinity)
                 }
@@ -452,7 +458,7 @@ struct ResetSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Palette.night)
-            .navigationTitle("Start over at")
+            .navigationTitle(onTheHour ? Text("Limit resets at") : Text("Resets at"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -469,6 +475,9 @@ struct ResetSheet: View {
                 }
             }
             .discardQuestion($askDiscard) { dismiss() }
+            #if DEBUG
+            .task { if Demo.shot == "limit-reset-type" { typing = true } }
+            #endif
         }
         .allowsHitTesting(!finished)
         .interactiveDismissDisabled(value != initial || typing)

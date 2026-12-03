@@ -125,6 +125,14 @@ struct RuleEditor: View {
                 .onChange(of: selectedPlace) { _, _ in if typing == .radius { typing = nil } }
                 // Save refused over a typed address: show why
                 .onChange(of: domainError) { _, e in if e != nil { withAnimation { proxy.scrollTo("websites", anchor: .center) } } }
+                #if DEBUG
+                // screenshots: the limit's reset row in view (at large text sizes it sits below the fold)
+                .task {
+                    guard Demo.shot == "limit-row" else { return }
+                    try? await Task.sleep(for: .milliseconds(600))
+                    proxy.scrollTo("reset", anchor: .center)
+                }
+                #endif
             }
             .background(Palette.night)
             // saved: the sheet is closing. A tap now (a second one on a confirmation's button lands on the row under
@@ -217,7 +225,7 @@ struct RuleEditor: View {
             case "editor-time": typing = .start
             case "limit-type": typing = .limit
             case "timeout-break": sub = .pause
-            case "timeout-reset": sub = .reset
+            case "limit-reset", "limit-reset-type", "timeout-reset": sub = .reset
             default: break
             }
         }
@@ -306,7 +314,7 @@ struct RuleEditor: View {
         case .lockedIn(let until):
             LockNote(text: AppModel.lockInEditMessage(until: until), icon: "lock.shield")
         case .stricterOnly(let from):
-            LockNote(text: String(localized: "Until it starts over at \(Fmt.moment(from, now: model.now)), stricter changes apply now. Anything looser, or deleting it, waits until then."),
+            LockNote(text: String(localized: "Until it resets at \(Fmt.moment(from, now: model.now)), stricter changes apply now. Anything looser, or deleting it, waits until then."),
                      icon: "clock.arrow.circlepath")
         case .free:
             EmptyView()
@@ -475,11 +483,12 @@ struct RuleEditor: View {
         switch model.status(r) { case .counting, .reached, .onBreak: return true; default: return false }
     }
 
+    /// The daily limit's "Limit resets at" row (a time-out's reset time is the last value in its sentence).
     private var resetRow: some View {
         Button { sub = .reset } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Starts over at").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
+                    Text("Limit resets at").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
                     Text(verbatim: resetText).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                 }
                 Spacer()
@@ -490,6 +499,7 @@ struct RuleEditor: View {
         }
         .buttonStyle(.plain)
         .disabled(readOnly)
+        .id("reset")
     }
 
     /// "midnight" or "4:00 AM".
@@ -522,11 +532,11 @@ struct RuleEditor: View {
         .disabled(readOnly)
         .accessibilityLabel(Text("One round: \(minutesText(plan.limitMinutes)) of use, then a \(minutesText(plan.breakMinutes)) break."))
 
-        TappableSentence(template: String(localized: "After %1$@ on %2$@, take a %3$@ break. Start over at %4$@."), tokens: [
+        TappableSentence(template: String(localized: "After %1$@ on %2$@, take a %3$@ break. Resets at %4$@."), tokens: [
             .init(text: minutesText(plan.limitMinutes), color: color, label: "Use time", enabled: !readOnly) { sub = .use },
             .init(text: appsWords, color: Palette.ink, label: "Apps") { showPicker = true },
             .init(text: minutesText(plan.breakMinutes), color: Palette.brass, label: "Break", enabled: !readOnly) { sub = .pause },
-            .init(text: resetText, color: Palette.ink, label: "Starts over at", enabled: !readOnly) { sub = .reset },
+            .init(text: resetText, color: Palette.ink, label: "Resets at", enabled: !readOnly) { sub = .reset },
         ])
         .frame(maxWidth: .infinity, alignment: .leading)
         .disabled(done)

@@ -1,5 +1,5 @@
 // 1.3's controls, walked through the real screens (prototype v6): the schedule ring's knobs (dragged), the From/To
-// steppers and typed times, the days; the limit's −/+ and typed length, "Starts over at"; the time-out's sentence and
+// steppers and typed times, the days; the limit's −/+ and typed length, "Limit resets at"; the time-out's sentence and
 // its small sheets; Block now's presets, typed length and websites; Lock in's chips and typed days; the "Discard your
 // changes?" question; hurried double taps on Save, Start, Stop, Delete and Done (each must act once); and that a touch
 // on a dial without moving keeps a value that isn't on its drag step.
@@ -47,7 +47,7 @@ final class RedesignControlsTests: QATestCase {
         XCTAssertEqual(rows("QA ring"), 1, "exactly one block")
     }
 
-    /// The limit: −/+, the typed length, "Starts over at" (on the hour) in its own sheet.
+    /// The limit: −/+, the typed length, "Limit resets at" (on the hour) in its own sheet.
     func testLimitStepsTypingAndReset() {
         launch()
         newBlock("New daily limit", name: "QA timer")
@@ -75,14 +75,16 @@ final class RedesignControlsTests: QATestCase {
                       "an out-of-range length is refused")
         app.buttons["typing.cancel"].firstMatch.tap()
 
-        let reset = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Starts over at'")).firstMatch
+        let reset = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Limit resets at'")).firstMatch
         for _ in 0..<4 where !reset.isHittable { app.swipeUp() }
         reset.tap()
-        XCTAssertTrue(app.navigationBars["Start over at"].waitForExistence(timeout: 3), "the reset sheet")
+        XCTAssertTrue(app.navigationBars["Limit resets at"].waitForExistence(timeout: 3), "the reset sheet")
         // (iOS writes "4 AM" with a narrow space)
         app.buttons.matching(NSPredicate(format: "label MATCHES %@", "4.AM")).firstMatch.tap()
-        app.navigationBars["Start over at"].buttons["Done"].doubleTap()
-        XCTAssertTrue(app.navigationBars["Start over at"].waitForNonExistence(timeout: 3), "Done closes it once")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "Limit resets at 4.AM")).firstMatch.exists,
+                      "the line under the choices")
+        app.navigationBars["Limit resets at"].buttons["Done"].doubleTap()
+        XCTAssertTrue(app.navigationBars["Limit resets at"].waitForNonExistence(timeout: 3), "Done closes it once")
         XCTAssertTrue(app.navigationBars.buttons["Save"].exists, "the editor is still open under it")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*4.AM.*")).firstMatch.exists, "4 AM chosen")
         save(doubleTap: true)
@@ -117,6 +119,14 @@ final class RedesignControlsTests: QATestCase {
         XCTAssertTrue(app.navigationBars["Break length"].waitForNonExistence(timeout: 3), "Discard closes the sheet")
         XCTAssertEqual(value(pause), "15 min", "discarded")
         XCTAssertEqual(value(app.buttons["Apps"].firstMatch), "1 app", "the sentence counts the chosen apps")
+        // the last value is the reset time: a time-out's sheet says "Resets at" (a limit's says "Limit resets at")
+        let reset = app.buttons["Resets at"].firstMatch
+        XCTAssertEqual(value(reset), "midnight")
+        reset.tap()
+        XCTAssertTrue(app.navigationBars["Resets at"].waitForExistence(timeout: 3), "the time-out's reset sheet")
+        XCTAssertTrue(app.staticTexts["Resets at midnight"].exists, "the line under the choices")
+        app.navigationBars["Resets at"].buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Resets at"].waitForNonExistence(timeout: 3), "Cancel closes it")
         save(doubleTap: true)
         XCTAssertEqual(rows("QA sentence"), 1, "exactly one time-out")
     }

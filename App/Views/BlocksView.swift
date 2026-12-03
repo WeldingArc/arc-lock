@@ -81,7 +81,7 @@ struct BlocksTab: View {
                 case "editor", "editor-gaps", "editor-gap": route = .editor(.edit(Demo.study))
                 case "schedule", "editor-time": route = .editor(.edit(Demo.sleep))
                 case "schedulenew": route = .editor(.new(.schedule))
-                case "limit", "limit-type": route = .editor(.edit(Demo.social))
+                case "limit", "limit-type", "limit-row", "limit-reset", "limit-reset-type": route = .editor(.edit(Demo.social))
                 case "timeout", "timeout-break", "timeout-reset": route = .editor(.edit(Demo.shorts))
                 case "place": route = .editor(.edit(Demo.library))
                 case "newblock": route = .add

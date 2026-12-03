@@ -1,6 +1,7 @@
 // Debug builds only: sample blocks for screenshots and UI checks in the simulator, without touching Screen Time.
 //   xcrun simctl launch booted io.github.weldingarc.arclock -demo YES -shot home|editor|editor-gaps|editor-gap|limit|timeout|timeouts|blocknow|settings|lockin|blocks-lockin|guide|gaps|gap-<googleApp…>|onboarding
-//   1.3: newblock|schedule|schedulenew|editor-time|limit-type|timeout-break|timeout-reset|place|placenew|session-sheet|home-edit
+//   1.3: newblock|schedule|schedulenew|editor-time|limit-type|limit-row|limit-reset|limit-reset-type|timeout-break|timeout-reset|place|placenew|
+//        session-sheet|home-edit
 #if DEBUG
 import FamilyControls
 import Foundation
@@ -16,7 +17,8 @@ enum Demo {
         if let shot, shot == "gaps" || shot.hasPrefix("gap-") { return .settings }
         return switch shot {
         case "blocks", "blocks-lockin", "limits", "timeouts", "editor", "editor-gaps", "editor-gap", "limit", "timeout", "places", "place", "placenew",
-             "placepicker", "newblock", "timeout-break", "timeout-reset", "editor-time", "schedule", "schedulenew", "limit-type": .blocks
+             "placepicker", "newblock", "timeout-break", "timeout-reset", "editor-time", "schedule", "schedulenew", "limit-type",
+             "limit-row", "limit-reset", "limit-reset-type": .blocks
         case "settings", "appearance", "guide": .settings
         default: .home
         }

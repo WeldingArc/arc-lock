@@ -701,12 +701,12 @@
         }
       }
     },
-    "After %1$@ on %2$@, take a %3$@ break. Start over at %4$@.": {
+    "After %1$@ on %2$@, take a %3$@ break. Resets at %4$@.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%2$@에서 %1$@ 쓰면 %3$@ 쉽니다. %4$@에 처음부터 다시 셉니다."
+            "value": "%2$@에서 %1$@ 쓰면 %3$@ 쉽니다. %4$@에 초기화됩니다."
           }
         }
       }
@@ -1506,16 +1506,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "사용 시간 변경"
-          }
-        }
-      }
-    },
-    "Change when it starts over": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다시 세는 시각 변경"
           }
         }
       }
@@ -2515,6 +2505,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "한도"
+          }
+        }
+      }
+    },
+    "Limit resets at": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한도 초기화 시각"
+          }
+        }
+      }
+    },
+    "Limit resets at %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 한도가 초기화됩니다"
           }
         }
       }
@@ -3519,6 +3529,16 @@
         }
       }
     },
+    "Resets at %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 초기화됩니다"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "ko": {
@@ -3789,16 +3809,6 @@
         }
       }
     },
-    "Start over at": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다시 세는 시각"
-          }
-        }
-      }
-    },
     "Start time": {
       "localizations": {
         "ko": {
@@ -3846,26 +3856,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "5분 뒤 %@에 시작됩니다."
-          }
-        }
-      }
-    },
-    "Starts over at": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다시 세는 시각"
-          }
-        }
-      }
-    },
-    "Starts over at %@": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@에 처음부터 다시 셉니다"
           }
         }
       }
@@ -4822,12 +4812,12 @@
         }
       }
     },
-    "Type an hour. A daily limit starts over on the hour.": {
+    "Type an hour. A daily limit resets on the hour.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "시를 입력하세요. 일일 한도는 정시에 다시 셉니다."
+            "value": "시를 입력하세요. 일일 한도는 정시에 초기화됩니다."
           }
         }
       }
@@ -4902,12 +4892,12 @@
         }
       }
     },
-    "Until it starts over at %@, stricter changes apply now. Anything looser, or deleting it, waits until then.": {
+    "Until it resets at %@, stricter changes apply now. Anything looser, or deleting it, waits until then.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@에 다시 셀 때까지는 더 엄격한 변경만 바로 적용됩니다. 느슨한 변경이나 삭제는 그때 적용됩니다."
+            "value": "%@에 초기화될 때까지는 더 엄격한 변경만 바로 적용됩니다. 느슨한 변경이나 삭제는 그때 적용됩니다."
           }
         }
       }
