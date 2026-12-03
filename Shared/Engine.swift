@@ -60,7 +60,8 @@ struct Registration: Codable, Equatable {
     /// Event name → minutes after the count starts.
     var thresholds: [String: Int]
     /// With `credit`: the start of the period the credit belongs to (its thresholds hold only then). Versions before
-    /// 1.1.1 set it without `credit` (a daily limit's carried-over use); such a registration is registered again.
+    /// 1.1.1 set it without `credit` (a daily limit's carried-over use): such a registration is registered again to count
+    /// the whole day, or, for a limit that counts from registration, kept for the rest of that period (`serves`).
     var creditDay: Date?
     var selection: FamilyActivitySelection
     /// true = the events count use from before the monitor was registered (daily limits: the whole period). nil in
@@ -88,6 +89,16 @@ struct Registration: Codable, Equatable {
         if let credit = mine.credit, credit > 0 {
             guard Counting.creditHolds(creditDay: mine.creditDay, resetAt: start, now: now, calendar: calendar) else { return false }
             mine.credit = wanted.credit
+            mine.creditDay = wanted.creditDay
+            mine.thresholds = wanted.thresholds
+        }
+        // A daily limit made stricter mid-day by 1.1.0 or earlier counts on from the use it carried (its thresholds are
+        // the rest of the same limit, `creditDay` its period; the minutes went into `Credits`). One that should count its
+        // whole day is registered again above (iOS then counts that use itself). One that counts from registration (a
+        // reset off the hour) keeps serving for the rest of that period: registered anew it could carry only the tenths
+        // its marks prove and hand out the rest again (found by the upgrade fixtures, 2026-12-03: 2 minutes).
+        if kind == .limit, pastActivity == nil, mine.credit == nil, let day = mine.creditDay {
+            guard Counting.creditHolds(creditDay: day, resetAt: start, now: now, calendar: calendar) else { return false }
             mine.creditDay = wanted.creditDay
             mine.thresholds = wanted.thresholds
         }
