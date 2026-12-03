@@ -3,7 +3,7 @@
 (Tests/Fakes): to check updating by hand. Install it, set blocks up through its own screens, then install the new QA
 build over it (same bundle ID and App Group, so its data stays, as with an App Store update) and look at the new screens.
 
-    python3 tools/make_old_qa_app.py 1.1.2 [--udid <simulator UDID>]
+    python3 tools/make_old_qa_app.py 1.1.2 [--udid <simulator UDID>] [--keep-tree]
 
 Prints the built .app's path (built for testing, with the remote control of tools/qa_remote.py). With "new" instead of
 a version it builds this checkout's QA app the same way. Works in build/upgrade/<version>/qa-tree (that commit, plus qa/, Tests/Fakes and the
@@ -66,6 +66,12 @@ def main():
         build(root, work, version)
         return
     tree = work / "qa-tree"
+    if "--keep-tree" in sys.argv and (tree / "ArcLockQA.xcodeproj").exists():
+        # only the remote control changed: refresh it and build again
+        shutil.rmtree(tree / "Tests" / "Remote", ignore_errors=True)
+        shutil.copytree(root / "Tests" / "Remote", tree / "Tests" / "Remote")
+        build(tree, work, version)
+        return
     if tree.exists():
         shutil.rmtree(tree)
     tree.mkdir(parents=True)

@@ -8,8 +8,8 @@ Start the remote first (it reads commands from <dir>):
     TEST_RUNNER_REMOTE_DIR=<dir> xcodebuild test-without-building -xctestrun <…xctestrun> \\
         -destination 'platform=iOS Simulator,id=<udid>' -only-testing:ArcLockQARemote/RemoteControl/testRemote
 Commands: launch (args), activate, terminate, tap (label, index, type), tapId (id), tapXY (x, y in points), hold,
-type (text), swipe (dir), wait (seconds), exists (label), dump, shot (name → <dir>/<name>.png), springboard, alert
-(button), home, quit.
+type (text), typeInto (label, text, clear), wheel (index, value), swipe (dir), wait (seconds), exists (label), dump,
+shot (name → <dir>/<name>.png), springboard, alert (button), home, quit.
 """
 import json
 import pathlib

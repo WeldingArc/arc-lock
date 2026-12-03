@@ -6,7 +6,13 @@
 import XCTest
 
 final class RemoteControl: XCTestCase {
+    /// What went wrong in the command being carried out (an element that wasn't there): reported as its result,
+    /// instead of ending the remote.
+    private var issue: String?
+    override func record(_ issue: XCTIssue) { self.issue = issue.compactDescription }
+
     func testRemote() throws {
+        continueAfterFailure = true
         let env = ProcessInfo.processInfo.environment
         guard let dir = env["REMOTE_DIR"] else { throw XCTSkip("REMOTE_DIR not set") }
         let minutes = Double(env["REMOTE_MINUTES"] ?? "") ?? 45
@@ -23,6 +29,7 @@ final class RemoteControl: XCTestCase {
                 continue
             }
             var result = "ok"
+            issue = nil
             switch cmd["do"] as? String ?? "" {
             case "launch":
                 app.launchArguments = cmd["args"] as? [String] ?? []
@@ -46,6 +53,25 @@ final class RemoteControl: XCTestCase {
                     .press(forDuration: cmd["seconds"] as? Double ?? 1)
             case "type":
                 app.typeText(cmd["text"] as? String ?? "")
+            case "typeInto":
+                // a text field by its label, placeholder or identifier: tapped, emptied if `clear`, then typed into
+                let key = cmd["label"] as? String ?? ""
+                let field = app.descendants(matching: .any).matching(
+                    NSPredicate(format: "(elementType == %d OR elementType == %d) AND (label == %@ OR placeholderValue == %@ OR identifier == %@)",
+                                XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue, key, key, key)).firstMatch
+                if field.waitForExistence(timeout: 5) {
+                    field.tap()
+                    if cmd["clear"] as? Bool == true, let v = field.value as? String, !v.isEmpty, v != field.placeholderValue {
+                        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: v.count))
+                    }
+                    field.typeText(cmd["text"] as? String ?? "")
+                } else { result = "not found" }
+            case "wheel":
+                let wheels = app.pickerWheels
+                let i = cmd["index"] as? Int ?? 0
+                if wheels.element(boundBy: i).waitForExistence(timeout: 5) {
+                    wheels.element(boundBy: i).adjust(toPickerWheelValue: cmd["value"] as? String ?? "")
+                } else { result = "no wheel \(i)" }
             case "swipe":
                 switch cmd["dir"] as? String ?? "up" {
                 case "down": app.swipeDown()
@@ -83,6 +109,7 @@ final class RemoteControl: XCTestCase {
             default:
                 result = "unknown command"
             }
+            if let issue { result = "failed: \(issue)" }
             try? result.write(toFile: "\(dir)/res-\(n).txt", atomically: true, encoding: .utf8)
             n += 1
         }
@@ -93,7 +120,7 @@ final class RemoteControl: XCTestCase {
         let kinds: [String: XCUIElement.ElementType] = ["button": .button, "cell": .cell, "text": .staticText, "field": .textField,
                                                        "switch": .switch, "tab": .tab, "link": .link, "image": .image]
         let query = type.flatMap { kinds[$0] }.map { app.descendants(matching: $0) } ?? app.descendants(matching: .any)
-        var matches = query.matching(NSPredicate(format: "label == %@", label))
+        var matches = query.matching(NSPredicate(format: "label == %@ OR placeholderValue == %@ OR identifier == %@", label, label, label))
         if !matches.firstMatch.waitForExistence(timeout: 4) {
             matches = query.matching(NSPredicate(format: "label CONTAINS %@", label))
             guard matches.firstMatch.waitForExistence(timeout: 2) else { return "not found" }

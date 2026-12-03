@@ -127,6 +127,7 @@ enum Upgrade {
         w.check(decoded(afterOpen) == decoded(afterSave), "an unrelated save changed what the saved blocks read as")
         compareSaved(w, old: oldState, new: afterSave, when: "after a save and a fresh start", tag: tag)
         compareKeys(w, old: defaults, tag: tag)
+        let keysAfterUpdate = GroupSnapshot.dump()
 
         // 4. the same steps as the old version, from the same moment: the same shields at the same minutes
         let steps = (fx["steps"] as? [[String: Any]] ?? []).compactMap(Step.init(json:))
@@ -140,6 +141,13 @@ enum Upgrade {
                         at: o["label"] as? String ?? "?", tag: tag)
         }
         w.check(oldLooks.count == rec.looks.count, "checkpoints: \(oldLooks.count) old, \(rec.looks.count) new")
+        // $HARNESS_UPGRADE_DUMP: what the new version saved, showed and enforced, for checking these comparisons
+        // independently (each file next to its fixture's name)
+        if let out = ProcessInfo.processInfo.environment["HARNESS_UPGRADE_DUMP"] {
+            UpgradeJSON.write(["version": version, "world": world, "savedAfterOpen": afterOpen, "savedAfterSave": afterSave,
+                               "keysAfterUpdate": keysAfterUpdate, "new": rec.json, "notes": w.notes],
+                              to: "\(out)/\(version)-\(world).json")
+        }
         return w
     }
 

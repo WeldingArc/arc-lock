@@ -117,6 +117,8 @@ def main():
                        SIMCTL_CHILD_HARNESS_UPGRADE=str(root / "Tests" / "Fixtures" / "upgrade"))
             if "HARNESS_VERBOSE" in os.environ:
                 env["SIMCTL_CHILD_HARNESS_VERBOSE"] = "1"
+            if "HARNESS_UPGRADE_DUMP" in os.environ:          # see Tests/Harness/Upgrades.swift
+                env["SIMCTL_CHILD_HARNESS_UPGRADE_DUMP"] = os.environ["HARNESS_UPGRADE_DUMP"]
             r = subprocess.run(["xcrun", "simctl", "spawn", udid, str(exe)] + args, env=env)
             code = max(code, r.returncode)
             if zone == "America/Los_Angeles" or tz == "America/Los_Angeles":
