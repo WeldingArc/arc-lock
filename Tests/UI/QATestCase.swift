@@ -134,16 +134,21 @@ class QATestCase: XCTestCase {
     }
 
     /// Taps Save twice in quick succession, as a hurried person might, confirms "starts right away" if asked, and
-    /// waits for the editor to close. Returns how long that took.
+    /// waits for the editor to close. Returns how long that took from the last tap: when the question comes (a block
+    /// that starts at once, e.g. a 9-to-5 schedule saved at 4 PM), finding and tapping it takes XCUITest about 2 s by
+    /// itself, which made the "closed at once" checks fail during the day only.
     @discardableResult
     func save(doubleTap: Bool = true, confirmStart: Bool = false, file: StaticString = #filePath, line: UInt = #line) -> TimeInterval {
         let save = app.navigationBars.buttons["Save"].firstMatch
         XCTAssertTrue(save.isEnabled, "Save is enabled", file: file, line: line)
-        let started = Date()
+        var started = Date()
         if doubleTap { save.doubleTap() } else { save.tap() }
         if confirmStart {
             let startNow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save and'")).firstMatch
-            if startNow.waitForExistence(timeout: 0.8) { startNow.tap() }
+            if startNow.waitForExistence(timeout: 0.8) {
+                startNow.tap()
+                started = Date()
+            }
         }
         XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the editor closes after Save", file: file, line: line)
         return Date().timeIntervalSince(started)
