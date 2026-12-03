@@ -12,7 +12,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ 외 %2$lld개 더"
+            "value": "%1$@ 외 %2$lld곳"
           }
         }
       }
@@ -94,7 +94,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 차단이 중지되었습니다."
+            "value": "‘%@’ 차단을 중지했습니다."
           }
         }
       }
@@ -120,7 +120,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%2$@부터 %1$@"
+            "value": "%2$@부터 %1$@ 사용"
           }
         }
       }
@@ -136,7 +136,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%2$@부터 %1$@ · %3$@"
+            "value": "%2$@부터 %1$@ 사용 · %3$@"
           }
         }
       }
@@ -226,7 +226,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$@ 종료"
+            "value": "%1$@, %2$@에 끝남"
           }
         }
       }
@@ -236,7 +236,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@부터 밤새 이어져 다음 날 아침에 끝납니다."
+            "value": "%@, 밤새 이어져 다음 날 아침에 끝납니다."
           }
         }
       }
@@ -252,7 +252,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@: 휴식 중, %2$@에 열림"
+            "value": "%1$@: %2$@까지 휴식 중"
           }
         }
       }
@@ -435,7 +435,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 휴식까지 1분 남았습니다."
+            "value": "1분 뒤 %@ 휴식이 시작됩니다."
           }
         }
       }
@@ -476,7 +476,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단이 %@까지 실행 중입니다."
+            "value": "즉시 차단이 이미 %@까지 실행 중입니다."
           }
         }
       }
@@ -486,7 +486,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단은 최대 22시간까지 설정할 수 있습니다. 차단 사이에 설정을 바꿀 시간을 남겨 두기 위해서입니다."
+            "value": "차단은 최대 22시간까지 가능합니다. 그래야 차단과 차단 사이에 항상 설정을 바꿀 시간이 남습니다."
           }
         }
       }
@@ -496,7 +496,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단은 그 안에 넣은 앱과 웹사이트만 막습니다. 차단을 피해 가는 흔한 방법과, Arc Lock 설정으로 각각을 막는 방법을 모았습니다."
+            "value": "차단은 그 안에 넣은 앱과 웹사이트만 막습니다. 차단을 피해 가는 흔한 방법과, Arc Lock 설정만으로 각각을 막는 방법을 정리했습니다."
           }
         }
       }
@@ -506,7 +506,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단 시간은 15분 이상이어야 합니다."
+            "value": "차단은 15분 이상이어야 합니다."
           }
         }
       }
@@ -516,7 +516,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "일일 한도는 시간을 다 쓰면, 타임아웃은 휴식 시간마다 이 주소들을 차단합니다. 사이트 사용 시간도 계산하려면 Apple 목록에서 그 사이트도 고르세요."
+            "value": "사용 시간 제한은 시간을 다 쓰면, 휴식 타이머는 휴식할 때마다 이 주소들을 차단합니다. 사이트 사용 시간도 측정하려면 Apple 목록에서도 그 사이트를 선택하세요."
           }
         }
       }
@@ -526,7 +526,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "규칙 고정 기간은 늘릴 수 있지만 줄일 수는 없습니다."
+            "value": "봉인 기간은 늘릴 수만 있고 줄일 수는 없습니다."
           }
         }
       }
@@ -536,7 +536,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "규칙 고정 기간은 1~14일입니다."
+            "value": "봉인 기간은 1~14일입니다."
           }
         }
       }
@@ -546,7 +546,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "장소 차단을 사용하려면 위치 접근이 필요합니다. Arc Lock은 선택한 장소만 확인해 도착하면 차단을 시작하고, 떠나면 끝냅니다. Arc Lock은 위치 정보를 어디에도 전송하지 않습니다."
+            "value": "장소 기반 차단에는 위치 정보가 필요합니다. Arc Lock은 사용자가 선택한 장소만 확인해 도착하면 차단을 시작하고 떠나면 끝냅니다. Arc Lock은 위치 정보를 어디에도 보내지 않습니다."
           }
         }
       }
@@ -556,7 +556,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단 시작 전, 일일 한도가 끝나기 전, 휴식이 시작되기 전에 미리 알려 줍니다."
+            "value": "차단이 시작되기 전, 사용 시간 제한이 다 되기 전, 휴식이 시작되기 전에 조용히 알려 드립니다."
           }
         }
       }
@@ -566,7 +566,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "매일 정한 시간만큼"
+            "value": "매일 정한 시간만 사용"
           }
         }
       }
@@ -576,7 +576,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "작은 영상 창이 계속 재생될 수 있습니다"
+            "value": "화면 속 화면 영상은 계속 재생될 수 있습니다"
           }
         }
       }
@@ -586,7 +586,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "강제 잠금이 켜진 차단은 실행 중에 중지할 수 없으며 Arc Lock도 삭제할 수 없습니다."
+            "value": "엄격 모드가 켜진 차단은 실행 중에 중지할 수 없고, Arc Lock도 삭제할 수 없습니다."
           }
         }
       }
@@ -596,7 +596,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단이 시작될 때 작은 창에서 재생 중이던 영상은 다른 앱 위에서 계속 재생될 수 있습니다."
+            "value": "차단이 시작될 때 화면 속 화면으로 재생 중이던 영상은 다른 앱 위에서 계속 재생될 수 있습니다."
           }
         }
       }
@@ -636,7 +636,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "장소 추가"
+            "value": "다른 장소 추가"
           }
         }
       }
@@ -666,7 +666,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "같은 차단에 Google 앱을 추가하세요(‘변경’, 잠겨 있을 때는 ‘앱 및 웹사이트 추가’)."
+            "value": "같은 차단에 Google 앱을 추가하세요(‘변경’, 잠겨 있을 때는 ‘앱 추가’)."
           }
         }
       }
@@ -676,7 +676,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱 주소 추가"
+            "value": "앱의 웹 주소 추가"
           }
         }
       }
@@ -686,7 +686,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "주소로 사이트 추가"
+            "value": "사이트를 주소로 추가"
           }
         }
       }
@@ -696,7 +696,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "youtube.com 주소 추가"
+            "value": "youtube.com을 주소로 추가"
           }
         }
       }
@@ -706,7 +706,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%2$@에서 %1$@ 쓰면 %3$@ 쉽니다. %4$@에 초기화됩니다."
+            "value": "%2$@에서 쓴 시간이 %1$@이 되면 %3$@ 휴식이 시작됩니다. %4$@에 초기화됩니다."
           }
         }
       }
@@ -722,7 +722,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ 사용하면 이 앱들이 %2$@ 동안 잠깁니다. 이후 다시 사용할 수 있고 사용 시간도 새로 계산됩니다. %3$@에 새 주기가 시작됩니다."
+            "value": "%1$@ 사용하면 이 앱들이 %2$@ 동안 잠깁니다. 그다음 다시 열리고 사용 시간은 0분부터 다시 측정됩니다. %3$@에는 모두 새로 시작됩니다."
           }
         }
       }
@@ -732,7 +732,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone을 다시 시작한 뒤 iOS가 아직 Arc Lock에 차단 정보를 넘겨주지 않았습니다. 차단은 그대로 안전합니다. 앱 전환기에서 Arc Lock을 닫은 다음 다시 여세요."
+            "value": "기기를 다시 시작한 뒤라 iOS가 아직 Arc Lock에 차단 정보를 넘겨주지 않았습니다. 차단 정보는 사라지지 않았습니다. 앱 전환기에서 Arc Lock을 닫았다가 다시 여세요."
           }
         }
       }
@@ -742,7 +742,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "정해진 시간 후"
+            "value": "정한 시간이 지나면"
           }
         }
       }
@@ -752,7 +752,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한동안 사용하면 잠시 휴식한 뒤 다시 사용할 수 있습니다."
+            "value": "한동안 쓰고 나면 잠깐 잠겼다가 다시 열립니다."
           }
         }
       }
@@ -762,7 +762,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한동안 사용하면 앱이 잠시 잠겼다가 다시 열립니다."
+            "value": "한동안 쓰고 나면 앱이 잠시 잠겼다가 다시 열립니다."
           }
         }
       }
@@ -772,7 +772,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "하루 사용 한도를 다 쓰면 한도가 초기화될 때까지 앱이 잠깁니다."
+            "value": "매일 허용한 시간을 다 쓰면 사용 시간이 초기화될 때까지 앱이 잠깁니다."
           }
         }
       }
@@ -782,7 +782,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "허용된 시간을 다 쓰면 한도가 초기화될 때까지 앱이 잠깁니다."
+            "value": "허용한 시간을 다 쓰면 사용 시간이 초기화될 때까지 잠깁니다."
           }
         }
       }
@@ -792,7 +792,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이만큼 사용 후"
+            "value": "이만큼 쓰고 나면"
           }
         }
       }
@@ -802,7 +802,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한도를 모두 사용했습니다. %@까지 잠깁니다."
+            "value": "시간을 다 썼습니다. %@까지 잠깁니다."
           }
         }
       }
@@ -812,7 +812,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이미 막혀 있는 방법"
+            "value": "이미 막혀 있는 우회로"
           }
         }
       }
@@ -842,7 +842,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사용 기록은 Apple이 이 iPad에 보관합니다. Arc Lock은 사용 중인 앱이나 방문한 웹사이트를 알 수 없으며, 어떤 정보도 외부로 보내지 않습니다."
+            "value": "사용 기록은 Apple이 이 iPad 안에 보관합니다. Arc Lock은 앱 이름이나 방문 기록을 볼 수 없고, 어떤 정보도 밖으로 보내지 않습니다."
           }
         }
       }
@@ -852,7 +852,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사용 기록은 Apple이 이 iPhone에 보관합니다. Arc Lock은 사용 중인 앱이나 방문한 웹사이트를 알 수 없으며, 어떤 정보도 외부로 보내지 않습니다."
+            "value": "사용 기록은 Apple이 이 iPhone 안에 보관합니다. Arc Lock은 앱 이름이나 방문 기록을 볼 수 없고, 어떤 정보도 밖으로 보내지 않습니다."
           }
         }
       }
@@ -892,7 +892,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock %@ · 오픈 소스 · 계정과 광고 없음"
+            "value": "Arc Lock %@ · 오픈 소스, 계정 없음, 광고 없음"
           }
         }
       }
@@ -902,7 +902,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock은 Apple의 스크린 타임을 통해 앱을 차단합니다. 접근 권한이 없으면 차단을 실행할 수 없습니다."
+            "value": "Arc Lock은 Apple의 스크린 타임으로 앱을 차단합니다. 접근 권한이 없으면 어떤 차단도 실행할 수 없습니다."
           }
         }
       }
@@ -912,7 +912,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock은 Apple의 스크린 타임을 통해 앱을 차단합니다. iOS에서 Face ID 또는 암호를 요청합니다."
+            "value": "Arc Lock은 Apple의 스크린 타임으로 앱을 차단합니다. iOS가 Face ID나 암호를 요청합니다."
           }
         }
       }
@@ -922,7 +922,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock은 설치된 기기에서만 차단합니다. iPad도 막으려면 iPad에도 설치하세요."
+            "value": "Arc Lock은 설치된 기기에서만 차단합니다. iPad에서도 막으려면 iPad에도 설치하세요."
           }
         }
       }
@@ -932,7 +932,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock은 설치된 기기에서만 차단합니다. iPhone도 막으려면 iPhone에도 설치하세요."
+            "value": "Arc Lock은 설치된 기기에서만 차단합니다. iPhone에서도 막으려면 iPhone에도 설치하세요."
           }
         }
       }
@@ -942,7 +942,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock을 삭제할 수 없으며, 이 iPad의 다른 앱도 삭제할 수 없습니다."
+            "value": "Arc Lock은 물론 이 iPad의 다른 앱도 삭제할 수 없습니다."
           }
         }
       }
@@ -952,7 +952,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock을 삭제할 수 없으며, 이 iPhone의 다른 앱도 삭제할 수 없습니다."
+            "value": "Arc Lock은 물론 이 iPhone의 다른 앱도 삭제할 수 없습니다."
           }
         }
       }
@@ -962,7 +962,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "정말 규칙을 고정하시겠습니까?"
+            "value": "정말 봉인하겠습니까?"
           }
         }
       }
@@ -1012,7 +1012,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다른 곳"
+            "value": "장소에 없음"
           }
         }
       }
@@ -1023,7 +1023,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@에 다시 사용할 수 있습니다."
+            "value": "%@에 다시 열립니다."
           }
         }
       }
@@ -1033,7 +1033,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "백그라운드 앱 새로 고침이 꺼져 있어 Arc Lock을 닫으면 장소 차단을 시작하거나 끝낼 수 없습니다. 설정 › 일반 › 백그라운드 앱 새로 고침에서 켤 수 있습니다."
+            "value": "백그라운드 앱 새로 고침이 꺼져 있어 Arc Lock이 닫혀 있는 동안에는 장소 기반 차단이 시작되거나 끝나지 않습니다. 설정 › 일반 › 백그라운드 앱 새로 고침에서 켤 수 있습니다."
           }
         }
       }
@@ -1043,7 +1043,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단 시작 전, 일일 한도가 끝나기 전, 휴식이 시작되기 전에 알려 줍니다."
+            "value": "차단이 시작되기 전, 사용 시간 제한이 다 되기 전, 휴식 타이머의 휴식이 시작되기 전에 알려 드립니다."
           }
         }
       }
@@ -1063,7 +1063,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단"
+            "value": "차단할 항목"
           }
         }
       }
@@ -1073,7 +1073,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 동안 차단하시겠습니까?"
+            "value": "%@ 동안 차단하겠습니까?"
           }
         }
       }
@@ -1083,7 +1083,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단"
+            "value": "즉시 차단"
           }
         }
       }
@@ -1093,7 +1093,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단 실행 중"
+            "value": "즉시 차단 실행 중"
           }
         }
       }
@@ -1103,7 +1103,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단을 중지했습니다."
+            "value": "즉시 차단을 중지했습니다."
           }
         }
       }
@@ -1113,7 +1113,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단이 실행되고 있지 않습니다."
+            "value": "즉시 차단이 실행 중이 아닙니다."
           }
         }
       }
@@ -1123,7 +1123,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단 시간"
+            "value": "즉시 차단 시간"
           }
         }
       }
@@ -1133,7 +1133,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 지금 차단"
+            "value": "%@까지 즉시 차단"
           }
         }
       }
@@ -1143,7 +1143,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단 · %@까지"
+            "value": "즉시 차단 · %@까지"
           }
         }
       }
@@ -1163,7 +1163,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "휴식 때마다 차단"
+            "value": "휴식할 때마다 차단됨"
           }
         }
       }
@@ -1173,7 +1173,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단이 실행되는 동안 Safari를 포함한 모든 브라우저에서 차단됩니다."
+            "value": "즉시 차단이 실행되는 동안 Safari와 다른 모든 브라우저에서 차단됩니다."
           }
         }
       }
@@ -1183,7 +1183,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단이 실행되는 동안 Safari를 포함한 모든 브라우저에서 차단됩니다. 웹사이트가 차단된 동안에는 비공개 브라우징을 사용할 수 없습니다."
+            "value": "차단이 실행되는 동안 Safari와 다른 모든 브라우저에서 차단됩니다. 사이트가 차단된 동안에는 개인정보 보호 브라우징을 사용할 수 없습니다."
           }
         }
       }
@@ -1193,7 +1193,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Safari를 포함한 모든 브라우저에서 차단됩니다. 웹사이트가 차단된 동안에는 비공개 브라우징을 사용할 수 없습니다."
+            "value": "Safari와 다른 모든 브라우저에서 차단됩니다. 사이트가 차단된 동안에는 개인정보 보호 브라우징을 사용할 수 없습니다."
           }
         }
       }
@@ -1203,7 +1203,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "휴식 시간에는 모든 브라우저에서 차단됩니다. 웹사이트 사용 시간도 집계하려면 위에서 해당 사이트를 선택하세요."
+            "value": "휴식 중에는 모든 브라우저에서 차단됩니다. 사이트 사용 시간도 측정하려면 위에서 그 사이트도 선택하세요."
           }
         }
       }
@@ -1213,7 +1213,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사용 시간을 다 쓰면 모든 브라우저에서 차단됩니다. 웹사이트 사용 시간도 집계하려면 위에서 해당 사이트를 선택하세요."
+            "value": "시간을 다 쓰면 모든 브라우저에서 차단됩니다. 사이트 사용 시간도 측정하려면 위에서 그 사이트도 선택하세요."
           }
         }
       }
@@ -1235,7 +1235,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "장소를 떠날 때까지 차단됩니다."
+            "value": "이 장소를 떠날 때까지 차단됩니다."
           }
         }
       }
@@ -1255,7 +1255,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱을 차단해도 그 앱의 웹사이트는 막히지 않습니다. 흔히 차단하는 앱은 대부분 Safari⁠에서도 열립니다."
+            "value": "앱을 차단해도 그 앱의 웹사이트는 막히지 않습니다. 사람들이 자주 차단하는 앱은 대부분 Safari⁠에서도 쓸 수 있습니다."
           }
         }
       }
@@ -1265,7 +1265,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단 중"
+            "value": "차단 중"
           }
         }
       }
@@ -1285,7 +1285,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "강제 잠금이 켜진 차단은 실행 중에 중지하거나 완화하거나 삭제할 수 없습니다. 설정에서 강제 잠금을 꺼도 이미 실행 중이거나 사용 시간을 계산 중인 차단은 해당 차단이 초기화되거나 끝날 때까지 강제 잠금이 유지됩니다."
+            "value": "엄격 모드가 켜진 차단은 실행 중에 중지하거나 느슨하게 바꾸거나 삭제할 수 없습니다. 엄격 모드는 바로 끌 수 있지만, 실행 중이거나 사용 시간을 측정 중인 차단은 초기화되거나 끝날 때까지 엄격 모드로 유지됩니다."
           }
         }
       }
@@ -1295,7 +1295,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "강제 잠금이 켜진 차단은 실행 중에 중지하거나 완화할 수 없지만, 앱과 웹사이트는 언제든 추가할 수 있습니다. 삭제 방지를 켜면 앱을 삭제할 수 없습니다."
+            "value": "엄격 모드가 켜진 차단은 실행 중에 중지하거나 느슨하게 바꿀 수 없지만, 앱과 웹사이트는 언제든 추가할 수 있습니다. 삭제 방지가 켜져 있으면 어떤 앱도 삭제할 수 없습니다."
           }
         }
       }
@@ -1305,7 +1305,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "중간에 해제할 수 없는 차단"
+            "value": "중간에 풀 수 없는 차단."
           }
         }
       }
@@ -1315,7 +1315,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "직접 중지한 차단도 다시 작동하며, 어떤 차단도 중지하거나 완화하거나 삭제할 수 없습니다. 더 제한적으로 바꾸는 것은 할 수 있습니다."
+            "value": "중지해 둔 차단도 다시 시작되며, 어떤 차단도 중지하거나 느슨하게 바꾸거나 삭제할 수 없습니다. 더 엄격하게 바꿀 수는 있습니다."
           }
         }
       }
@@ -1325,7 +1325,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단 › YouTube가 들어 있는 차단 › 주소로 웹사이트 차단에서 youtube.com을 입력하고 ‘추가’를 누르세요."
+            "value": "차단 › YouTube가 들어 있는 차단 › ‘웹사이트’에서 youtube.com을 입력하고 ‘추가’를 탭하세요."
           }
         }
       }
@@ -1355,7 +1355,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brave는 사용 시간을 몰아서 알려 주기 때문에 한도나 휴식이 몇 분 늦게 시작될 수 있습니다."
+            "value": "Brave는 사용 시간을 한꺼번에 몰아서 보고하기 때문에, Brave에서는 제한이나 휴식이 몇 분 늦게 시작될 수 있습니다."
           }
         }
       }
@@ -1405,7 +1405,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "휴식 중, %@에 열림"
+            "value": "%@까지 휴식"
           }
         }
       }
@@ -1425,7 +1425,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "중간에 멈출 수 없습니다"
+            "value": "중간에 중지할 수 없습니다"
           }
         }
       }
@@ -1435,7 +1435,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "실행 중에는 멈출 수 없습니다"
+            "value": "실행 중에는 중지할 수 없습니다"
           }
         }
       }
@@ -1445,7 +1445,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "그곳에 있는 동안 멈출 수 없습니다"
+            "value": "장소에 머무는 동안에는 중지할 수 없습니다"
           }
         }
       }
@@ -1515,7 +1515,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "변경 사항은 %@부터 적용됩니다. 그전까지는 현재 설정이 유지됩니다."
+            "value": "변경 사항은 %@부터 적용됩니다. 그때까지는 지금 설정대로 작동합니다."
           }
         }
       }
@@ -1575,7 +1575,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "100~1000미터 사이로 정하세요."
+            "value": "범위는 100~1000미터 사이로 정하세요."
           }
         }
       }
@@ -1611,7 +1611,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱은 최대 %1$lld개, 웹사이트는 최대 %2$lld개까지 선택할 수 있습니다. 또는 카테고리 전체를 선택하세요."
+            "value": "앱은 최대 %1$lld개, 웹사이트는 최대 %2$lld개까지 선택할 수 있습니다. 대신 카테고리 전체를 선택해도 됩니다."
           }
         }
       }
@@ -1627,7 +1627,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱은 최대 %1$lld개, 웹사이트는 최대 %2$lld개까지 선택할 수 있습니다. 또는 카테고리 전체를 선택하세요."
+            "value": "앱은 최대 %1$lld개, 웹사이트는 최대 %2$lld개까지 선택할 수 있습니다. 대신 카테고리 전체를 선택해도 됩니다."
           }
         }
       }
@@ -1637,7 +1637,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱은 최대 %lld개까지 선택할 수 있습니다. 또는 카테고리 전체를 선택하세요."
+            "value": "앱은 최대 %lld개까지 선택할 수 있습니다. 대신 카테고리 전체를 선택해도 됩니다."
           }
         }
       }
@@ -1647,7 +1647,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱은 최대 %lld개까지 선택할 수 있습니다. 또는 카테고리 전체를 선택하세요."
+            "value": "앱은 최대 %lld개까지 선택할 수 있습니다. 대신 카테고리 전체를 선택해도 됩니다."
           }
         }
       }
@@ -1703,7 +1703,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단할 항목을 선택하고 15분에서 12시간 사이의 시간을 설정하세요."
+            "value": "차단할 항목을 선택하고 15분~12시간 사이로 시간을 정하세요."
           }
         }
       }
@@ -1713,7 +1713,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단할 항목을 선택하세요."
+            "value": "지금 바로 차단할 항목을 선택하세요."
           }
         }
       }
@@ -1763,7 +1763,23 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "계산 중"
+            "value": "측정 중"
+          }
+        }
+      }
+    },
+    "Counting apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counting"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "측정 대상"
           }
         }
       }
@@ -1773,7 +1789,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "일일 한도"
+            "value": "사용 시간 제한"
           }
         }
       }
@@ -1783,7 +1799,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "일일 한도"
+            "value": "사용 시간 제한"
           }
         }
       }
@@ -1833,7 +1849,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙이 고정되어 삭제할 수 없습니다."
+            "value": "%@까지 봉인 중이라 삭제할 수 없습니다."
           }
         }
       }
@@ -1843,7 +1859,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 차단을 삭제할까요?"
+            "value": "이 차단을 삭제하겠습니까?"
           }
         }
       }
@@ -1873,7 +1889,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "삭제 방지가 %@에 해제됩니다."
+            "value": "삭제 방지는 %@에 꺼집니다."
           }
         }
       }
@@ -1883,7 +1899,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "버리기"
+            "value": "폐기"
           }
         }
       }
@@ -1893,7 +1909,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "변경 사항을 버릴까요?"
+            "value": "변경 사항을 폐기하겠습니까?"
           }
         }
       }
@@ -1913,7 +1929,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "일단 종료"
+            "value": "이번에는 끝남"
           }
         }
       }
@@ -1923,7 +1939,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "두 번 탭한 채 %lld초 동안 누르고 계세요."
+            "value": "이중 탭한 상태로 %lld초 동안 길게 누르세요."
           }
         }
       }
@@ -1933,7 +1949,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "끝을 끌어 옮기거나, 호를 끌어 둘 다 옮기세요."
+            "value": "양 끝을 끌어 시간을 바꾸거나, 색칠된 구간을 끌어 통째로 옮기세요."
           }
         }
       }
@@ -1953,7 +1969,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "고리를 끌거나 숫자를 눌러 입력하세요."
+            "value": "다이얼을 돌리거나 숫자를 탭해 입력하세요."
           }
         }
       }
@@ -2003,7 +2019,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 휴식을 끝낼까요?"
+            "value": "‘%@’ 휴식을 끝내겠습니까?"
           }
         }
       }
@@ -2013,7 +2029,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "휴식을 끝낼까요?"
+            "value": "이 휴식을 끝내겠습니까?"
           }
         }
       }
@@ -2033,7 +2049,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "종료 시각을 입력하고 설정을 누르세요."
+            "value": "종료 시각을 입력하고 ‘적용’을 탭하세요."
           }
         }
       }
@@ -2073,7 +2089,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "친구와 함께하는 추가 보호"
+            "value": "친구가 맡아 주는 추가 보호"
           }
         }
       }
@@ -2103,7 +2119,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택한 기간에는 규칙을 더 제한적으로만 바꿀 수 있습니다. 완화하거나 중지하거나 삭제할 수 없고, 앱도 삭제할 수 없습니다. 기간이 끝나기 전에 잠금을 해제할 수 없습니다."
+            "value": "선택한 기간 동안 차단은 더 엄격하게만 바꿀 수 있습니다. 느슨하게 바꾸거나 중지하거나 삭제할 수 없고, 어떤 앱도 삭제할 수 없습니다. 중간에 해제할 수 없습니다."
           }
         }
       }
@@ -2123,7 +2139,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "계정과 광고 없이 사용할 수 있습니다. 모든 데이터는 이 iPad에만 저장됩니다."
+            "value": "무료이며 계정도 광고도 없습니다. 모든 데이터는 이 iPad에만 남습니다."
           }
         }
       }
@@ -2133,7 +2149,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "계정과 광고 없이 사용할 수 있습니다. 모든 데이터는 이 iPhone에만 저장됩니다."
+            "value": "무료이며 계정도 광고도 없습니다. 모든 데이터는 이 iPhone에만 남습니다."
           }
         }
       }
@@ -2143,7 +2159,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "며칠 동안 모든 규칙을 고정합니다. 중간에 해제할 수 없습니다."
+            "value": "며칠 동안 모든 차단을 봉인합니다. 중간에 해제할 수 없습니다."
           }
         }
       }
@@ -2163,7 +2179,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사전 알림"
+            "value": "사전 알림 받기"
           }
         }
       }
@@ -2243,7 +2259,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "확실합니다"
+            "value": "네, 봉인하겠습니다"
           }
         }
       }
@@ -2253,7 +2269,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "그래도 페이지가 열리면 그 앱도 차단에 추가하세요. 단, 메시지는 어떤 앱도 차단할 수 없어서 주소 추가가 유일한 방법입니다."
+            "value": "그래도 페이지가 열리면 그 앱도 차단에 추가하세요. 단, 메시지는 어떤 앱으로도 차단할 수 없어서 주소 추가가 유일한 방법입니다."
           }
         }
       }
@@ -2263,7 +2279,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brave에서 설정 › Shields & Privacy로 가서 스크린 타임(Screen Time) 스위치를 켜세요. 그러면 Apple 목록에서 고른 사이트를 Brave에서 쓴 시간도 계산됩니다."
+            "value": "Brave에서 설정 › Shields 및 개인정보 보호로 가서 스크린 타임 스위치를 켜세요. 그러면 Apple 목록에서 선택한 사이트의 사용 시간이 Brave에서도 측정됩니다."
           }
         }
       }
@@ -2273,7 +2289,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "정말 급한 상황이라면 친구가 언제든 암호를 알려 줄 수 있습니다. 잠시 멈춰 하고 싶은 마음이 가라앉을 시간을 갖는 것이 목적입니다."
+            "value": "정말 급할 때는 친구가 언제든 암호를 알려 줄 수 있습니다. 핵심은 충동이 지나갈 만큼 잠시 멈추게 하는 것입니다."
           }
         }
       }
@@ -2283,7 +2299,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단의 ‘주소로 웹사이트 차단’에 사이트를 추가하세요(예: youtube.com)."
+            "value": "차단의 ‘웹사이트’에 사이트 주소를 추가하세요(예: youtube.com)."
           }
         }
       }
@@ -2293,7 +2309,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단의 ‘주소로 웹사이트 차단’에 사이트를 추가하세요. 주소로 추가한 사이트는 모든 브라우저에서 차단됩니다."
+            "value": "차단의 ‘웹사이트’에 사이트 주소를 추가하세요. 주소로 추가한 사이트는 모든 브라우저에서 차단됩니다."
           }
         }
       }
@@ -2313,7 +2329,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "버튼이 채워지는 동안 진동이 점점 강해집니다. 마지막에 강한 진동이 오면 규칙이 고정된 것입니다."
+            "value": "버튼이 차오르는 동안 진동이 울립니다. 강한 진동이 한 번 울리면 봉인된 것입니다."
           }
         }
       }
@@ -2323,7 +2339,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱 안에서 YouTube 영상을 바로 재생할 수 있습니다"
+            "value": "앱 안에서 YouTube 영상을 직접 재생합니다"
           }
         }
       }
@@ -2374,7 +2390,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "현재 시간이 포함되어 있어 지금 시작하며, %@까지 변경할 수 없습니다."
+            "value": "지금이 차단 시간에 포함되어 바로 시작되며, %@까지 바꿀 수 없습니다."
           }
         }
       }
@@ -2394,7 +2410,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "계속 누르고 계세요…"
+            "value": "계속 누르고 있으세요…"
           }
         }
       }
@@ -2414,7 +2430,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "현재 버전 유지"
+            "value": "현재 설정 유지"
           }
         }
       }
@@ -2434,7 +2450,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "잠금"
+            "value": "봉인"
           }
         }
       }
@@ -2484,7 +2500,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "너무 일찍 손을 뗐습니다. %lld초 동안 끝까지 누르고 계세요."
+            "value": "너무 일찍 손을 뗐습니다. %lld초 동안 끝까지 누르고 있으세요."
           }
         }
       }
@@ -2504,7 +2520,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한도"
+            "value": "제한"
           }
         }
       }
@@ -2514,7 +2530,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한도 초기화 시각"
+            "value": "사용 시간 초기화 시각"
           }
         }
       }
@@ -2524,7 +2540,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@에 한도가 초기화됩니다"
+            "value": "%@에 사용 시간이 초기화됩니다"
           }
         }
       }
@@ -2554,7 +2570,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock의 위치 접근이 꺼져 있어 장소 차단을 시작하거나 끝낼 수 없습니다. 설정 › Arc Lock › 위치에서 변경할 수 있습니다."
+            "value": "Arc Lock의 위치 접근이 꺼져 있어 장소 기반 차단이 시작되거나 끝나지 않습니다. 설정 › Arc Lock › 위치에서 바꿀 수 있습니다."
           }
         }
       }
@@ -2564,7 +2580,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock의 위치 접근이 꺼져 있어 장소 차단을 시작하거나 끝낼 수 없습니다. 설정 › Arc Lock › 위치에서 변경할 수 있습니다."
+            "value": "Arc Lock의 위치 접근이 꺼져 있어 장소 기반 차단이 시작되거나 끝나지 않습니다. 설정 › Arc Lock › 위치에서 바꿀 수 있습니다."
           }
         }
       }
@@ -2574,7 +2590,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "위치 접근이 ‘앱을 사용하는 동안’으로 설정되어 있어 Arc Lock이 열려 있을 때만 장소 차단이 시작되거나 끝납니다. 앱을 닫은 뒤에도 작동하려면 ‘항상’ 접근이 필요합니다."
+            "value": "위치 접근이 ‘앱을 사용하는 동안’으로 되어 있어 Arc Lock이 열려 있을 때만 장소 기반 차단이 시작되거나 끝납니다. 앱이 닫혀 있을 때도 작동하려면 ‘항상’이 필요합니다."
           }
         }
       }
@@ -2584,7 +2600,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "위치 접근이 ‘앱을 사용하는 동안’으로 설정되어 있어 Arc Lock을 닫으면 장소 차단을 시작하거나 끝낼 수 없습니다. 설정 › Arc Lock › 위치에서 변경할 수 있습니다."
+            "value": "위치 접근이 ‘앱을 사용하는 동안’으로 되어 있어 Arc Lock이 닫혀 있는 동안에는 장소 기반 차단이 시작되거나 끝나지 않습니다. 설정 › Arc Lock › 위치에서 바꿀 수 있습니다."
           }
         }
       }
@@ -2594,7 +2610,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "위치 접근이 아직 설정되지 않았습니다. 장소 차단을 열고 계속을 탭하세요."
+            "value": "아직 위치 접근을 설정하지 않았습니다. 장소 기반 차단을 열고 ‘계속’을 탭하세요."
           }
         }
       }
@@ -2604,7 +2620,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "장소에서 앱 잠금"
+            "value": "특정 장소에서 앱 잠금"
           }
         }
       }
@@ -2624,7 +2640,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "규칙 고정"
+            "value": "봉인"
           }
         }
       }
@@ -2634,7 +2650,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙 고정"
+            "value": "%@까지 봉인하기"
           }
         }
       }
@@ -2644,7 +2660,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "규칙을 고정하려면 먼저 설정에서 강제 잠금을 켜세요."
+            "value": "봉인하려면 엄격 모드가 켜져 있어야 합니다. 먼저 설정에서 엄격 모드를 켜세요."
           }
         }
       }
@@ -2654,7 +2670,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "규칙을 고정하려면 먼저 설정에서 강제 잠금을 켜세요."
+            "value": "봉인하려면 엄격 모드가 켜져 있어야 합니다. 먼저 설정에서 엄격 모드를 켜세요."
           }
         }
       }
@@ -2664,7 +2680,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "확인하는 즉시 규칙 고정이 시작되어 %@까지 이어집니다."
+            "value": "확인하면 바로 봉인이 시작되어 %@까지 이어집니다."
           }
         }
       }
@@ -2685,7 +2701,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock에서 잠김"
+            "value": "Arc Lock으로 잠김"
           }
         }
       }
@@ -2695,7 +2711,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "규칙이 고정되었습니다"
+            "value": "봉인되었습니다"
           }
         }
       }
@@ -2705,7 +2721,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙 고정"
+            "value": "%@까지 봉인 중"
           }
         }
       }
@@ -2715,7 +2731,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙 고정 중입니다. 규칙은 더 엄격해질 수만 있습니다."
+            "value": "%@까지 봉인 중입니다. 차단은 더 엄격하게만 바꿀 수 있습니다."
           }
         }
       }
@@ -2746,7 +2762,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 잠깁니다. 중간에 멈출 수 없습니다."
+            "value": "%@까지 잠깁니다. 중간에 중지할 수 없습니다."
           }
         }
       }
@@ -2757,7 +2773,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "여기에 있는 동안 잠김"
+            "value": "이 장소에 있는 동안 잠김"
           }
         }
       }
@@ -2767,7 +2783,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저전력 모드가 켜져 있어 Arc Lock을 닫으면 장소 차단을 시작하거나 끝낼 수 없습니다."
+            "value": "저전력 모드가 켜져 있어 Arc Lock이 닫혀 있는 동안에는 장소 기반 차단이 시작되거나 끝나지 않습니다."
           }
         }
       }
@@ -2777,7 +2793,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "많은 앱이 링크를 앱 안의 브라우저로 열고, 메시지 앱은 YouTube 링크를 대화 안에서 바로 재생하기도 합니다. 앱을 차단해도 그 앱으로 가는 링크는 막히지 않습니다."
+            "value": "많은 앱이 링크를 앱 안의 브라우저로 열고, 메시지는 대화 안에서 YouTube 링크를 바로 재생하기도 합니다. 앱을 차단해도 그 앱으로 연결되는 링크는 막히지 않습니다."
           }
         }
       }
@@ -2847,7 +2863,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이름 (도서관, 학교 등)"
+            "value": "이름 (도서관, 학교…)"
           }
         }
       }
@@ -2877,7 +2893,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 일일 한도"
+            "value": "새 사용 시간 제한"
           }
         }
       }
@@ -2887,7 +2903,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 장소 차단"
+            "value": "새 장소 기반 차단"
           }
         }
       }
@@ -2907,7 +2923,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 타임아웃"
+            "value": "새 휴식 타이머"
           }
         }
       }
@@ -2917,7 +2933,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다음 잠금 %@"
+            "value": "%@에 잠김"
           }
         }
       }
@@ -2927,7 +2943,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다음 잠금 해제 %@"
+            "value": "%@에 풀림"
           }
         }
       }
@@ -2937,7 +2953,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "잠금 해제까지 %@"
+            "value": "%@ 후 잠금 해제"
           }
         }
       }
@@ -2947,7 +2963,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock을 포함해 이 iPad의 앱을 삭제할 수 없습니다."
+            "value": "Arc Lock을 포함해 이 iPad의 어떤 앱도 삭제할 수 없습니다."
           }
         }
       }
@@ -2957,7 +2973,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock을 포함해 이 iPad의 앱을 삭제할 수 없습니다. 삭제 방지를 꺼도 강제 잠금이 켜진 차단이 실행 중이거나 사용 시간을 계산하는 동안에는 앱을 삭제할 수 없습니다. 해당 차단이 초기화되거나 끝나야 삭제 방지가 해제됩니다."
+            "value": "Arc Lock을 포함해 이 iPad의 어떤 앱도 삭제할 수 없습니다. 지금 실행 중이거나 사용 시간을 측정 중인, 엄격 모드가 켜진 차단이 있으면 그 차단이 초기화되거나 끝난 뒤에 꺼집니다."
           }
         }
       }
@@ -2967,7 +2983,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock을 포함해 이 iPhone의 앱을 삭제할 수 없습니다."
+            "value": "Arc Lock을 포함해 이 iPhone의 어떤 앱도 삭제할 수 없습니다."
           }
         }
       }
@@ -2977,7 +2993,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock을 포함해 이 iPhone의 앱을 삭제할 수 없습니다. 삭제 방지를 꺼도 강제 잠금이 켜진 차단이 실행 중이거나 사용 시간을 계산하는 동안에는 앱을 삭제할 수 없습니다. 해당 차단이 초기화되거나 끝나야 삭제 방지가 해제됩니다."
+            "value": "Arc Lock을 포함해 이 iPhone의 어떤 앱도 삭제할 수 없습니다. 지금 실행 중이거나 사용 시간을 측정 중인, 엄격 모드가 켜진 차단이 있으면 그 차단이 초기화되거나 끝난 뒤에 꺼집니다."
           }
         }
       }
@@ -2997,7 +3013,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택한 요일이 없습니다"
+            "value": "선택한 요일 없음"
           }
         }
       }
@@ -3017,7 +3033,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "장소 없음"
+            "value": "아직 장소 없음"
           }
         }
       }
@@ -3027,7 +3043,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "장소를 찾지 못했습니다. 다른 이름으로 검색하거나 지도에서 선택하세요."
+            "value": "장소를 찾지 못했습니다. 다른 이름으로 검색하거나 지도를 탭하세요."
           }
         }
       }
@@ -3037,7 +3053,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "규칙을 완화하거나 삭제할 수 없고 앱도 삭제할 수 없습니다. 차단을 추가하거나 더 제한적으로 바꾸는 것은 할 수 있습니다."
+            "value": "어떤 차단도 느슨하게 바꾸거나 삭제할 수 없고, 어떤 앱도 삭제할 수 없습니다. 차단을 추가하거나 더 엄격하게 바꿀 수는 있습니다."
           }
         }
       }
@@ -3047,7 +3063,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단 안 함"
+            "value": "그 밖의 차단"
           }
         }
       }
@@ -3067,7 +3083,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "오늘 아직 사용하지 않음"
+            "value": "오늘은 아직 사용 안 함"
           }
         }
       }
@@ -3077,7 +3093,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "아직 선택한 항목이 없습니다"
+            "value": "아직 선택한 항목 없음"
           }
         }
       }
@@ -3097,7 +3113,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "오늘은 더 없습니다"
+            "value": "오늘 남은 차단 없음"
           }
         }
       }
@@ -3107,7 +3123,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단 중인 것이 없습니다."
+            "value": "지금은 차단된 것이 없습니다."
           }
         }
       }
@@ -3167,7 +3183,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "꺼짐: 차단을 언제든 중지하거나 변경할 수 있습니다. 다만 강제 잠금을 끌 때 실행 중이거나 사용 시간을 계산 중인 차단은 각각 초기화되거나 끝날 때까지 강제 잠금이 유지됩니다. 규칙 고정을 사용하려면 강제 잠금을 켜야 합니다."
+            "value": "꺼짐: 차단을 언제든 중지하거나 바꿀 수 있습니다. 다만 끌 때 실행 중이었거나 사용 시간을 측정하던 차단은 초기화되거나 끝날 때까지 엄격 모드로 유지됩니다. 봉인하려면 켜져 있어야 합니다."
           }
         }
       }
@@ -3217,7 +3233,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "시작한 뒤에는 중지할 수 없습니다."
+            "value": "시작하면 중지할 수 없습니다."
           }
         }
       }
@@ -3233,7 +3249,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한 번에 %1$@ 사용 후 %2$@ 휴식합니다."
+            "value": "한 주기: %1$@ 사용 후 %2$@ 휴식"
           }
         }
       }
@@ -3293,7 +3309,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택 사항입니다. 이름을 입력하지 않으면 다음 이름으로 표시됩니다"
+            "value": "선택 사항입니다. 비워 두면 표시되는 이름:"
           }
         }
       }
@@ -3303,7 +3319,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택 사항입니다. 이름을 입력하지 않으면 처음 선택한 앱 이름으로 표시됩니다."
+            "value": "선택 사항입니다. 비워 두면 처음 선택한 앱의 이름으로 표시됩니다."
           }
         }
       }
@@ -3313,7 +3329,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다른 브라우저는 사이트 사용 기록을 스크린 타임과 공유하지 않을 수 있습니다. 일일 한도나 타임아웃에는 브라우저 앱 자체를 추가하세요."
+            "value": "다른 브라우저는 사이트 기록을 스크린 타임과 공유하지 않을 수 있습니다. 사용 시간 제한이나 휴식 타이머에는 브라우저 앱 자체를 추가하세요."
           }
         }
       }
@@ -3343,7 +3359,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "장소를 선택하세요. 도착하면 앱이 잠기고, 떠나거나 설정한 시간이 지나면 다시 열립니다."
+            "value": "장소를 선택하세요. 도착하면 앱이 잠기고, 떠나거나 정한 시간이 지나면 다시 열립니다."
           }
         }
       }
@@ -3353,7 +3369,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단할 앱과 웹사이트, 잠글 시간을 선택하세요."
+            "value": "앱과 웹사이트, 그리고 잠가 둘 시간을 선택하세요."
           }
         }
       }
@@ -3363,7 +3379,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "믿을 수 있는 사람을 선택하세요. 그 사람이 4자리 암호를 입력하며, 암호는 내게 표시되지 않습니다."
+            "value": "믿을 수 있는 사람을 정하세요. 그 사람이 4자리 암호를 직접 입력하므로 암호는 그 사람만 알게 됩니다."
           }
         }
       }
@@ -3393,7 +3409,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "고정한 장소"
+            "value": "핀으로 고른 장소"
           }
         }
       }
@@ -3414,7 +3430,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "장소 차단"
+            "value": "장소 기반 차단"
           }
         }
       }
@@ -3444,7 +3460,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock의 정확한 위치가 꺼져 있어 iOS가 도착하거나 떠난 시점을 확인할 수 없습니다. 설정 › Arc Lock › 위치에서 변경할 수 있습니다."
+            "value": "Arc Lock의 정확한 위치가 꺼져 있어 iOS가 도착과 출발을 감지할 수 없습니다. 설정 › Arc Lock › 위치에서 바꿀 수 있습니다."
           }
         }
       }
@@ -3464,7 +3480,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "개인정보 보호: 아무것도 수집하지 않음"
+            "value": "개인정보: Arc Lock은 아무것도 수집하지 않습니다"
           }
         }
       }
@@ -3474,7 +3490,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "친구만 아는 암호로 iOS의 스크린 타임 설정을 잠그세요."
+            "value": "iOS의 스크린 타임 설정을 친구만 아는 암호로 잠그세요."
           }
         }
       }
@@ -3484,7 +3500,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "복구용 계정은 친구가 관리합니다"
+            "value": "암호 복구는 친구가 맡습니다"
           }
         }
       }
@@ -3554,7 +3570,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장 후 %@까지 잠그기"
+            "value": "저장하고 %@까지 잠그기"
           }
         }
       }
@@ -3574,7 +3590,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장했습니다. %@부터 적용됩니다. 그전까지는 현재 설정이 유지됩니다."
+            "value": "저장했습니다. %@부터 적용되며, 그때까지는 지금 설정대로 작동합니다."
           }
         }
       }
@@ -3624,7 +3640,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "스크린 타임 접근이 꺼져 있습니다. 차단을 계속하려면 다시 켜세요."
+            "value": "스크린 타임 접근이 꺼져 있습니다. 계속 차단하려면 다시 켜세요."
           }
         }
       }
@@ -3634,7 +3650,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "스크린 타임 접근이 허용되지 않았습니다. 이 권한이 없으면 Arc Lock에서 차단을 설정할 수 없습니다."
+            "value": "스크린 타임 접근이 허용되지 않았습니다. 접근 권한이 없으면 Arc Lock은 아무것도 차단할 수 없습니다."
           }
         }
       }
@@ -3654,7 +3670,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google 앱에서 영상을 검색해 눌러 보세요."
+            "value": "Google 앱에서 영상을 검색해 탭해 보세요."
           }
         }
       }
@@ -3664,7 +3680,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "검색하거나 지도에서 차단을 시작할 장소를 선택하세요."
+            "value": "검색하거나, 차단이 시작될 곳을 지도에서 탭하세요."
           }
         }
       }
@@ -3674,7 +3690,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "설정"
+            "value": "적용"
           }
         }
       }
@@ -3714,7 +3730,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한동안 쓰면 잠깐 쉬기"
+            "value": "한동안 쓰고 나면 잠깐씩 휴식"
           }
         }
       }
@@ -3734,7 +3750,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지도에 %@ 표시"
+            "value": "지도에서 %@ 보기"
           }
         }
       }
@@ -3824,7 +3840,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "시작 시각을 입력하고 설정을 누르세요."
+            "value": "시작 시각을 입력하고 ‘적용’을 탭하세요."
           }
         }
       }
@@ -3865,7 +3881,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택한 요일에 지정한 장소 중 한 곳에 도착하면 시작되고 %@ 후에 끝납니다. 그 전에 떠나도 차단은 계속됩니다. iOS가 도착을 감지하기까지 몇 분 정도 걸릴 수 있습니다."
+            "value": "선택한 요일에 이 장소 중 한 곳에 도착하면 시작되어, 중간에 떠나더라도 %@ 뒤에 끝납니다. iOS가 도착을 감지하기까지 몇 분 걸릴 수 있습니다."
           }
         }
       }
@@ -3875,7 +3891,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택한 요일에 지정한 장소 중 한 곳에 도착하면 시작되고, 모든 장소를 떠나면 끝납니다(늦어도 12시간 후). iOS가 도착과 출발을 감지하기까지 몇 분 정도 걸릴 수 있습니다."
+            "value": "선택한 요일에 이 장소 중 한 곳에 도착하면 시작되고, 모든 장소를 떠나면 끝납니다(늦어도 12시간 뒤). iOS가 도착과 출발을 감지하기까지 몇 분 걸릴 수 있습니다."
           }
         }
       }
@@ -3885,7 +3901,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택한 요일에 도착하면 시작되고 %@ 후에 끝납니다. 그 전에 떠나도 차단은 계속됩니다. iOS가 도착을 감지하기까지 몇 분 정도 걸릴 수 있습니다."
+            "value": "선택한 요일에 도착하면 시작되어, 중간에 떠나더라도 %@ 뒤에 끝납니다. iOS가 도착을 감지하기까지 몇 분 걸릴 수 있습니다."
           }
         }
       }
@@ -3895,7 +3911,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택한 요일에 도착하면 시작되고, 떠나면 끝납니다(늦어도 12시간 후). iOS가 도착과 출발을 감지하기까지 몇 분 정도 걸릴 수 있습니다."
+            "value": "선택한 요일에 도착하면 시작되고 떠나면 끝납니다(늦어도 12시간 뒤). iOS가 도착과 출발을 감지하기까지 몇 분 걸릴 수 있습니다."
           }
         }
       }
@@ -3905,7 +3921,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단이 더 많은 곳을 막도록 돕는 단계별 안내: Google 앱 속 YouTube, Brave, 다른 앱 속 링크 등."
+            "value": "차단의 빈틈을 메우는 단계별 안내: Google 앱 속 YouTube, Brave, 다른 앱 속 링크 등"
           }
         }
       }
@@ -3915,7 +3931,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "그래도 열리나요? 그 앱 추가"
+            "value": "그래도 열린다면: 그 앱 추가"
           }
         }
       }
@@ -3925,7 +3941,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "그래도 재생되나요? Google 앱 추가"
+            "value": "그래도 재생된다면: Google 앱 추가"
           }
         }
       }
@@ -3945,7 +3961,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 차단을 중지할까요?"
+            "value": "‘%@’ 차단을 중지하겠습니까?"
           }
         }
       }
@@ -3955,7 +3971,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단 중지"
+            "value": "즉시 차단 중지"
           }
         }
       }
@@ -3965,7 +3981,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단을 중지할까요?"
+            "value": "즉시 차단을 중지하겠습니까?"
           }
         }
       }
@@ -3975,7 +3991,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 차단을 중지할까요?"
+            "value": "이 차단을 중지하겠습니까?"
           }
         }
       }
@@ -3995,7 +4011,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한도가 초기화될 때까지 중지"
+            "value": "초기화될 때까지 중지"
           }
         }
       }
@@ -4005,7 +4021,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 중지"
+            "value": "%@까지 중지됨"
           }
         }
       }
@@ -4015,7 +4031,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "강제 잠금"
+            "value": "엄격 모드"
           }
         }
       }
@@ -4025,7 +4041,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 지금 차단은 강제 잠금이 꺼져 있어 중지할 수 있습니다."
+            "value": "이 즉시 차단은 엄격 모드가 꺼져 있어 중지할 수 있습니다."
           }
         }
       }
@@ -4035,7 +4051,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "설정에서 강제 잠금을 꺼 두어 지금은 중지할 수 있습니다."
+            "value": "설정에서 엄격 모드를 꺼 두어 지금은 중지할 수 있습니다."
           }
         }
       }
@@ -4045,7 +4061,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "설정에서 강제 잠금을 꺼 두어 지금은 이 차단을 중지할 수 있습니다."
+            "value": "설정에서 엄격 모드를 꺼 두어 지금은 이 차단을 중지할 수 있습니다."
           }
         }
       }
@@ -4055,7 +4071,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "설정에서 강제 잠금이 꺼져 있습니다. 강제 잠금을 끌 때 이 차단이 실행 중이었으므로 %@까지 강제 잠금이 유지됩니다."
+            "value": "설정에서 엄격 모드가 꺼져 있습니다. 끌 때 이 차단이 작동 중이었으므로 %@까지는 엄격 모드로 유지됩니다."
           }
         }
       }
@@ -4065,7 +4081,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "강제 잠금이 꺼져 있습니다. 현재 실행 중인 차단은 초기화되거나 끝날 때까지 강제 잠금이 유지됩니다."
+            "value": "엄격 모드가 꺼져 있습니다. 지금 실행 중인 차단은 초기화되거나 끝날 때까지 엄격 모드로 유지됩니다."
           }
         }
       }
@@ -4075,7 +4091,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "강제 잠금이 꺼져 있어 차단을 중지할 수 있습니다. 강제 잠금을 끌 때 이미 실행 중이거나 사용 시간을 계산 중이던 차단은 각각 초기화되거나 끝날 때까지 강제 잠금이 유지됩니다."
+            "value": "엄격 모드가 꺼져 있어 차단을 중지할 수 있습니다. 다만 끌 때 실행 중이었거나 사용 시간을 측정하던 차단은 초기화되거나 끝날 때까지 엄격 모드로 유지됩니다."
           }
         }
       }
@@ -4085,7 +4101,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 강제 잠금"
+            "value": "%@까지 엄격 모드"
           }
         }
       }
@@ -4115,7 +4131,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "눌러서 시각을 입력하세요."
+            "value": "탭하여 시각을 입력하세요."
           }
         }
       }
@@ -4125,7 +4141,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "눌러서 값을 입력하세요."
+            "value": "탭하여 값을 입력하세요."
           }
         }
       }
@@ -4135,7 +4151,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘스크린 타임 설정 잠그기’(또는 ‘스크린 타임 암호 사용’)를 탭한 다음 친구에게 iPad를 건네세요."
+            "value": "‘스크린 타임 설정 잠그기’(또는 ‘스크린 타임 암호 사용’)를 탭한 뒤 친구에게 iPad를 건네세요."
           }
         }
       }
@@ -4145,7 +4161,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘스크린 타임 설정 잠그기’(또는 ‘스크린 타임 암호 사용’)를 탭한 다음 친구에게 iPhone을 건네세요."
+            "value": "‘스크린 타임 설정 잠그기’(또는 ‘스크린 타임 암호 사용’)를 탭한 뒤 친구에게 iPhone을 건네세요."
           }
         }
       }
@@ -4155,7 +4171,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS에서 허용하는 시간보다 차단 시간이 깁니다."
+            "value": "iOS가 허용하는 시간보다 긴 차단입니다."
           }
         }
       }
@@ -4165,7 +4181,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "웹사이트 주소 형식이 아닌 것 같습니다."
+            "value": "웹사이트 주소가 아닌 것 같습니다."
           }
         }
       }
@@ -4195,7 +4211,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱이 다시 열리고 사용 시간이 처음부터 다시 계산됩니다."
+            "value": "앱이 바로 다시 열리고, 사용 시간은 0분부터 다시 측정됩니다."
           }
         }
       }
@@ -4205,7 +4221,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱이 다시 열립니다."
+            "value": "앱이 바로 다시 열립니다."
           }
         }
       }
@@ -4215,7 +4231,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱이 다시 열립니다. 다음에 도착하면 차단이 다시 시작됩니다."
+            "value": "앱이 바로 다시 열립니다. 다음에 도착하면 다시 시작됩니다."
           }
         }
       }
@@ -4225,7 +4241,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 앱을 사용할 수 있습니다. 이후 한도가 다시 시작됩니다."
+            "value": "%@까지 앱이 열려 있고, 그 뒤 제한이 다시 시작됩니다."
           }
         }
       }
@@ -4235,7 +4251,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단이 중지되었습니다."
+            "value": "차단을 중지했습니다."
           }
         }
       }
@@ -4245,7 +4261,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단 화면에는 ‘닫기’ 버튼 하나만 있습니다."
+            "value": "차단 화면에는 ‘닫기’ 버튼 하나뿐입니다."
           }
         }
       }
@@ -4255,7 +4271,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 휴식이 끝났습니다."
+            "value": "‘%@’ 휴식이 끝났습니다."
           }
         }
       }
@@ -4275,7 +4291,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "매일 이 시각에 0부터 다시 셉니다."
+            "value": "매일 이 시각에 사용 시간이 0분으로 초기화됩니다."
           }
         }
       }
@@ -4305,7 +4321,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 지금 차단에는 강제 잠금이 적용되어 중지할 수 없습니다. 설정한 시간이 되면 자동으로 끝납니다."
+            "value": "이 즉시 차단은 엄격 모드가 켜져 있어 중지할 수 없습니다. 정한 시간이 되면 자동으로 끝납니다."
           }
         }
       }
@@ -4315,7 +4331,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 지금 차단에는 강제 잠금이 적용되어 일찍 중지할 수 없습니다."
+            "value": "이 즉시 차단은 엄격 모드가 켜져 있어 중간에 중지할 수 없습니다."
           }
         }
       }
@@ -4337,7 +4353,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 차단은 자동으로 끝납니다. 이미 끝났어야 한다면 Arc Lock을 열어 상태를 새로 고치세요."
+            "value": "이 차단은 자동으로 끝납니다. 이미 끝났어야 한다면 Arc Lock을 열어 새로 고치세요."
           }
         }
       }
@@ -4347,7 +4363,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "장소를 떠나면 이 차단이 끝납니다. 이미 떠났다면 Arc Lock을 열어 상태를 새로 고치세요."
+            "value": "이 차단은 장소를 떠나면 끝납니다. 이미 떠났다면 Arc Lock을 열어 새로 고치세요."
           }
         }
       }
@@ -4357,7 +4373,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 차단에는 강제 잠금이 적용되어 실행 중에 중지할 수 없습니다."
+            "value": "이 차단은 엄격 모드가 켜져 있어 실행 중에는 중지할 수 없습니다."
           }
         }
       }
@@ -4367,7 +4383,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 차단이 실행 중입니다. %@까지 변경할 수 없습니다."
+            "value": "이 차단은 실행 중이라 %@까지 바꿀 수 없습니다."
           }
         }
       }
@@ -4377,7 +4393,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 차단이 실행 중입니다. 앱과 웹사이트는 지금 추가할 수 있으며, 그 밖의 항목은 %@까지 변경할 수 없습니다."
+            "value": "이 차단은 실행 중입니다. 앱과 웹사이트는 지금 추가할 수 있지만, 그 밖의 설정은 %@까지 바꿀 수 없습니다."
           }
         }
       }
@@ -4387,7 +4403,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 차단은 장소를 떠날 때까지 실행됩니다. 그전에는 변경할 수 없습니다."
+            "value": "이 차단은 장소를 떠날 때까지 실행되며, 그전에는 바꿀 수 없습니다."
           }
         }
       }
@@ -4397,7 +4413,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 차단은 장소를 떠날 때까지 실행됩니다. 앱과 웹사이트는 지금 추가할 수 있으며, 그 밖의 항목은 그전까지 변경할 수 없습니다."
+            "value": "이 차단은 장소를 떠날 때까지 실행됩니다. 앱과 웹사이트는 지금 추가할 수 있지만, 그 밖의 설정은 그전까지 바꿀 수 없습니다."
           }
         }
       }
@@ -4407,7 +4423,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장하는 즉시 시작해 %@ 동안 실행됩니다."
+            "value": "저장하면 바로 시작되어 %@ 동안 이어집니다."
           }
         }
       }
@@ -4417,7 +4433,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장하는 즉시 시작해 장소를 떠날 때까지 실행됩니다."
+            "value": "저장하면 바로 시작되어 떠날 때까지 이어집니다."
           }
         }
       }
@@ -4447,7 +4463,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 변경은 차단을 느슨하게 합니다. 규칙 고정 중에는 %@까지 더 엄격한 변경만 저장할 수 있습니다."
+            "value": "이렇게 바꾸면 차단이 느슨해집니다. 봉인 중에는 %@까지 더 엄격한 변경만 저장할 수 있습니다."
           }
         }
       }
@@ -4457,7 +4473,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 변경은 차단을 완화합니다. 규칙이 고정된 동안에는 더 제한적인 변경만 저장할 수 있습니다."
+            "value": "이렇게 바꾸면 차단이 느슨해집니다. 봉인 중에는 더 엄격한 변경만 저장할 수 있습니다."
           }
         }
       }
@@ -4467,7 +4483,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 한도는 초기화될 때까지 고정됩니다. 더 제한적인 변경은 바로 적용됩니다. 그 밖의 변경(시간 늘리기, 앱이나 요일 줄이기, 초기화 시각 변경, 삭제)은 %@부터 적용됩니다."
+            "value": "이 제한은 초기화될 때까지 느슨하게 바꿀 수 없습니다. 더 엄격한 변경은 바로 적용되고, 그 밖의 변경(시간 늘리기, 앱이나 요일 줄이기, 초기화 시각 변경, 삭제)은 %@부터 적용됩니다."
           }
         }
       }
@@ -4478,7 +4494,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 한도를 모두 사용했습니다"
+            "value": "허용한 시간을 다 썼습니다"
           }
         }
       }
@@ -4488,7 +4504,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 한도를 모두 사용했습니다. %@까지 변경할 수 없습니다."
+            "value": "허용한 시간을 모두 써서 %@까지 이 제한을 바꿀 수 없습니다."
           }
         }
       }
@@ -4499,7 +4515,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 한도를 모두 사용했습니다. %@에 잠금이 해제됩니다."
+            "value": "허용한 시간을 다 썼습니다. %@에 잠금이 풀립니다."
           }
         }
       }
@@ -4509,7 +4525,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 한도를 모두 사용했습니다. 앱과 웹사이트는 지금 추가할 수 있으며, 그 밖의 항목은 %@까지 변경할 수 없습니다."
+            "value": "허용한 시간을 모두 썼습니다. 앱과 웹사이트는 지금 추가할 수 있지만, 그 밖의 설정은 %@까지 바꿀 수 없습니다."
           }
         }
       }
@@ -4519,7 +4535,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 설정은 바꿀 수 없습니다. 규칙 고정은 늘릴 수만 있고 줄이거나 끌 수 없으며, 끝날 때까지 강제 잠금이 켜져 있습니다."
+            "value": "이 설정은 바꿀 수 없습니다. 봉인 기간은 늘릴 수만 있고 줄이거나 중간에 끝낼 수 없으며, 끝날 때까지 엄격 모드가 계속 켜져 있습니다."
           }
         }
       }
@@ -4529,7 +4545,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 타임아웃은 초기화될 때까지 고정됩니다. 더 제한적인 변경은 바로 적용됩니다. 그 밖의 변경(사용 시간 늘리기, 휴식 시간 단축, 앱이나 요일 줄이기, 초기화 시각 변경, 삭제)은 %@부터 적용됩니다."
+            "value": "이 휴식 타이머는 초기화될 때까지 느슨하게 바꿀 수 없습니다. 더 엄격한 변경은 바로 적용되고, 그 밖의 변경(사용 시간 늘리기, 휴식 시간 줄이기, 앱이나 요일 줄이기, 초기화 시각 변경, 삭제)은 %@부터 적용됩니다."
           }
         }
       }
@@ -4539,7 +4555,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 타임아웃은 휴식 중입니다. %@까지 변경할 수 없습니다."
+            "value": "이 휴식 타이머는 휴식 중이라 %@까지 바꿀 수 없습니다."
           }
         }
       }
@@ -4549,7 +4565,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 타임아웃은 휴식 중입니다. 앱과 웹사이트는 지금 추가할 수 있으며, 그 밖의 항목은 %@까지 변경할 수 없습니다."
+            "value": "이 휴식 타이머는 휴식 중입니다. 앱과 웹사이트는 지금 추가할 수 있지만, 그 밖의 설정은 %@까지 바꿀 수 없습니다."
           }
         }
       }
@@ -4569,7 +4585,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지입니다. 규칙은 더 엄격해질 수만 있습니다. 느슨하게 하거나 삭제할 수 없고, 어떤 앱도 삭제할 수 없습니다. 중간에 해제할 수 없습니다."
+            "value": "%@까지 봉인됩니다. 차단은 더 엄격하게만 바꿀 수 있습니다. 느슨하게 바꾸거나 삭제할 수 없고, 어떤 앱도 삭제할 수 없습니다. 중간에 해제할 수 없습니다."
           }
         }
       }
@@ -4580,7 +4596,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 휴식 시간입니다. %@에 다시 사용할 수 있습니다."
+            "value": "%@ 동안 쉴 시간입니다. %@에 다시 열립니다."
           }
         }
       }
@@ -4591,7 +4607,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "휴식 시간입니다"
+            "value": "쉴 시간입니다"
           }
         }
       }
@@ -4601,7 +4617,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 앱과 웹사이트에서 사용한 시간을 합산해 휴식 주기에 반영합니다."
+            "value": "이 앱과 웹사이트에서 쓴 시간을 모두 합쳐, 정한 사용 시간이 되면 휴식이 시작됩니다."
           }
         }
       }
@@ -4611,7 +4627,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 앱과 웹사이트에서 사용한 시간을 합산해 하루 사용 한도에 반영합니다."
+            "value": "이 앱과 웹사이트에서 쓴 시간은 모두 합쳐 같은 허용 시간에서 차감됩니다."
           }
         }
       }
@@ -4631,7 +4647,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "타임아웃"
+            "value": "휴식 타이머"
           }
         }
       }
@@ -4641,7 +4657,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "타임아웃"
+            "value": "휴식 타이머"
           }
         }
       }
@@ -4661,7 +4677,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arc Lock이 닫혀 있어도 장소 차단이 작동하려면 ‘항상’ 위치 접근이 필요합니다. iOS가 두 단계로 요청합니다."
+            "value": "Arc Lock이 닫혀 있을 때도 장소 기반 차단이 작동하려면 위치 접근을 ‘항상’으로 설정해야 합니다. iOS가 두 단계에 걸쳐 묻습니다."
           }
         }
       }
@@ -4681,7 +4697,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "24시간 다이얼에 표시한 오늘"
+            "value": "24시간 다이얼로 본 오늘"
           }
         }
       }
@@ -4691,7 +4707,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "일정을 모두 설정하면 하루에 자유 시간이 1시간도 남지 않습니다. 언제든 Arc Lock을 열어 일정을 바꿀 수 있도록 하루에 1시간은 비워 두세요."
+            "value": "일정을 모두 합치면 하루에 비는 시간이 1시간도 안 됩니다. 언제든 Arc Lock을 열어 일정을 바꿀 수 있도록 하루 1시간은 비워 두세요."
           }
         }
       }
@@ -4701,7 +4717,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS에서 설정할 수 있는 차단 수를 초과했습니다. 차단 하나를 삭제하세요."
+            "value": "iOS에서 설정할 수 있는 차단 수를 넘었습니다. 하나를 삭제하세요."
           }
         }
       }
@@ -4731,7 +4747,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 입력"
+            "value": "‘%@’ 입력"
           }
         }
       }
@@ -4741,7 +4757,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "확인하려면 %@ 입력"
+            "value": "확인하려면 ‘%@’ 입력"
           }
         }
       }
@@ -4767,7 +4783,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@~%2$@ 사이로 입력하세요."
+            "value": "%1$@~%2$@ 사이의 시간을 입력하세요."
           }
         }
       }
@@ -4787,7 +4803,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "시각을 입력하고 설정을 누르세요."
+            "value": "시각을 입력하고 ‘적용’을 탭하세요."
           }
         }
       }
@@ -4797,7 +4813,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "시는 0~23, 분은 0~59로 입력하세요."
+            "value": "시는 0~23, 분은 0~59 사이로 입력하세요."
           }
         }
       }
@@ -4807,7 +4823,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "시는 1~12, 분은 0~59로 입력하세요."
+            "value": "시는 1~12, 분은 0~59 사이로 입력하세요."
           }
         }
       }
@@ -4817,7 +4833,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "시를 입력하세요. 일일 한도는 정시에 초기화됩니다."
+            "value": "시만 입력하세요. 사용 시간 제한은 정시에 초기화됩니다."
           }
         }
       }
@@ -4837,7 +4853,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "주소로 사이트 입력"
+            "value": "사이트 주소 직접 입력"
           }
         }
       }
@@ -4847,7 +4863,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "먼저 시를 입력하세요."
+            "value": "시를 먼저 입력하세요."
           }
         }
       }
@@ -4857,7 +4873,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘주소로 웹사이트 차단’에 주소를 입력하고 ‘추가’를 누르세요. 자주 쓰는 주소:"
+            "value": "‘웹사이트’에 주소를 입력하고 ‘추가’를 탭하세요. 자주 쓰는 주소:"
           }
         }
       }
@@ -4897,7 +4913,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@에 초기화될 때까지는 더 엄격한 변경만 바로 적용됩니다. 느슨한 변경이나 삭제는 그때 적용됩니다."
+            "value": "%@에 초기화되기 전까지는 더 엄격한 변경만 바로 적용됩니다. 더 느슨한 변경이나 삭제는 그때 적용됩니다."
           }
         }
       }
@@ -4967,7 +4983,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모두 사용"
+            "value": "모두 사용함"
           }
         }
       }
@@ -4977,7 +4993,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "브라우저의 Google 검색 결과처럼 다른 페이지에 들어간 영상은 그 페이지의 일부라서 재생될 수 있습니다. 신경 쓰인다면 google.com도 차단에 추가하세요."
+            "value": "브라우저의 Google 검색 결과처럼 다른 페이지에 들어간 영상은 그 페이지의 일부라서 계속 재생될 수 있습니다. 이것까지 막으려면 google.com도 차단에 추가하세요."
           }
         }
       }
@@ -4997,7 +5013,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "웹사이트 사용 시간은 Safari와 스크린 타임에 사용 시간을 공유하도록 설정한 브라우저에서 계산됩니다. 이 설정은 브라우저에서 켤 수 있습니다."
+            "value": "웹사이트 사용 시간은 Safari와 스크린 타임에 사용 기록을 공유하는 브라우저에서 측정됩니다. 공유는 브라우저 설정에서 켤 수 있습니다."
           }
         }
       }
@@ -5027,7 +5043,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "주소로 웹사이트 차단"
+            "value": "주소로 추가한 웹사이트"
           }
         }
       }
@@ -5037,7 +5053,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple 목록에서 고른 웹사이트는 Safari⁠에서 차단되며, 사용 시간은 스크린 타임과 공유하는 브라우저에서만 계산됩니다."
+            "value": "Apple 목록에서 선택한 웹사이트는 Safari⁠에서 차단되며, 사용 시간은 스크린 타임과 기록을 공유하는 브라우저에서만 측정됩니다."
           }
         }
       }
@@ -5047,7 +5063,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "여기서 선택한 웹사이트는 Safari에서 차단됩니다. 모든 브라우저에서 차단하려면 아래에 사이트 주소도 추가하세요."
+            "value": "여기서 선택한 웹사이트는 Safari에서 차단됩니다. 모든 브라우저에서 차단하려면 아래에 주소로도 추가하세요."
           }
         }
       }
@@ -5057,7 +5073,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "주중"
+            "value": "평일"
           }
         }
       }
@@ -5097,7 +5113,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS에서 암호 복구용 Apple 계정을 요청하면 친구가 자신의 계정을 입력해야 합니다. 이 단계를 건너뛰지 마세요. 암호를 복구할 수 없으면 iPhone을 초기화해야 할 수도 있습니다."
+            "value": "iOS가 암호 복구용 Apple 계정을 요청하면 친구가 자신의 계정을 입력하게 하세요. 이 단계를 건너뛰지 마세요. 아무도 복구할 수 없는 암호 때문에 iPhone을 지워야 할 수도 있습니다."
           }
         }
       }
@@ -5107,7 +5123,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPadOS에서 암호 복구용 Apple 계정을 요청하면 친구가 자신의 계정을 입력해야 합니다. 이 단계를 건너뛰지 마세요. 암호를 복구할 수 없으면 iPad를 초기화해야 할 수도 있습니다."
+            "value": "iPadOS가 암호 복구용 Apple 계정을 요청하면 친구가 자신의 계정을 입력하게 하세요. 이 단계를 건너뛰지 마세요. 아무도 복구할 수 없는 암호 때문에 iPad를 지워야 할 수도 있습니다."
           }
         }
       }
@@ -5117,7 +5133,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사용 시간을 다 쓰면 이 앱들이 %@까지 잠깁니다. 오늘 이미 사용한 시간도 포함되므로, 이미 다 쓴 한도는 저장하는 즉시 잠깁니다."
+            "value": "시간을 다 쓰면 이 앱들이 %@까지 잠깁니다. 오늘 쓴 시간도 포함되므로, 허용 시간을 이미 다 썼다면 저장하는 즉시 잠깁니다."
           }
         }
       }
@@ -5137,7 +5153,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "강제 잠금이 켜진 차단이 있는 동안에는 날짜와 시간이 자동으로 유지됩니다."
+            "value": "엄격 모드가 켜진 차단이 있는 동안에는 날짜 및 시간의 ‘자동으로 설정’이 계속 켜져 있습니다."
           }
         }
       }
@@ -5147,7 +5163,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "계산 중에는 늘린 한도가 초기화 때 적용됩니다"
+            "value": "측정 중에 늘린 시간은 초기화 후에 적용됩니다"
           }
         }
       }
@@ -5157,7 +5173,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "실행 중에는 중지하거나 완화하거나 삭제할 수 없습니다."
+            "value": "실행 중에는 중지하거나 느슨하게 바꾸거나 삭제할 수 없습니다."
           }
         }
       }
@@ -5167,7 +5183,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "잠겨 있는 동안에는 앱과 웹사이트를 추가할 수만 있고 뺄 수는 없습니다."
+            "value": "잠겨 있는 동안에는 앱과 웹사이트를 추가할 수는 있지만 뺄 수는 없습니다."
           }
         }
       }
@@ -5177,7 +5193,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "규칙이 고정된 동안에는 중지하거나 완화하거나 삭제할 수 없습니다."
+            "value": "봉인 중에는 중지하거나 느슨하게 바꾸거나 삭제할 수 없습니다."
           }
         }
       }
@@ -5187,7 +5203,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "그곳에 있는 동안"
+            "value": "머무는 동안"
           }
         }
       }
@@ -5217,7 +5233,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "끄면 영상의 화면 속 화면 버튼을 눌렀을 때만 작은 창이 열립니다. 이미 열린 작은 창은 닫을 때까지 계속 재생됩니다."
+            "value": "끄면 화면 속 화면 버튼을 탭할 때만 영상이 작은 창으로 바뀝니다. 이미 작은 창에서 재생 중인 영상은 창을 닫을 때까지 계속 재생됩니다."
           }
         }
       }
@@ -5227,7 +5243,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "실행 중에도 앱과 웹사이트를 추가할 수 있지만 뺄 수는 없습니다."
+            "value": "실행 중에도 앱과 웹사이트를 추가할 수는 있지만 뺄 수는 없습니다."
           }
         }
       }
@@ -5237,7 +5253,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "설정 › Arc Lock › 위치에서 변경할 수 있습니다."
+            "value": "설정 › Arc Lock › 위치에서 바꿀 수 있습니다."
           }
         }
       }
@@ -5247,7 +5263,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 차단은 추가할 수 있습니다."
+            "value": "새 차단은 계속 추가할 수 있습니다."
           }
         }
       }
@@ -5257,7 +5273,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "언제든 멈출 수 있습니다."
+            "value": "언제든 중지할 수 있습니다."
           }
         }
       }
@@ -5267,7 +5283,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "언제든 멈추거나 바꿀 수 있습니다."
+            "value": "언제든 중지하거나 바꿀 수 있습니다."
           }
         }
       }
@@ -5277,7 +5293,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙이 고정됩니다. 그때까지 차단을 삭제할 수 없습니다."
+            "value": "%@까지 봉인 중이라 그때까지 차단을 삭제할 수 없습니다."
           }
         }
       }
@@ -5287,7 +5303,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙이 고정됩니다. 그때까지 차단을 중지할 수 없습니다."
+            "value": "%@까지 봉인 중이라 그때까지 차단을 중지할 수 없습니다."
           }
         }
       }
@@ -5297,7 +5313,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙이 고정됩니다. 더 제한적인 변경은 바로 적용되고, 그때까지 완화하거나 삭제할 수는 없습니다."
+            "value": "%@까지 봉인 중입니다. 더 엄격한 변경은 바로 적용되며, 그때까지 느슨하게 바꾸거나 삭제할 수 없습니다."
           }
         }
       }
@@ -5307,7 +5323,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙이 고정됩니다. 그때까지 이 설정을 변경할 수 없습니다."
+            "value": "%@까지 봉인 중이라 그때까지 이 설정을 바꿀 수 없습니다."
           }
         }
       }
@@ -5317,7 +5333,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙이 고정됩니다. 그때까지 차단은 더 제한적으로만 바꿀 수 있고 완화할 수 없습니다."
+            "value": "%@까지 봉인 중입니다. 그때까지 차단은 더 엄격하게만 바꿀 수 있고 느슨하게는 바꿀 수 없습니다."
           }
         }
       }
@@ -5327,7 +5343,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙이 고정됩니다. 그때까지는 차단에 앱과 웹사이트를 추가하는 것만 할 수 있습니다."
+            "value": "%@까지 봉인 중입니다. 그때까지는 차단에 앱과 웹사이트를 추가만 할 수 있습니다."
           }
         }
       }
@@ -5337,7 +5353,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지 규칙이 고정됩니다. 앱과 웹사이트는 지금 추가할 수 있으며, 그 밖의 항목은 그때까지 변경할 수 없습니다."
+            "value": "%@까지 봉인 중입니다. 앱과 웹사이트는 지금 추가할 수 있지만, 그 밖의 설정은 그때까지 바꿀 수 없습니다."
           }
         }
       }
@@ -5347,7 +5363,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "규칙 고정 중이라 중지할 수 없습니다."
+            "value": "봉인 중이라 중지할 수 없습니다."
           }
         }
       }
@@ -5357,7 +5373,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "그곳에 있음"
+            "value": "장소에 있음"
           }
         }
       }
@@ -5367,7 +5383,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "현재 이 장소에 있습니다"
+            "value": "지금 이 장소에 있습니다"
           }
         }
       }
@@ -5387,7 +5403,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "변경 사항은 %@부터 적용됩니다"
+            "value": "변경 사항은 %@부터 적용"
           }
         }
       }
@@ -5417,7 +5433,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "핀 주변, 눌러서 입력"
+            "value": "핀 주변 · 탭하여 입력"
           }
         }
       }
@@ -5497,7 +5513,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS가 이 장소를 확인하지 못해 도착해도 이 차단이 시작되지 않습니다. Arc Lock을 열 때마다 다시 시도합니다."
+            "value": "iOS에 이 장소를 등록하지 못해 도착해도 이 차단이 시작되지 않습니다. Arc Lock을 열 때마다 다시 시도합니다."
           }
         }
       }
@@ -5507,7 +5523,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS에서 한 앱에 설정할 수 있는 차단은 최대 %lld개입니다. 타임아웃 하나는 2개로 계산됩니다. 차단 하나를 먼저 삭제하세요."
+            "value": "iOS에서는 한 앱에 설정할 수 있는 차단이 최대 %lld개이며, 휴식 타이머는 2개로 계산됩니다. 먼저 하나를 삭제하세요."
           }
         }
       }
@@ -5517,7 +5533,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS에서 한 앱에 추가할 수 있는 장소는 모두 합쳐 최대 %lld곳입니다. 장소 하나를 먼저 삭제하세요."
+            "value": "iOS에서는 한 앱에 추가할 수 있는 장소가 모두 합쳐 최대 %lld곳입니다. 먼저 장소 하나를 빼세요."
           }
         }
       }
@@ -5527,7 +5543,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS가 도착과 출발을 감지하기까지 몇 분 정도 걸릴 수 있습니다. 범위를 넓게 설정할수록 더 안정적으로 작동합니다."
+            "value": "iOS가 도착과 출발을 감지하기까지 몇 분 걸릴 수 있습니다. 원을 크게 할수록 더 안정적으로 작동합니다."
           }
         }
       }
@@ -5537,7 +5553,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "아이콘을 변경하면 iOS에서 짧은 알림이 표시됩니다."
+            "value": "아이콘을 바꾸면 iOS가 짧은 안내를 표시합니다."
           }
         }
       }
@@ -5547,7 +5563,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "남음, %@ 종료"
+            "value": "%@까지"
           }
         }
       }
@@ -5627,7 +5643,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "휴식 중, %@에 열림"
+            "value": "%@까지 휴식 중"
           }
         }
       }
@@ -5637,7 +5653,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@에 초기화"
+            "value": "%@ 초기화"
           }
         }
       }
@@ -5647,7 +5663,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "고른 앱"
+            "value": "선택할 앱"
           }
         }
       }
@@ -5677,7 +5693,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모두 사용, %@에 열림"
+            "value": "모두 사용함, %@에 열림"
           }
         }
       }
@@ -5707,7 +5723,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘1분 더’"
+            "value": "‘1분만 더’"
           }
         }
       }

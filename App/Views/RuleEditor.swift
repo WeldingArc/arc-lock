@@ -95,7 +95,7 @@ struct RuleEditor: View {
                         case .place: placeControls
                         }
                         if plan.kind != .timeout {
-                            AppsCard(title: plan.kind == .limit ? "Counting" : "Blocking", selection: selection, demoName: plan.name,
+                            AppsCard(title: plan.kind == .limit ? "Counting apps" : "Blocking", selection: selection, demoName: plan.name,
                                      addOnly: locked != nil) { showPicker = true }
                                 .disabled(done)
                             appsNotes
