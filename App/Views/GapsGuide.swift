@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Close the gaps: step-by-step guides for the usual ways around a block that iOS leaves open, each covered with Arc
-/// Lock's own settings (an address or an app added to a block) or a switch in iOS or a browser. Instructions only:
+/// Block the workarounds: step-by-step guides for the usual ways around a block that iOS leaves open, each covered with
+/// Arc Lock's own settings (an address or an app added to a block) or a switch in iOS or a browser. Instructions only:
 /// nothing here changes a block by itself. Gaps come from Reddit and web research (2026-11-25); where a fix isn't proven
 /// for every app, the guide has the reader check it and says what to add if it still gets through. Turning off Arc
 /// Lock's Screen Time access is left out on purpose: its fix (the friend passcode) stays in About, Josh's choice.
@@ -69,8 +69,22 @@ extension View {
     }
 }
 
+/// Whether a title fits on one line as a large title (MainTabView styles them: system 34 pt light, scaled with the text
+/// size) in this window, inside the navigation bar's margins.
+enum LargeTitle {
+    @MainActor static func fits(_ title: String, _ typeSize: DynamicTypeSize) -> Bool {
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        guard let width = window?.bounds.width, width > 0 else { return true }
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        let font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: .systemFont(ofSize: 34, weight: .light),
+                                                                        compatibleWith: traits)
+        return (title as NSString).size(withAttributes: [.font: font]).width <= width - 40
+    }
+}
+
 /// The list of gaps: what to cover with Arc Lock's settings, what to switch in iOS, and what Arc Lock already covers.
 struct GapsList: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         Form {
             Section {
@@ -104,7 +118,10 @@ struct GapsList: View {
             .listRowBackground(Palette.card)
         }
         .themedList()
-        .navigationTitle("Close the gaps")
+        .navigationTitle("Block the workarounds")
+        // a large title too wide for the screen (bigger text on a narrow iPhone) would be cut off: inline instead
+        .navigationBarTitleDisplayMode(LargeTitle.fits(String(localized: "Block the workarounds"), typeSize)
+                                       ? .automatic : .inline)
     }
 
     private func row(_ gap: Gap) -> some View {

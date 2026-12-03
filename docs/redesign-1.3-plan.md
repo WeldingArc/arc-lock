@@ -39,7 +39,7 @@ battery): start only on his word, with the Mac plugged in and awake.
 ## Behaviors to keep (already in the code)
 - During a lock-in: stricter changes save; looser → Save off + pinned note ("This change loosens the block..."), no
   Delete; strict holds (running / used up / on a break / at the place) take only added apps. Messages in `AppModel`.
-- Editor: one tap only on Save; "starts right away" confirmation; waiting changes; place picker; Close the gaps link.
+- Editor: one tap only on Save; "starts right away" confirmation; waiting changes; place picker; Block the workarounds link (was Close the gaps).
 - Keyboard: the typing row and its Set button stay above the keyboard and its bar (found on Josh's phone with the
   prototype: iOS 27 floats a bar ~50 pt above the keyboard).
 

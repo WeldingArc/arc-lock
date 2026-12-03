@@ -1148,6 +1148,16 @@
         }
       }
     },
+    "Block the workarounds": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "우회로 막기"
+          }
+        }
+      }
+    },
     "Blocked during each break": {
       "localizations": {
         "ko": {
@@ -1734,16 +1744,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arc Lock을 닫았다가 다시 여세요"
-          }
-        }
-      }
-    },
-    "Close the gaps": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "빈틈 막기"
           }
         }
       }

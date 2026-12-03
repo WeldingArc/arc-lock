@@ -625,7 +625,8 @@ struct WebsitesCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let showGaps {
                 Button(action: showGaps) {
-                    Label("Close the gaps", systemImage: "checklist").font(.p(14, .medium, .subheadline)).foregroundStyle(Palette.brass)
+                    Label("Block the workarounds", systemImage: "checklist")
+                        .font(.p(14, .medium, .subheadline)).foregroundStyle(Palette.brass)
                         .frame(minHeight: 36)
                 }
                 .buttonStyle(.plain)

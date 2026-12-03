@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Settings (1.3): each switch in its own card with what it does under its name (Strict lock, deletion protection,
-/// heads-ups), Appearance (theme and app icon), Close the gaps (guides), About.
+/// heads-ups), Appearance (theme and app icon), Block the workarounds (guides), About.
 struct SettingsTab: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
@@ -12,7 +12,7 @@ struct SettingsTab: View {
     @AppStorage(ArcTheme.key, store: AppGroup.defaults) private var themeRaw = ArcTheme.navy.rawValue
     @State private var icon = SettingsTab.currentIcon
     @State private var aboutOpen = false
-    /// The guide's pages pushed on this tab (Close the gaps › one gap).
+    /// The guide's pages pushed on this tab (Block the workarounds › one Gap's page).
     @State private var path: [GuideRoute] = []
 
     var body: some View {
@@ -164,13 +164,13 @@ struct SettingsTab: View {
         }
     }
 
-    // MARK: close the gaps
+    // MARK: block the workarounds
 
     private var gapsSection: some View {
         Section {
             NavigationLink(value: GuideRoute.gaps) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Close the gaps").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
+                    Text("Block the workarounds").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
                     Text("Step-by-step guides that help a block cover more: YouTube in the Google app, Brave, links in other apps and more.")
                         .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
                 }

@@ -1,6 +1,6 @@
 // The rest of 1.3's controls from the code inventory, walked through the real screens: the New block sheet's four
-// kinds, the place editor (picker, map, size −/+ and typed, ends, "Lasts"), Close the gaps from an editor, a Home dial
-// arc opening its block, and Settings (theme, switches, About, the guides).
+// kinds, the place editor (picker, map, size −/+ and typed, ends, "Lasts"), Block the workarounds from an editor, a
+// Home dial arc opening its block, and Settings (theme, switches, About, the guides).
 import XCTest
 
 final class RedesignWalkTests: QATestCase {
@@ -80,11 +80,11 @@ final class RedesignWalkTests: QATestCase {
         XCTAssertEqual(rows("QA place"), 1, "exactly one place block")
     }
 
-    /// Close the gaps from an editor's websites card, then back; the Home dial: tap a running schedule's arc.
+    /// Block the workarounds from an editor's websites card, then back; the Home dial: tap a running schedule's arc.
     func testGapsFromEditorAndDialArcOpensBlock() {
         launch()
         newBlock("New schedule", name: "QA arc")
-        let gaps = app.buttons["Close the gaps"].firstMatch
+        let gaps = app.buttons["Block the workarounds"].firstMatch
         for _ in 0..<5 where !gaps.isHittable { app.swipeUp() }
         gaps.tap()
         XCTAssertTrue(app.staticTexts["YouTube in the Google app"].firstMatch.waitForExistence(timeout: 3), "the guides open")
@@ -119,7 +119,7 @@ final class RedesignWalkTests: QATestCase {
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Cancel', 'Close'}")).firstMatch.tap()
     }
 
-    /// Settings: a theme (the app redraws on it), heads-ups, About and its friend guide, Close the gaps' pages.
+    /// Settings: a theme (the app redraws on it), heads-ups, About and its friend guide, Block the workarounds' pages.
     func testSettingsThemeAboutAndGuides() {
         launch()
         tab("Settings")
@@ -147,7 +147,7 @@ final class RedesignWalkTests: QATestCase {
         XCTAssertTrue(app.staticTexts["Extra protection"].waitForExistence(timeout: 3), "the friend guide")
         app.buttons["Done"].firstMatch.doubleTap()
         XCTAssertTrue(app.staticTexts["Extra protection"].waitForNonExistence(timeout: 3), "Done closes it")
-        let gaps = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Close the gaps'")).firstMatch
+        let gaps = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Block the workarounds'")).firstMatch
         for _ in 0..<5 where !gaps.isHittable { app.swipeUp() }
         gaps.tap()
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'YouTube in the Google app'")).firstMatch
