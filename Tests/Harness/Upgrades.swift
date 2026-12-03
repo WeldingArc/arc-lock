@@ -446,6 +446,20 @@ extension Scenarios {
                 UpgradeEdits.lockInKeepsWaiting("\(dir)/\(v)/pending.json", version: v)
             })
         }
+        for v in ["1.0.3", "1.1.0", "1.1.1"] {
+            out.append(Scenario(name: "upgrade \(v) then lock in and save unchanged: the waiting change still waits, no break") {
+                UpgradeEdits.lockInSaveUnchanged("\(dir)/\(v)/pending.json", version: v, rename: false)
+            })
+            out.append(Scenario(name: "upgrade \(v) then lock in and rename: the waiting change still waits, no break") {
+                UpgradeEdits.lockInSaveUnchanged("\(dir)/\(v)/pending.json", version: v, rename: true)
+            })
+            out.append(Scenario(name: "upgrade \(v) then End break and add an app: a new stretch, not a new break") {
+                UpgradeEdits.editAfterEndBreak("\(dir)/\(v)/mixed.json", version: v)
+            })
+            out.append(Scenario(name: "upgrade \(v) then edit just after a break ends: a new stretch, not a new break") {
+                UpgradeEdits.editAsBreakEnds("\(dir)/\(v)/mixed.json", version: v)
+            })
+        }
         out.append(Scenario(name: "upgrade 1.1.0: the usage line counts an off-hour limit's carried minutes") {
             UpgradeEdits.carriedOnUsageLine("\(dir)/1.1.0/off-hour-reset.json")
         })
@@ -521,6 +535,69 @@ enum UpgradeEdits {
         if let p = after.pending?.plan {
             w.check(p.breakMinutes == 15 && p.limitMinutes == 15, "a change still waiting has both: \(p.limitMinutes)/\(p.breakMinutes)")
         }
+        // a longer break doesn't restart the count: no break starts because of this edit
+        w.check((Breaks.until(id) ?? .distantPast) <= VClock.now(), "no break starts (until \(Breaks.until(id).map(Fmt2.time) ?? "-"))")
+        return w
+    }
+
+    /// The same waiting change; during the lock-in the editor's Save with nothing changed (or only a new name) changes
+    /// nothing else: the waiting change keeps waiting, nothing applies early, no break starts.
+    static func lockInSaveUnchanged(_ file: String, version: String, rename: Bool) -> World {
+        let (w, fx) = opened(file, "upgrade-lockin-same-\(version)")
+        guard let id = block(fx, "time-out made stricter"), let rule = w.rule(id), let waiting = rule.pending else {
+            w.fail("no waiting time-out change in \(file)", #line); return w
+        }
+        let lock = w.model.startLockIn(days: 1)
+        w.settle()
+        w.check(lock == .saved, "locked in: \(lock)")
+        guard let held = w.rule(id) else { w.fail("the time-out is gone", #line); return w }
+        var plan = held.plan
+        if rename { plan.name = "Chat later" }
+        let o = w.model.save(plan: plan, selection: held.selection, id: id)
+        w.settle()
+        w.check(o == .saved, "saved: \(o)")
+        guard let after = w.rule(id) else { w.fail("the time-out is gone", #line); return w }
+        w.check(after.plan.limitMinutes == rule.plan.limitMinutes && after.plan.breakMinutes == rule.plan.breakMinutes,
+                "the running version is unchanged: \(after.plan.limitMinutes)/\(after.plan.breakMinutes)")
+        w.check(after.pending?.plan?.limitMinutes == waiting.plan?.limitMinutes && after.pending?.plan?.breakMinutes == waiting.plan?.breakMinutes,
+                "the change still waits: \(after.pending?.plan.map { "\($0.limitMinutes)/\($0.breakMinutes)" } ?? "none")")
+        w.check((Breaks.until(id) ?? .distantPast) <= VClock.now(), "no break starts (until \(Breaks.until(id).map(Fmt2.time) ?? "-"))")
+        return w
+    }
+
+    /// "time-out after End break" (10 min of use, 30 min breaks, no Strict lock), still registered the old way: used up
+    /// after the update, its break ended by hand, then an app added at once (before the monitor queue gets to the
+    /// break's end): the new stretch has had no use, so no new break starts and nearly all of it is left.
+    static func editAfterEndBreak(_ file: String, version: String) -> World {
+        let (w, fx) = opened(file, "upgrade-endbreak-edit-\(version)")
+        guard let id = block(fx, "time-out after End break") else { w.fail("no time-out in \(file)", #line); return w }
+        w.pass(11, using: .app(9))
+        w.check((Breaks.until(id) ?? .distantPast) > VClock.now(), "on its break after 10 minutes of use")
+        let stop = w.model.stop(id)
+        w.check(stop == .saved, "End break: \(stop)")
+        guard let rule = w.rule(id) else { w.fail("the time-out is gone", #line); return w }
+        let o = w.model.save(plan: rule.plan, selection: rule.selection.adding(FakeApps.selection(apps: [12])), id: id)
+        w.settle()
+        w.check(o == .saved, "the app is added: \(o)")
+        w.check((Breaks.until(id) ?? .distantPast) <= VClock.now(), "no new break (until \(Breaks.until(id).map(Fmt2.time) ?? "-"))")
+        let used = minutesUntilBlocked(w, .app(9), limit: 20)
+        w.check(used >= 9, "a new stretch: at least 9 of 10 minutes before the next break, got \(used)")
+        return w
+    }
+
+    /// "time-out on a break" (15 min of use, a 5-minute break until 14:12), still registered the old way: an app added
+    /// at 14:12:30, before the break's end has been processed (no callback yet): a new stretch began at 14:12.
+    static func editAsBreakEnds(_ file: String, version: String) -> World {
+        let (w, fx) = opened(file, "upgrade-breakend-edit-\(version)")
+        guard let id = block(fx, "time-out on a break"), let end = Breaks.until(id) else { w.fail("no break in \(file)", #line); return w }
+        VClock.set(end.addingTimeInterval(30))          // past the break's end, nothing delivered yet
+        guard let rule = w.rule(id) else { w.fail("the time-out is gone", #line); return w }
+        let o = w.model.save(plan: rule.plan, selection: rule.selection.adding(FakeApps.selection(apps: [12])), id: id)
+        w.settle()
+        w.check(o == .saved, "the app is added: \(o)")
+        w.check((Breaks.until(id) ?? .distantPast) <= VClock.now(), "no new break (until \(Breaks.until(id).map(Fmt2.time) ?? "-"))")
+        let used = minutesUntilBlocked(w, .app(8), limit: 20)
+        w.check(used >= 13, "a new stretch: at least 13 of 15 minutes before the next break, got \(used)")
         return w
     }
 
@@ -531,6 +608,11 @@ enum UpgradeEdits {
         guard let id = block(fx, "limit resets 04:30"), let rule = w.rule(id) else { w.fail("no limit in \(file)", #line); return w }
         let carried = Monitoring.usageCredit(for: rule, now: VClock.now())
         w.check(carried == 18, "the usage line adds the 18 minutes carried by 1.1.0, got \(carried)")
+        // made stricter below what was used: 1.1.0's limit event sits at 1 minute, the whole limit is carried
+        if var reg = Monitoring.registration(id) {
+            reg.thresholds = [Names.limitEvent.rawValue: 1]
+            w.check(reg.carriedMinutes == reg.limit, "a limit carried in full reads as used up, got \(reg.carriedMinutes ?? -1) of \(reg.limit)")
+        } else { w.fail("no registration", #line) }
         return w
     }
 }
