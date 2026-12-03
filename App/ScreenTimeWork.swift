@@ -57,10 +57,10 @@ enum ScreenTimeWork {
     /// time isn't registered again (a time-out's stretch would start over).
     static func sync(_ state: ArcState, force: Set<UUID> = []) -> [Error] {
         let first = Date()
-        let errors = Monitoring.sync(state, now: first, force: force)
+        let errors = Monitoring.sync(state, now: first, force: force, usage: true)
         guard !errors.isEmpty, errors.allSatisfy(dropped) else { return errors }
         Thread.sleep(forTimeInterval: 2)
-        return Monitoring.sync(state, force: force.filter { Monitoring.registeredAt($0) != first })
+        return Monitoring.sync(state, force: force.filter { Monitoring.registeredAt($0) != first }, usage: true)
     }
 
     /// A single monitor call (a Block now's end), tried once more after a dropped connection, like `sync`.

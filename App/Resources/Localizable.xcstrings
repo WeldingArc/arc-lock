@@ -5238,6 +5238,16 @@
         }
       }
     },
+    "With screen time in widgets on, there can be up to %lld blocks, and a time-out counts as two. Delete one, or turn off screen time in widgets in Settings.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "위젯에 스크린 타임 표시가 켜져 있으면 차단은 최대 %lld개이며, 시간 제한은 2개로 계산됩니다. 하나를 삭제하거나 설정에서 위젯에 스크린 타임 표시를 끄세요."
+          }
+        }
+      }
+    },
     "You can add apps and websites while it runs, but not take any out.": {
       "localizations": {
         "ko": {

@@ -157,8 +157,12 @@ final class SimOS: @unchecked Sendable {
     var earlyThresholds = false
     /// …only for the next n registrations (0 = every registration while `earlyThresholds` is on).
     var earlyNext = 0
+    /// …reported just after the call has returned instead (not waited for), as iOS may also do.
+    var earlyAfterCall = false
     /// The next n start calls fail the way iOS's dropped connection does (NSCocoaErrorDomain 4097).
     var dropNext = 0
+    /// …but register first: the reply is what's lost.
+    var dropReplyNext = 0
     /// Screen Time access (off: every call is refused as unauthorized).
     var authorized = true
     /// iOS just being slow: every start or stop call takes this long (real seconds), holding the agent.
@@ -221,7 +225,8 @@ final class SimOS: @unchecked Sendable {
     func reset() {
         lock.lock(); defer { lock.unlock() }
         acts = [:]; used = []; stalls = []; calls = []
-        agentWait = 0.31; earlyThresholds = false; earlyNext = 0; dropNext = 0; authorized = true; callDelay = 0
+        agentWait = 0.31; earlyThresholds = false; earlyNext = 0; earlyAfterCall = false; dropNext = 0; dropReplyNext = 0
+        authorized = true; callDelay = 0
     }
 
     // MARK: API (DeviceActivityCenter)
@@ -260,7 +265,16 @@ final class SimOS: @unchecked Sendable {
             if earlyNext > 0 { earlyNext -= 1 }
             if last { earlyThresholds = false }
             lock.lock(); for e in events.keys { acts[name]?.fired.insert(e) }; lock.unlock()
-            for e in events.keys { deliverWaiting(.threshold(e, name)) }
+            if earlyAfterCall {
+                for e in events.keys { deliverAfterCall(.threshold(e, name)) }
+            } else {
+                for e in events.keys { deliverWaiting(.threshold(e, name)) }
+            }
+        }
+        if dropReplyNext > 0 {
+            dropReplyNext -= 1
+            throw NSError(domain: NSCocoaErrorDomain, code: 4097,
+                          userInfo: [NSDebugDescriptionErrorKey: "connection to service named com.apple.UsageTrackingAgent"])
         }
     }
 
@@ -373,6 +387,12 @@ final class SimOS: @unchecked Sendable {
     private func deliver(_ cb: Callback) {
         pending.enter()
         DispatchQueue.global().async { self.run(cb); self.pending.leave() }
+    }
+
+    /// A callback a call caused, reported once the call has returned (a moment later): the agent doesn't wait for it.
+    private func deliverAfterCall(_ cb: Callback) {
+        pending.enter()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { self.run(cb); self.pending.leave() }
     }
 
     /// A callback a call caused: the agent waits for it (`agentWait` at most), still holding the call.

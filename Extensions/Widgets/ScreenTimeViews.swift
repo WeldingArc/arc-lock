@@ -83,7 +83,7 @@ struct ScreenTimeDial: View {
             .frame(width: size, height: size)
             VStack(spacing: 1) {
                 widgetText("Screen time").font(.system(size: 13, weight: .medium)).foregroundStyle(c.ink)
-                detail.font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.75)
+                detail.font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .multilineTextAlignment(.center)
@@ -104,12 +104,14 @@ struct ScreenTimeDial: View {
             if abs(diff) < 5 {
                 widgetText("about the same as yesterday").foregroundStyle(c.muted)
             } else if diff < 0 {
-                widgetText("\(widgetMinutes(-diff)) less than yesterday").foregroundStyle(c.sage)
+                widgetText("\(widgetHours(-diff)) less than yesterday").foregroundStyle(c.sage)
             } else {
-                widgetText("\(widgetMinutes(diff)) more than yesterday").foregroundStyle(c.rose)
+                widgetText("\(widgetHours(diff)) more than yesterday").foregroundStyle(c.rose)
             }
         } else if let since = s.countingSince {
             widgetText("counting since \(Text(since, style: .time))").foregroundStyle(c.muted)
+        } else if s.yesterdayPartial {
+            widgetText("first full day").foregroundStyle(c.muted)
         } else {
             widgetText("first day").foregroundStyle(c.muted)
         }
@@ -129,7 +131,7 @@ struct ScreenTimeWeek: View {
                 widgetText("This week").font(.system(size: 11)).foregroundStyle(c.muted)
                 Text(widgetHours(s.week.now)).font(.system(size: 19, weight: .light)).monospacedDigit().foregroundStyle(c.ink)
                     .lineLimit(1).minimumScaleFactor(0.7)
-                comparison.font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.75)
+                comparison.font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.7)
             }
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(0..<7, id: \.self) { i in
@@ -155,7 +157,9 @@ struct ScreenTimeWeek: View {
     }
 
     @ViewBuilder private var comparison: some View {
-        if let before = s.week.before {
+        if s.paused {
+            Text(verbatim: " ")                 // the dial says why
+        } else if let before = s.week.before {
             let diff = s.week.now - before
             if abs(diff) < 15 {
                 widgetText("about the same as last week").foregroundStyle(c.muted)
@@ -164,6 +168,10 @@ struct ScreenTimeWeek: View {
             } else {
                 widgetText("\(widgetHours(diff)) more than last week").foregroundStyle(c.rose)
             }
+        } else if let since = s.weekSince {
+            widgetText("counting since \(Text(since, format: .dateTime.weekday(.wide)))").foregroundStyle(c.muted)
+        } else if s.lastWeekPartial {
+            widgetText("first full week").foregroundStyle(c.muted)
         } else {
             widgetText("first week").foregroundStyle(c.muted)
         }

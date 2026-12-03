@@ -2,6 +2,7 @@
 // through WidgetSummary and never calls Screen Time. Countdowns tick on their own; rings step every 5 minutes through
 // the timeline; the app and the monitor ask for a redraw when blocks or use change. Views: BlocksViews.swift.
 import SwiftUI
+import UIKit
 import WidgetKit
 
 @main
@@ -50,7 +51,8 @@ struct ScreenTimeWidget: Widget {
             ScreenTimeWidgetView(entry: entry)
         }
         .configurationDisplayName(widgetText("Screen time"))
-        .description(widgetText("Today's and this week's screen time, counted on this iPhone."))
+        .description(UIDevice.current.userInterfaceIdiom == .pad ? widgetText("Today's and this week's screen time, counted on this iPad.")
+                     : widgetText("Today's and this week's screen time, counted on this iPhone."))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

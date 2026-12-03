@@ -5,6 +5,10 @@
 
 Reads the .stringsdata files the compiler wrote for that build (what the code really extracts, interpolations as
 %@/%lld) and reports each key of the Localizable table that has no Korean value in the catalog. Exit 1 if any.
+
+The widgets' text (widgetText, and the Settings card's text(), which read table "Widgets") is extracted under
+Localizable too, as the compiler can't see the table those helpers pass on: a key found only in the files that use
+them (WIDGET_SOURCES) passes when Extensions/Widgets/Widgets.xcstrings has its Korean.
 """
 import json
 import pathlib
@@ -12,6 +16,9 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 catalog = json.loads((root / "App/Resources/Localizable.xcstrings").read_text())["strings"]
+widgets = json.loads((root / "Extensions/Widgets/Widgets.xcstrings").read_text())["strings"]
+WIDGET_SOURCES = ("App/Views/ScreenTimeCard.swift", "Extensions/Widgets/ScreenTimeViews.swift",
+                  "Extensions/Widgets/BlocksViews.swift", "Extensions/Widgets/ArcLockWidgets.swift")
 derived = pathlib.Path(sys.argv[1])
 
 
@@ -27,6 +34,7 @@ def has_korean(entry):
 
 
 keys = set()
+sources = {}          # key -> the source files it was extracted from
 files = [p for p in derived.rglob("*.stringsdata") if "/ArcLock.build/" in str(p) or "/ArcLockQA.build/" in str(p)]
 for f in files:
     try:
@@ -38,8 +46,16 @@ for f in files:
             continue
         for item in items:
             keys.add(item["key"])
+            sources.setdefault(item["key"], set()).add(data.get("source", ""))
 
-missing = sorted(k for k in keys if k not in catalog or (catalog[k].get("shouldTranslate", True) and not has_korean(catalog[k])))
+def translated(k):
+    if k in catalog and (not catalog[k].get("shouldTranslate", True) or has_korean(catalog[k])):
+        return True
+    only_widgets = all(src.endswith(WIDGET_SOURCES) for src in sources.get(k, {""}))
+    return only_widgets and k in widgets and has_korean(widgets[k])
+
+
+missing = sorted(k for k in keys if not translated(k))
 print(f"loccheck: {len(files)} stringsdata files, {len(keys)} extracted keys, {len(missing)} missing Korean")
 for k in missing:
     print("  missing:", k)

@@ -136,7 +136,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단이 너무 많아 일시 중지되었습니다."
+            "value": "차단이 많아 일시 중지됨"
           }
         }
       }
@@ -171,12 +171,32 @@
         }
       }
     },
+    "Today's and this week's screen time on your Home Screen. Counted on this iPad only, in 5-minute steps. Up to %lld blocks while it's on.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘과 이번 주의 스크린 타임을 홈 화면 위젯에 보여 줍니다. 이 iPad에서만 5분 단위로 셉니다. 켜 두는 동안 차단은 최대 %lld개입니다."
+          }
+        }
+      }
+    },
     "Today's and this week's screen time on your Home Screen. Counted on this iPhone only, in 5-minute steps. Up to %lld blocks while it's on.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "오늘과 이번 주의 스크린 타임을 홈 화면 위젯에 보여 줍니다. 이 iPhone에서만 5분 단위로 셉니다. 켜 두는 동안 차단은 최대 %lld개입니다."
+          }
+        }
+      }
+    },
+    "Today's and this week's screen time, counted on this iPad.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘과 이번 주의 스크린 타임을 이 iPad에서 셉니다."
           }
         }
       }
@@ -267,6 +287,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "첫날"
+          }
+        }
+      }
+    },
+    "first full day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온종일 측정하는 첫날"
+          }
+        }
+      }
+    },
+    "first full week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 주 내내 측정하는 첫 주"
           }
         }
       }

@@ -3,7 +3,8 @@ import SwiftUI
 import WidgetKit
 
 /// Debug builds only: the Home Screen widget's views at their real sizes (6.9-inch iPhone), for screenshots and
-/// checks in the simulator. `-demo YES -shot widgets` (page 1) or `-shot widgets2` (page 2).
+/// checks in the simulator. `-demo YES -shot widgets` (page 1), `-shot widgets2` (page 2); screen time: `-shot
+/// widgets3`, `-shot widgets4`.
 struct WidgetGallery: View {
     let page: Int
 
@@ -12,6 +13,7 @@ struct WidgetGallery: View {
         case "widgets": 1
         case "widgets2": 2
         case "widgets3": 3
+        case "widgets4": 4
         default: nil
         }
     }
@@ -31,6 +33,11 @@ struct WidgetGallery: View {
                     screen(t[0], .systemMedium)
                     screen(t[2], .systemMedium)
                     HStack(spacing: 18) { screen(t[3], .systemSmall); screen(t[4], .systemSmall) }
+                } else if page == 4 {
+                    let t = Self.screenTime
+                    HStack(spacing: 18) { screen(t[6], .systemSmall); screen(t[7], .systemSmall) }
+                    screen(t[5], .systemMedium)
+                    screen(t[7], .systemMedium)
                 } else {
                     HStack(spacing: 18) { small(s[2]); small(s[3]) }
                     medium(s[2])
@@ -51,16 +58,18 @@ struct WidgetGallery: View {
             .background(WidgetPalette(e.theme.colors).night, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
-    /// Screen time: under yesterday, over it, a first week counting since this afternoon, off, paused.
+    /// Screen time: under yesterday, over it, a first week counting since this afternoon, off, paused; then the first
+    /// full week (last week counted from its Friday), the first full day, and 10 hours over (the longest line).
     static var screenTime: [ScreenTimeEntry] {
         let now = Date()
         let t = ArcTheme.current
         let days = Calendar.current.veryShortStandaloneWeekdaySymbols
         func snap(_ today: Int, _ before: Int?, yesterday: Int?, since: Date? = nil, week: Int, lastWeek: Int?,
-                  days d: [Int?], last: [Int?], on: Bool = true, paused: Bool = false) -> ScreenTimeEntry {
+                  days d: [Int?], last: [Int?], on: Bool = true, paused: Bool = false, partDay: Bool = false,
+                  partWeek: Bool = false) -> ScreenTimeEntry {
             ScreenTimeEntry(date: now, snapshot: ScreenTimeSnapshot(on: on, paused: paused, today: .init(now: today, before: before),
                 yesterday: yesterday, countingSince: since, week: .init(now: week, before: lastWeek), days: d, lastDays: last,
-                todayIndex: 3, weekdays: days), theme: t)
+                todayIndex: 3, weekdays: days, yesterdayPartial: partDay, lastWeekPartial: partWeek, weekSince: since), theme: t)
         }
         return [
             snap(130, 150, yesterday: 245, week: 860, lastWeek: 985, days: [190, 210, 175, 130, nil, nil, nil],
@@ -72,6 +81,12 @@ struct WidgetGallery: View {
             snap(0, nil, yesterday: nil, week: 0, lastWeek: nil, days: [], last: [], on: false),
             snap(130, 150, yesterday: 245, week: 860, lastWeek: 985, days: [190, 210, 175, 130, nil, nil, nil],
                  last: [230, 200, 240, 245, 260, 180, 150], paused: true),
+            snap(130, 150, yesterday: 245, week: 705, lastWeek: nil, days: [190, 210, 175, 130, nil, nil, nil],
+                 last: [nil, nil, nil, nil, 260, 180, 150], partWeek: true),
+            snap(95, nil, yesterday: 120, week: 215, lastWeek: nil, days: [nil, nil, 120, 95, nil, nil, nil],
+                 last: [nil, nil, nil, nil, nil, nil, nil], partDay: true),
+            snap(705, 90, yesterday: 245, week: 1290, lastWeek: 400, days: [190, 210, 185, 705, nil, nil, nil],
+                 last: [100, 90, 120, 90, 160, 180, 150]),
         ]
     }
 

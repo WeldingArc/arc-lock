@@ -10,6 +10,14 @@ final class ScreenTimeTests: QATestCase {
         tab("Settings")
         for _ in 0..<4 where !toggle.isHittable { app.swipeUp() }
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the Screen time in widgets switch")
+        // flip() taps a point: wait for the list to stop coasting after the swipe, or the tap only stops it
+        var last = toggle.frame
+        for _ in 0..<15 {
+            Thread.sleep(forTimeInterval: 0.2)
+            let frame = toggle.frame
+            if frame == last { break }
+            last = frame
+        }
     }
 
     private func waitForValue(_ value: String, _ what: String) {
@@ -32,6 +40,25 @@ final class ScreenTimeTests: QATestCase {
         flip(toggle)
         waitForValue("0", "off again")
         XCTAssertTrue(app.tabBars.firstMatch.isHittable || app.buttons["Settings"].firstMatch.exists, "nothing stuck on screen")
+    }
+
+    /// Apple's picker leaves the selection as it was on Cancel: the picker opens empty, so Cancel never turns it on with
+    /// the apps chosen the time before.
+    func testCancelAfterAnEarlierChoiceStaysOff() {
+        openSettings()
+        flip(toggle)
+        let bar = app.navigationBars["Choose (QA)"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "the app picker opens")
+        app.buttons["App 1"].firstMatch.tap()
+        bar.buttons["Done"].tap()
+        waitForValue("1", "on once an app is chosen")
+        flip(toggle)
+        waitForValue("0", "off again")
+        flip(toggle)
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "the app picker opens again")
+        bar.buttons["Cancel"].tap()
+        waitForValue("0", "Cancel leaves it off")
+        attach("cancelled")
     }
 
     func testNothingChosenStaysOff() {
