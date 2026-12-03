@@ -152,13 +152,18 @@ final class DeviceTests: QATestCase {
     /// `-qaLockInMinutes 3`) over a schedule of its own that isn't strict and blocks only example.com (a daily limit
     /// can't count a typed website, and Apple's picker is for real apps). During it, adding Saturday (stricter)
     /// saves; taking Monday out (looser) can't (Save off, a note says why) and there's no Delete. When it has ended by
-    /// itself, taking Monday out saves and the block can be deleted. Leaves Strict lock off, like test1. While the
-    /// 3 minutes run, no app on the phone can be deleted: that is what a lock-in does.
+    /// itself, taking Monday out saves and the block can be deleted. Leaves Strict lock off, like test1, also when a
+    /// step fails (a teardown waits for the lock-in to end, turns Strict lock off and deletes the block). While the 3
+    /// minutes run, no app on the phone can be deleted: that is what a lock-in does. Turning Strict lock on and off
+    /// again keeps any strict block of Josh's own in Arc Lock QA that is running right then locked until it ends
+    /// (the app's rule for switching Strict lock off).
     func test7_LockInTakesStricterOnly() {
         let a = XCUIApplication()
         a.launchArguments = ["-qaLockInMinutes", "3"]
         a.launch()
         app = a
+        // a failed run on 2026-12-03 left Strict lock on in Arc Lock QA
+        addTeardownBlock { if self.failed { self.leaveSafeAfterFailure() } }
         XCTAssertTrue(mainTabs(a).waitForExistence(timeout: 20), "main tabs appear")
 
         tab("Settings")
@@ -167,20 +172,7 @@ final class DeviceTests: QATestCase {
         if (strict.value as? String) != "1" { flip(strict) }
         XCTAssertEqual(strict.value as? String, "1", "Strict lock on (Lock in needs it)")
 
-        // a block left by an earlier run that stopped half way (none can be held: they're never strict)
-        tab("Blocks")
-        for _ in 0..<3 {
-            let left = app.cells.containing(NSPredicate(format: "label CONTAINS 'QA lockin'")).firstMatch
-            guard left.waitForExistence(timeout: 2) else { break }
-            left.tap()
-            let del = app.buttons["Delete block"].firstMatch
-            for _ in 0..<6 where !del.isHittable { app.swipeUp() }
-            guard del.exists else { app.navigationBars.buttons["Cancel"].firstMatch.tap(); break }
-            del.tap()
-            let ok = app.buttons["Delete"].firstMatch
-            if ok.waitForExistence(timeout: 3) { ok.tap() }
-            _ = left.waitForNonExistence(timeout: 6)
-        }
+        deleteLeftovers()
 
         newBlock("New schedule", name: "QA lockin")
         let site = app.textFields.matching(NSPredicate(format: "placeholderValue == 'youtube.com'")).firstMatch
@@ -298,12 +290,62 @@ final class DeviceTests: QATestCase {
         return started
     }
 
-    /// The keyboard's ✓ (an empty field's submit adds nothing), tapped by position: XCUITest can't scroll a key into view.
+    /// The keyboard's ✓ (an empty field's submit adds nothing).
     private func hideKeyboard() {
         guard app.keyboards.firstMatch.exists else { return }
-        let key = app.keyboards.buttons.matching(NSPredicate(format: "label IN {'done', 'Done', 'return', 'Return'}")).firstMatch
-        if key.exists { key.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        tapKeyboardDone()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "the keyboard is gone")
+    }
+
+    /// "QA lockin" blocks left by a run that stopped half way: deleted (they're never strict, so none is held, except
+    /// during a lock-in, when Delete isn't offered).
+    private func deleteLeftovers() {
+        tab("Blocks")
+        for _ in 0..<3 {
+            let left = app.cells.containing(NSPredicate(format: "label CONTAINS 'QA lockin'")).firstMatch
+            guard left.waitForExistence(timeout: 2) else { break }
+            left.tap()
+            let del = app.buttons["Delete block"].firstMatch
+            for _ in 0..<6 where !del.isHittable { app.swipeUp() }
+            guard del.exists else { app.navigationBars.buttons["Cancel"].firstMatch.tap(); break }
+            del.tap()
+            let ok = app.buttons["Delete"].firstMatch
+            if ok.waitForExistence(timeout: 3) { ok.tap() }
+            _ = left.waitForNonExistence(timeout: 6)
+        }
+    }
+
+    /// After test7 fails: Arc Lock QA is left as test1 leaves it. Relaunched (no sheet or question left open), it waits
+    /// for a running lock-in to end by itself (Strict lock can't go off during one; 3 minutes at most), turns Strict
+    /// lock off and deletes the test's block.
+    private func leaveSafeAfterFailure() {
+        app.terminate()
+        app.launch()
+        guard mainTabs().waitForExistence(timeout: 20) else { return }
+        // the Lock in row reads "Locked in through …" until the lock-in has ended
+        tab("Blocks")
+        let free = app.buttons["Lock in"].firstMatch
+        if !free.waitForExistence(timeout: 3) {
+            print("cleanup: waiting for the lock-in to end")
+            let end = Date().addingTimeInterval(4 * 60)
+            while Date() < end && !free.exists { Thread.sleep(forTimeInterval: 5) }
+        }
+        tab("Settings")
+        let strict = app.switches["Strict lock"].firstMatch
+        if strict.waitForExistence(timeout: 5) {
+            // refused while the lock-in is still ending (its alert is answered), or a tap that didn't take: again
+            for _ in 0..<6 where (strict.value as? String) == "1" {
+                flip(strict)
+                confirmOffIfAsked()
+                if (strict.value as? String) == "1" { Thread.sleep(forTimeInterval: 10) }
+            }
+        }
+        let strictOff = (strict.value as? String) == "0"
+        deleteLeftovers()
+        let leftover = app.cells.containing(NSPredicate(format: "label CONTAINS 'QA lockin'")).firstMatch.exists
+        attach("cleaned up after the failure")
+        XCTAssertTrue(strictOff, "cleanup: Strict lock is off in Arc Lock QA (if not, turn it off in its Settings)")
+        XCTAssertFalse(leftover, "cleanup: the QA lockin block is gone")
     }
 
     private func confirmOffIfAsked() {

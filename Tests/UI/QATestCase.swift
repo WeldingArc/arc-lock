@@ -5,13 +5,25 @@ import XCTest
 
 class QATestCase: XCTestCase {
     var app: XCUIApplication!
+    /// Set by the test's first failure. (In tearDown and teardown blocks `testRun.hasSucceeded` still reads false for
+    /// a passing test, so it can't tell.)
+    private(set) var failed = false
 
     override func setUp() {
         continueAfterFailure = false
     }
 
-    override func tearDown() {
-        if app != nil, testRun?.hasSucceeded == false { attach("at failure") }
+    /// The first failure takes a screenshot of that very moment ("at failure"), before any teardown cleanup changes the
+    /// screen. The screen's, not the app's: an app that crashed can't take one.
+    override func record(_ issue: XCTIssue) {
+        if !failed {
+            failed = true
+            let s = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            s.name = "at failure"
+            s.lifetime = .keepAlways
+            add(s)
+        }
+        super.record(issue)
     }
 
     @discardableResult
@@ -81,7 +93,22 @@ class QATestCase: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3), "the name field")
         field.tap()
         field.typeText(name)
-        app.keyboards.buttons.matching(NSPredicate(format: "label IN {'done', 'Done', 'return', 'Return'}")).firstMatch.tap()
+        tapKeyboardDone()
+    }
+
+    /// The keyboard's Done or Return key in any keyboard language (a Korean keyboard's Done reads 완료 but keeps the
+    /// identifier "Done"; 2026-12-03 phone run), tapped by position once the keyboard has finished sliding up: a key
+    /// tapped mid-slide is still below the screen, and XCUITest can't scroll a key into view.
+    func tapKeyboardDone(file: StaticString = #filePath, line: UInt = #line) {
+        let key = app.keyboards.buttons.matching(NSPredicate(
+            format: "identifier IN {'Done', 'Return'} OR label IN {'done', 'Done', 'return', 'Return'}")).firstMatch
+        guard key.waitForExistence(timeout: 3) else {
+            XCTFail("the keyboard's Done key", file: file, line: line)
+            return
+        }
+        waitUntilStill(key, onScreen: true)
+        key.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
     }
 
     /// Opens the stand-in app picker and chooses fake apps and sites.
@@ -134,14 +161,19 @@ class QATestCase: XCTestCase {
     /// Taps an element once it has stopped moving (on an iPad a sheet slides up when a box gets focus: a tap aimed a
     /// moment earlier lands where the button was).
     func tapWhenStill(_ element: XCUIElement) {
+        waitUntilStill(element)
+        element.tap()
+    }
+
+    /// Waits up to 2.5 s for an element to stop moving (and, with `onScreen`, to sit wholly on the screen).
+    func waitUntilStill(_ element: XCUIElement, onScreen: Bool = false) {
         var last = element.frame
         for _ in 0..<10 {
             Thread.sleep(forTimeInterval: 0.25)
             let now = element.frame
-            if now == last { break }
+            if now == last && (!onScreen || app.frame.contains(now)) { return }
             last = now
         }
-        element.tap()
     }
 
     /// Set in the open typing box.

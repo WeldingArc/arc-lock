@@ -17,7 +17,7 @@ final class BlockFlowTests: QATestCase {
         let field = app.textFields.firstMatch
         field.tap(); step("keyboard up")
         field.typeText("QA schedule"); step("name typed")
-        app.keyboards.buttons.matching(NSPredicate(format: "label IN {'done', 'Done', 'return', 'Return'}")).firstMatch.tap()
+        tapKeyboardDone()
         step("keyboard down")
         pick(apps: [1]); step("apps picked")
         let beforeSave = qa("hangs")
