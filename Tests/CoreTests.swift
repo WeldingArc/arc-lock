@@ -775,6 +775,45 @@ struct CoreTests {
         check(Counting.creditHolds(creditDay: Period.start(containing: afternoon, resetAt: fourAM, calendar: seoul), resetAt: fourAM,
                                    now: date("2026-10-13 03:30", seoul), calendar: seoul), "a 4 AM reset: 3:30 the next night is the same period")
 
+        // a time-out registered by 1.1.1 or earlier reports only its break: an edit can't credit tenths it never got
+        // (Opus refute check, 2026-12-03: an app added after the update handed out 10 of 20 minutes)
+        check(LimitMath.carriedLevelUpward(level: 0, oldLimit: 20, newLimit: 20, minutesSinceProven: 310) == 1,
+              "with tenths, nothing proven: up to the next tenth (2 of 20 min)")
+        check(LimitMath.carriedLevelUpward(level: 0, oldLimit: 20, newLimit: 20, minutesSinceProven: 310, everyTenth: false) == 10,
+              "break event only, 310 min since its count began: it may all be used, the break is due")
+        check(LimitMath.carriedLevelUpward(level: 0, oldLimit: 20, newLimit: 20, minutesSinceProven: 7, everyTenth: false) == 4,
+              "break event only, 7 min since its count began: at most 7 used (4 tenths, rounded up)")
+        check(LimitMath.carriedLevelUpward(level: 0, oldLimit: 20, newLimit: 15, minutesSinceProven: 12, everyTenth: false) == 8,
+              "use made 20 → 15 min, 12 min since its count began: 8 tenths of 15")
+        for minutes in 0...40 {
+            for new in [5, 10, 15, 20] {
+                let lvl = LimitMath.carriedLevelUpward(level: 0, oldLimit: 20, newLimit: new, minutesSinceProven: minutes, everyTenth: false)
+                // what the new count still allows never exceeds what the old one could have left (20 − the most used)
+                let leftNew = new - LimitMath.usedAtLeast(level: lvl, limit: new)
+                let leftOld = 20 - min(20, minutes)
+                check(lvl >= 10 || leftNew <= leftOld, "break event only, \(minutes) min, 20 → \(new) min: \(leftNew) left, at most \(leftOld)")
+            }
+        }
+
+        // a stricter change an older version left waiting, together with a stricter edit made during a lock-in
+        let waitingTimeout = RulePlan(kind: .timeout, limitMinutes: 15, breakMinutes: 10)
+        let editedTimeout = RulePlan(kind: .timeout, limitMinutes: 20, breakMinutes: 15)
+        check(Change.strictest(waitingTimeout, editedTimeout).map { ($0.limitMinutes, $0.breakMinutes) } ?? (0, 0) == (15, 15),
+              "15/10 waiting with 20/15 edited: 15 of use, a 15-minute break")
+        var waitingDays = RulePlan(kind: .limit, days: [2, 3, 4], limitMinutes: 30, domains: ["a.example"], strict: false)
+        waitingDays.isOn = true
+        let editedDays = RulePlan(kind: .limit, days: [2, 3, 5], limitMinutes: 45, domains: ["b.example"], strict: true)
+        if let both = Change.strictest(waitingDays, editedDays) {
+            check(both.days == [2, 3, 4, 5] && both.limitMinutes == 30 && both.strict && both.domains == ["b.example", "a.example"],
+                  "limits: every day of both, the lower limit, both websites, Strict lock: \(both)")
+            check(Change.direction(from: editedDays, to: both) != .looser && Change.direction(from: waitingDays, to: both) != .looser,
+                  "the combination is no looser than either")
+        } else { check(false, "two limits combine") }
+        check(Change.strictest(waitingTimeout, RulePlan(kind: .limit)) == nil, "different kinds don't combine")
+        check(Change.strictest(RulePlan(kind: .limit, resetAt: TimeOfDay(4, 0)), RulePlan(kind: .limit)) == nil,
+              "different reset times don't combine")
+        check(Change.strictest(RulePlan(kind: .schedule), RulePlan(kind: .schedule)) == nil, "schedules don't combine")
+
         UpgradeFixtureTests.run()
 
         print(failures == 0 ? "OK — \(checks) checks passed" : "\(failures) of \(checks) checks FAILED")

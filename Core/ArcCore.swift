@@ -551,6 +551,22 @@ public enum Change {
         return selectionGained || Set(new.domains) != Set(old.domains)
     }
 
+    /// Two versions of a daily limit or time-out together, the stricter of each: less use, a longer break, the days,
+    /// websites and Strict lock of both. Nil for other kinds, different kinds or different reset times. For a change an
+    /// older version left waiting that is stricter than the running block (1.1.1 and earlier queued a stricter time-out
+    /// change for its reset): a stricter edit during a lock-in takes it along instead of dropping it (AppModel.save).
+    public static func strictest(_ a: RulePlan, _ b: RulePlan) -> RulePlan? {
+        guard a.kind == b.kind, a.kind.countsUse, a.resetAt == b.resetAt else { return nil }
+        var p = b
+        p.limitMinutes = min(a.limitMinutes, b.limitMinutes)
+        if p.kind == .timeout { p.breakMinutes = max(a.breakMinutes, b.breakMinutes) }
+        p.days = a.days.union(b.days)
+        p.domains = b.domains + a.domains.filter { !b.domains.contains($0) }
+        p.strict = a.strict || b.strict
+        p.isOn = a.isOn || b.isOn
+        return p
+    }
+
     /// Every minute of the week a schedule blocks (0 = Sunday 00:00, weekday 1 = Sunday), each window counted from
     /// the day it starts, an overnight one running on into the next day.
     public static func weekMinutes(_ p: RulePlan) -> Set<Int> {
@@ -855,13 +871,17 @@ public enum LimitMath {
     /// Turned into tenths of `newLimit` rounding up, the new count then never hands minutes back; saving again with
     /// no use in between costs nothing. (Found by the Opus checks, 2026-12-01: lowering the use time tap by tap, or
     /// adding apps, added time; a first fix charged a tenth on every save.)
-    public static func carriedLevelUpward(level: Int, oldLimit: Int, newLimit: Int, minutesSinceProven: Int) -> Int {
+    /// `everyTenth` false: the count reports nothing before its end (a time-out registered by 1.1.1 or earlier has one
+    /// event, at the break), so the next mark that hasn't come is the end itself (found by the Opus refute check,
+    /// 2026-12-03: an app added after the update credited a tenth and handed out the rest of that stretch again).
+    public static func carriedLevelUpward(level: Int, oldLimit: Int, newLimit: Int, minutesSinceProven: Int,
+                                          everyTenth: Bool = true) -> Int {
         let lvl = min(max(level, 0), 10)
         if lvl >= 10 { return 10 }
         let old = max(1, oldLimit), new = max(1, newLimit)
         let proven = usedAtLeast(level: lvl, limit: old)
         var next = old
-        for k in (lvl + 1)...10 where k * old / 10 > proven { next = k * old / 10; break }
+        if everyTenth { for k in (lvl + 1)...10 where k * old / 10 > proven { next = k * old / 10; break } }
         let upper = min(next, proven + max(0, minutesSinceProven))
         // never below what's proven: the same limit keeps its level (whole minutes would round it down), another
         // limit at least the level its proven minutes reach

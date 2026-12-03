@@ -570,6 +570,17 @@ final class AppModel: ObservableObject {
             // also join a change waiting for its reset; any other change replaces it (it was looser than this one).
             if dir == .looser { return .refused(Self.lockInLooserMessage(until: until)) }
             let adds = Change.onlyAdds(from: existing.plan, to: plan, selectionLost: lost, selectionGained: gained)
+            // A change an older version left waiting can be stricter than the running block (1.1.1 and earlier queued a
+            // stricter time-out change for its reset). The editor shows the running version during a lock-in, so this
+            // edit doesn't include it: the two apply together, the stricter of each, instead of the edit dropping it.
+            if !adds, let waiting = existing.pending, let waitingPlan = waiting.plan {
+                let waitingSelection = waiting.selection ?? existing.selection
+                if Change.direction(from: existing.plan, to: waitingPlan, selectionLost: waitingSelection.lost(from: existing.selection),
+                                    selectionGained: waitingSelection.gained(over: existing.selection)) != .looser,
+                   let both = Change.strictest(waitingPlan, plan) {
+                    return apply(both, waitingSelection.adding(selection), to: existing, keepPending: false)
+                }
+            }
             if dir == .same, existing.pending != nil {
                 // nothing changed but maybe the name: the waiting change stays, under the new name
                 let o = apply(plan, selection, to: existing, keepPending: true)
@@ -672,7 +683,8 @@ final class AppModel: ObservableObject {
                         ?? Monitoring.countingSince(id, resetAt: existing.plan.resetAt, now: now, calendar: calendar)
                     let minutes = max(0, Int((now.timeIntervalSince(proven) / 60).rounded(.up)))
                     level = LimitMath.carriedLevelUpward(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
-                                                         newLimit: plan.limitMinutes, minutesSinceProven: minutes)
+                                                         newLimit: plan.limitMinutes, minutesSinceProven: minutes,
+                                                         everyTenth: Monitoring.marksEveryTenth(id))
                 } else {
                     level = LimitMath.carriedLevel(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
                                                    newLimit: plan.limitMinutes, selectionLost: lost, startsOver: newPeriod)
