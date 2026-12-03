@@ -228,6 +228,15 @@ enum Monitoring {
         return LimitMath.usedAtLeast(level: level, limit: p.limitMinutes)
     }
 
+    /// Minutes the usage line adds to what iOS counted since a limit's registration: use proven before it was registered
+    /// mid-way (a limit counting from registration, Registration.credit), in the period that credit was given in. It's
+    /// part of the count that locks the limit, so it's part of the line too.
+    static func usageCredit(for rule: Rule, now: Date = Date(), calendar: Calendar = .current) -> Int {
+        guard rule.plan.kind == .limit, let r = registration(rule.id), let c = r.credit, c > 0,
+              Counting.creditHolds(creditDay: r.creditDay, resetAt: rule.plan.resetAt, now: now, calendar: calendar) else { return 0 }
+        return c
+    }
+
     /// Whether a daily limit (with this plan) registered now counts its whole period, earlier use included (Core
     /// `Counting.includesPast`). When it doesn't, a restart of its count would hand out time already used.
     static func countsEarlierUse(_ plan: RulePlan, id: UUID, now: Date = Date()) -> Bool {

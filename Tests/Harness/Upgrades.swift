@@ -57,7 +57,7 @@ enum Upgrade {
         }, why: "a change waiting for its reset is held by a lock-in and lands at the first reset after it ends (since 1.1.0; 1.0.3 held it until then too): the saved date now says when, and it lands at the same moment"),
         // time-out progress, recorded since 1.1.2
         Allowance(versions: ["1.0.3", "1.1.0", "1.1.1"], what: "view.level.timeout", when: { o, _ in o == "0" },
-                  why: "time-outs show how far into a stretch you are since 1.1.2 (older versions recorded nothing); shown once the time-out registers the new way, after its next break or reset"),
+                  why: "time-outs show how far into a stretch you are since 1.1.2 (older versions recorded nothing); shown once the time-out registers the new way, after its next break"),
         // limits from 1.1.0 and earlier count their whole day (1.1.1, build 18)
         Allowance(versions: ["1.0.3", "1.1.0"], what: "key.registration.limit", when: { o, n in
             !o.contains("pastActivity") && n.contains("\"pastActivity\":true")
@@ -66,7 +66,7 @@ enum Upgrade {
             !o.contains("pastActivity") && o.range(of: #""start":\{"hour":\d+,"minute":0\}"#, options: .regularExpression) != nil
         },
                   why: "a daily limit registered by 1.1.0 or earlier is registered again to count its whole day (1.1.1's fix): its count can only go up"),
-        Allowance(versions: ["1.0.3", "1.1.0"], what: "key.regat.limit",
+        Allowance(versions: ["1.0.3", "1.1.0"], what: "key.regat.limit.wholeday",
                   why: "registered again to count its whole day (1.1.1's fix for limits from 1.1.0 and earlier)"),
         Allowance(versions: ["1.0.3", "1.1.0"], worlds: ["pending"], what: "effects.stricter.a2",
                   why: "1.0.3 and 1.1.0 carried a stricter limit's earlier use rounded down to a tenth (24 of 25 minutes); counting the whole day since 1.1.1 is exact, so it locks a minute sooner"),
@@ -298,7 +298,13 @@ enum Upgrade {
         for (key, box) in old where key != "state.v1" {
             let family = String(key.prefix { $0 != "." })
             let id = String(key.drop { $0 != "." }.dropFirst())
-            let detail = "key.\(family).\(kinds[id] ?? "-")"
+            var detail = "key.\(family).\(kinds[id] ?? "-")"
+            // a registration time may change only with a re-registration the old record can't serve: a limit from 1.1.0
+            // or earlier, registered again to count its whole day
+            if family == "regat", let oldReg = json(old["registration.\(id)"]) as? [String: Any], oldReg["pastActivity"] == nil,
+               Monitoring.registration(UUID(uuidString: id) ?? UUID())?.pastActivity == true {
+                detail += ".wholeday"
+            }
             let oldText = describe(box)
             w.check(true, "")
             guard let nb = now[key] else {
@@ -420,4 +426,111 @@ enum JSONDiff {
     }
 
     static func short(_ v: Any) -> String { String(UpgradeJSON.canonical(v).dropFirst(5).dropLast().prefix(80)) }
+}
+
+// MARK: - Edits after the update (found by the Opus refute check, 2026-12-03)
+
+extension Scenarios {
+    /// Changes made after the update to blocks an older version saved: they must hand out no time and lose nothing.
+    static var upgradeEdits: [Scenario] {
+        guard let dir = ProcessInfo.processInfo.environment["HARNESS_UPGRADE"] else { return [] }
+        var out: [Scenario] = []
+        for v in ["1.0.3", "1.1.0", "1.1.1", "1.1.2"] {
+            out.append(Scenario(name: "upgrade \(v) then edit: a time-out mid-stretch given one more app hands out no time") {
+                UpgradeEdits.timeoutStricter("\(dir)/\(v)/mixed.json", version: v, addApp: true)
+            })
+            out.append(Scenario(name: "upgrade \(v) then edit: a time-out mid-stretch given less use time hands out no time") {
+                UpgradeEdits.timeoutStricter("\(dir)/\(v)/mixed.json", version: v, addApp: false)
+            })
+            out.append(Scenario(name: "upgrade \(v) then lock in and edit: a stricter change waiting from before isn't lost") {
+                UpgradeEdits.lockInKeepsWaiting("\(dir)/\(v)/pending.json", version: v)
+            })
+        }
+        out.append(Scenario(name: "upgrade 1.1.0: the usage line counts an off-hour limit's carried minutes") {
+            UpgradeEdits.carriedOnUsageLine("\(dir)/1.1.0/off-hour-reset.json")
+        })
+        return out
+    }
+}
+
+@MainActor
+enum UpgradeEdits {
+    /// The new version just opened on a fixture's iPhone; nil (and a failure) if the fixture can't be read.
+    static func opened(_ file: String, _ name: String) -> (World, [String: Any]) {
+        guard let fx = UpgradeJSON.read(file) else {
+            let w = World(name, fixture: [:])
+            w.fail("fixture \(file) unreadable", #line)
+            return (w, [:])
+        }
+        let w = World(name, fixture: fx)
+        w.startApp()
+        w.openApp()
+        return (w, fx)
+    }
+
+    static func block(_ fx: [String: Any], _ key: String) -> UUID? {
+        ((fx["blocks"] as? [String: String])?[key]).flatMap(UUID.init(uuidString:))
+    }
+
+    /// Minutes the person can use `thing` before something shields it (at most `limit`).
+    static func minutesUntilBlocked(_ w: World, _ thing: Thing, limit: Int = 40) -> Int {
+        var used = 0, waited = 0
+        while !w.blocked(thing) && waited < limit {
+            used += w.pass(1, using: thing).used
+            waited += 1
+        }
+        return used
+    }
+
+    /// "time-out mid-stretch": 20 minutes of use, 12 used by the update, so 8 left. Made stricter after the update (an
+    /// app added, or the use time 20 → 15), the break must come no later than those 8 (3) minutes. A time-out registered
+    /// by 1.1.1 or earlier has no tenths for its marks: what it used since its count began isn't known.
+    static func timeoutStricter(_ file: String, version: String, addApp: Bool) -> World {
+        let (w, fx) = opened(file, "upgrade-edit-timeout-\(version)")
+        guard let id = block(fx, "time-out mid-stretch"), let rule = w.rule(id) else { w.fail("no time-out in \(file)", #line); return w }
+        var plan = rule.plan
+        var selection = rule.selection
+        if addApp { selection = selection.adding(FakeApps.selection(apps: [12])) } else { plan.limitMinutes = 15 }
+        let o = w.model.save(plan: plan, selection: selection, id: id)
+        w.settle()
+        w.check(o == .saved, "the stricter change applies now: \(o)")
+        let left = addApp ? 8 : 3
+        let used = minutesUntilBlocked(w, .app(7))
+        w.check(used <= left, "at most \(left) more minutes before the break (no time handed out), got \(used)")
+        return w
+    }
+
+    /// "time-out made stricter": 1.1.1 and earlier queued 20 → 15 minutes of use for midnight. During a lock-in the editor
+    /// shows the running version; a stricter edit there (a longer break) must not drop the 15 minutes waiting.
+    static func lockInKeepsWaiting(_ file: String, version: String) -> World {
+        let (w, fx) = opened(file, "upgrade-lockin-edit-\(version)")
+        guard let id = block(fx, "time-out made stricter"), let rule = w.rule(id) else { w.fail("no time-out in \(file)", #line); return w }
+        let lock = w.model.startLockIn(days: 1)
+        w.settle()
+        w.check(lock == .saved, "locked in: \(lock)")
+        var plan = rule.plan          // what the editor shows during a lock-in: the running version
+        plan.breakMinutes = 15
+        let o = w.model.save(plan: plan, selection: rule.selection, id: id)
+        w.settle()
+        w.check(o == .saved || o == .scheduled(rule.pending?.effectiveAt ?? .distantPast), "the longer break is accepted: \(o)")
+        guard let after = w.rule(id) else { w.fail("the time-out is gone", #line); return w }
+        let use = min(after.plan.limitMinutes, after.pending?.plan?.limitMinutes ?? Int.max)
+        let rest = max(after.plan.breakMinutes, after.pending?.plan?.breakMinutes ?? 0)
+        w.check(use == 15, "15 minutes of use, now or waiting (was \(rule.plan.limitMinutes), waiting \(rule.pending?.plan?.limitMinutes ?? 0)): got \(after.plan.limitMinutes), waiting \(after.pending?.plan?.limitMinutes.description ?? "none")")
+        w.check(rest == 15, "the 15-minute break: got \(after.plan.breakMinutes), waiting \(after.pending?.plan?.breakMinutes.description ?? "none")")
+        if let p = after.pending?.plan {
+            w.check(p.breakMinutes == 15 && p.limitMinutes == 15, "a change still waiting has both: \(p.limitMinutes)/\(p.breakMinutes)")
+        }
+        return w
+    }
+
+    /// 1.1.0's off-hour limit "Video" (40 min, reset 04:30) carried 18 minutes into its registration when it was made
+    /// stricter. The update keeps that registration for the rest of its day, so the usage line must count the 18 too.
+    static func carriedOnUsageLine(_ file: String) -> World {
+        let (w, fx) = opened(file, "upgrade-usage-line")
+        guard let id = block(fx, "limit resets 04:30"), let rule = w.rule(id) else { w.fail("no limit in \(file)", #line); return w }
+        let carried = Monitoring.usageCredit(for: rule, now: VClock.now())
+        w.check(carried == 18, "the usage line adds the 18 minutes carried by 1.1.0, got \(carried)")
+        return w
+    }
 }
