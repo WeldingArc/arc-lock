@@ -281,7 +281,7 @@ struct StepRow: View {
         HStack {
             StepButton(plus: false, label: lessLabel, color: color, action: less)
             Spacer()
-            Text(verbatim: middle).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted).onSky(strong: true)
+            Text(verbatim: middle).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                 .multilineTextAlignment(.center)
             Spacer()
             StepButton(plus: true, label: moreLabel, color: color, action: more)
@@ -312,7 +312,7 @@ struct DialNumberButton: View {
             .accessibilityLabel(Text(label))
             .accessibilityValue(Text(verbatim: minutesText(minutes)))
             .accessibilityHint(Text("Tap to type a value."))
-            Text(sub).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky(strong: true)
+            Text(sub).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
         }
     }
 }
@@ -353,7 +353,7 @@ struct LengthSheet: View {
                                 middle: String(localized: "\(minutesText(range.lowerBound)) to \(minutesText(range.upperBound))"),
                                 less: { value = max(range.lowerBound, value - stepDown(value)) },
                                 more: { value = min(range.upperBound, value + stepUp(value)) })
-                        Text("Drag the ring, or tap the number to type.").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky(strong: true)
+                        Text("Drag the ring, or tap the number to type.").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                     }
                     ChipFlow(presets: presets, value: $value)
                 }
@@ -434,7 +434,7 @@ struct ResetSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("The count starts again from zero at this time each day.")
-                        .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted).onSky(strong: true)
+                        .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                     FlowLayout(spacing: 6, lineSpacing: 6) {
                         ForEach(options, id: \.self) { t in
                             ChipButton(title: t == .midnight ? String(localized: "Midnight") : t.short, on: value == t) { value = t; typing = false }

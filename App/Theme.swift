@@ -15,6 +15,9 @@ enum Palette {
     static var line: Color { wash(0.08) }
     static var ink: Color { Color(hex: t.ink) }
     static var muted: Color { Color(hex: t.muted) }
+    /// Secondary words straight on the photo (Sky): a brighter near-white than `muted`, so a footer still reads at 4.5:1
+    /// over the bright dusk band; `muted` elsewhere and in the other themes.
+    static var skyMuted: Color { isSky ? Color(hex: 0xEEF3F9) : muted }
     static var faint: Color { Color(hex: t.faint) }
     static var brass: Color { Color(hex: t.accent) }
     static var accentLight: Color { Color(hex: t.accentLight) }

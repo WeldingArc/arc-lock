@@ -74,6 +74,8 @@ enum Demo {
             s.session = FocusSession(startedAt: now.addingTimeInterval(-15 * 60), endsAt: now.addingTimeInterval(75 * 60),
                                      selection: FamilyActivitySelection(), domains: [])
         }
+        // `-demoRules none`: no blocks yet (the empty-state footers on Blocks, for contrast checks over the sky)
+        if UserDefaults.standard.string(forKey: "demoRules") == "none" { s.rules = [] }
         return s
     }
 

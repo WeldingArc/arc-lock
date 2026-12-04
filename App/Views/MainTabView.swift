@@ -144,7 +144,7 @@ struct SessionSheet: View {
                             VStack(spacing: 2) {
                                 DurationNumber(minutes: Int((left / 60).rounded(.up)))
                                 Text("left, ends \(Fmt.moment(s.endsAt, now: model.now))").font(.p(13, .regular, .footnote))
-                                    .foregroundStyle(Palette.muted).onSky(strong: true)
+                                    .foregroundStyle(Palette.skyMuted).onSky(strong: true)
                             }
                         }
                         .frame(width: 230, height: 230)
@@ -184,7 +184,7 @@ struct SessionSheet: View {
                                  : "This Block now has Strict lock, so it can't be stopped. It ends on its own.").hint()
                         }
                     } else {
-                        Text("Block now isn't running.").font(.p(15, .regular, .subheadline)).foregroundStyle(Palette.muted).onSky(strong: true)
+                        Text("Block now isn't running.").font(.p(15, .regular, .subheadline)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                             .padding(.top, 40)
                     }
                 }
