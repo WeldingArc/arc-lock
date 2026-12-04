@@ -2,7 +2,7 @@
 // Usage: swift tools/make_phone_icon.swift icon  <theme> <out.png> [size]  — opaque app icon (iOS masks the corners)
 //        swift tools/make_phone_icon.swift mark  <theme> <out.png> [size]  — transparent mark for the block screen
 //        swift tools/make_phone_icon.swift open  <theme> <out.png> [size]  — transparent mark, lock open (previews)
-// Themes: navy graphite forest plum paper
+// Themes: navy graphite paper (Forest and Plum were removed in 1.2.0)
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -12,8 +12,6 @@ struct Look { let bgTop: UInt32, bgBottom: UInt32, screen: UInt32, accentLight: 
 let looks: [String: Look] = [
     "navy":     Look(bgTop: 0x1C2640, bgBottom: 0x0A0E1B, screen: 0x141C30, accentLight: 0xE9CD92, accent: 0xC8A96A, accentDark: 0x967A46, cut: 0x10172A),
     "graphite": Look(bgTop: 0x2A2D31, bgBottom: 0x0D0E10, screen: 0x1A1C1F, accentLight: 0xF2F4F7, accent: 0xC9CDD3, accentDark: 0x8D939B, cut: 0x15171A),
-    "forest":   Look(bgTop: 0x1B3328, bgBottom: 0x08110C, screen: 0x13241C, accentLight: 0xD3E8C9, accent: 0xA8CBA0, accentDark: 0x6F9468, cut: 0x0F1C16),
-    "plum":     Look(bgTop: 0x35213F, bgBottom: 0x110A15, screen: 0x21162A, accentLight: 0xF4CFC8, accent: 0xE0A9A0, accentDark: 0xA9726B, cut: 0x1A1121),
     "paper":    Look(bgTop: 0xFBF9F4, bgBottom: 0xE9E4D8, screen: 0xFFFFFF, accentLight: 0x4D6799, accent: 0x2F4A7A, accentDark: 0x1D2F52, cut: 0xF7F4EC),
 ]
 

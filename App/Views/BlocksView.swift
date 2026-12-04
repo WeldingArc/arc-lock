@@ -41,10 +41,10 @@ struct BlocksTab: View {
                     Text(model.strictLockActive
                          ? "Blocks with Strict lock can't be stopped or loosened while they run, but you can always add apps and websites to them. With deletion protection on, no app can be deleted."
                          : "Strict lock is off: blocks can be stopped. One that was running or counting when you turned it off stays strict until its own reset, or until it ends.")
-                        .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+                        .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                 }
             }
-            .listRowSpacing(6)
+            .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
             .themedList()
             .blockNowButton(openBlockNow)
             .navigationTitle("Blocks")
@@ -116,19 +116,21 @@ struct BlocksTab: View {
                     .padding(.horizontal, 16)
                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                     // the list rounds each row's corners more than 16 points: a rounder box stays inside them
+                    // (Sky: the row is the last part of the section's glass plate, no outline)
                     .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).inset(by: 1)
-                        .strokeBorder(Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+                        .strokeBorder(Palette.isSky ? .clear : Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!model.canAdd(kind))
             .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
+            .listRowBackground(Palette.isSky ? AnyView(GlassRowBackground(radius: 0)) : AnyView(Color.clear))
+            .listRowSeparator(Palette.isSky ? .hidden : .automatic)
         } header: {
             Text(title).sectionHeader()
         } footer: {
             if rules.isEmpty {
-                Text(empty).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+                Text(empty).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
             } else if kind == .place, let note = placesNote {
                 Text(note).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
             }
@@ -204,14 +206,14 @@ struct NewBlockSheet: View {
                     .accessibilityIdentifier("newblock.\(kind.rawValue)")
                 }
             }
-            .listRowSpacing(6)
+            .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
             .themedList()
             .navigationTitle("New block")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.night)
+        .sheetBackground()
     }
 
     static func title(_ kind: RuleKind) -> LocalizedStringKey {
@@ -234,9 +236,9 @@ struct NewBlockSheet: View {
 
     static func sample(_ kind: RuleKind) -> MiniRing.Style {
         switch kind {
-        case .schedule: .schedule(start: 9 * 60, length: 8 * 60)
+        case .schedule: .schedule(start: 9 * 60, length: 8 * 60, now: 7 * 60)      // the sun at 7 AM, outside its hours
         case .limit: .limit(used: 0.6)
-        case .timeout: .timeout(use: 20, pause: 10)
+        case .timeout: .timeout(use: 20, pause: 10, progress: 0.6)
         case .place: .place
         }
     }

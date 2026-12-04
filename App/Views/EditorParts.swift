@@ -87,7 +87,7 @@ struct TimeEntry: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .surface(cornerRadius: 16)
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.edge, lineWidth: 1))
         .onAppear {
             if !loaded { loaded = true; pm = initial / 60 >= 12 }
@@ -169,7 +169,7 @@ struct LengthEntry: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .surface(cornerRadius: 16)
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.edge, lineWidth: 1))
         .onAppear {
             pending?.register(box) { apply() }
@@ -235,7 +235,7 @@ struct NumberEntry: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .surface(cornerRadius: 16)
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.edge, lineWidth: 1))
         .onAppear {
             pending?.register(box) { apply() }
@@ -281,7 +281,7 @@ struct StepRow: View {
         HStack {
             StepButton(plus: false, label: lessLabel, color: color, action: less)
             Spacer()
-            Text(verbatim: middle).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+            Text(verbatim: middle).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                 .multilineTextAlignment(.center)
             Spacer()
             StepButton(plus: true, label: moreLabel, color: color, action: more)
@@ -312,7 +312,7 @@ struct DialNumberButton: View {
             .accessibilityLabel(Text(label))
             .accessibilityValue(Text(verbatim: minutesText(minutes)))
             .accessibilityHint(Text("Tap to type a value."))
-            Text(sub).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+            Text(sub).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
         }
     }
 }
@@ -353,7 +353,7 @@ struct LengthSheet: View {
                                 middle: String(localized: "\(minutesText(range.lowerBound)) to \(minutesText(range.upperBound))"),
                                 less: { value = max(range.lowerBound, value - stepDown(value)) },
                                 more: { value = min(range.upperBound, value + stepUp(value)) })
-                        Text("Drag the ring, or tap the number to type.").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+                        Text("Drag the ring, or tap the number to type.").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                     }
                     ChipFlow(presets: presets, value: $value)
                 }
@@ -361,7 +361,7 @@ struct LengthSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: value) { _, _ in typing = false }       // the ring or a preset: the typed text is stale
-            .background(Palette.night)
+            .screenBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -382,7 +382,7 @@ struct LengthSheet: View {
         }
         .allowsHitTesting(!finished)
         .interactiveDismissDisabled(value != initial || typing)
-        .presentationBackground(Palette.night)
+        .sheetBackground()
         .onAppear { if !loaded { loaded = true; value = initial } }
     }
 }
@@ -434,7 +434,7 @@ struct ResetSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("The count starts again from zero at this time each day.")
-                        .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                        .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                     FlowLayout(spacing: 6, lineSpacing: 6) {
                         ForEach(options, id: \.self) { t in
                             ChipButton(title: t == .midnight ? String(localized: "Midnight") : t.short, on: value == t) { value = t; typing = false }
@@ -457,7 +457,7 @@ struct ResetSheet: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Palette.night)
+            .screenBackground()
             .navigationTitle(onTheHour ? Text("Limit resets at") : Text("Resets at"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -482,7 +482,7 @@ struct ResetSheet: View {
         .allowsHitTesting(!finished)
         .interactiveDismissDisabled(value != initial || typing)
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.night)
+        .sheetBackground()
         .onAppear { if !loaded { loaded = true; value = initial } }
     }
 }

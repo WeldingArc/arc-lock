@@ -9,7 +9,7 @@ struct SettingsTab: View {
     @State private var showGuide = false
     /// iOS's notifications are off for Arc Lock (heads-ups switched on can't arrive).
     @State private var notificationsOff = false
-    @AppStorage(ArcTheme.key, store: AppGroup.defaults) private var themeRaw = ArcTheme.navy.rawValue
+    @AppStorage(ArcTheme.key, store: AppGroup.defaults) private var themeRaw = ArcTheme.standard.rawValue
     @State private var icon = SettingsTab.currentIcon
     @State private var aboutOpen = false
     /// The guide's pages pushed on this tab (Block the workarounds › one Gap's page).
@@ -29,7 +29,7 @@ struct SettingsTab: View {
                     gapsSection
                     aboutSection
                 }
-                .listRowSpacing(6)
+                .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
                 .themedList()
                 .navigationTitle("Settings")
                 .guideDestinations()
@@ -189,7 +189,7 @@ struct SettingsTab: View {
                 Text("Theme").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
                 HStack(spacing: 2) {
                     ForEach(ArcTheme.allCases) { t in
-                        let on = t.rawValue == themeRaw
+                        let on = t == (ArcTheme(rawValue: themeRaw) ?? .standard)      // a removed theme (Forest, Plum) shows as Sky
                         Button { themeRaw = t.rawValue } label: {
                             VStack(spacing: 7) {
                                 ThemeSwatch(theme: t, selected: on)
@@ -210,7 +210,7 @@ struct SettingsTab: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("App icon").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
                 HStack(spacing: 2) {
-                    ForEach(ArcTheme.allCases) { t in
+                    ForEach(ArcTheme.iconThemes) { t in
                         let on = t == icon
                         Button { setIcon(t) } label: {
                             Image("IconPreview-\(t.rawValue)")
@@ -240,7 +240,7 @@ struct SettingsTab: View {
 
     private static var currentIcon: ArcTheme {
         let name = UIApplication.shared.alternateIconName
-        return ArcTheme.allCases.first { $0.iconName == name } ?? .navy
+        return ArcTheme.iconThemes.first { $0.iconName == name } ?? .navy
     }
 
     private func setIcon(_ t: ArcTheme) {
@@ -351,7 +351,7 @@ struct LockInSheet: View {
                         }
                     }
                     Text("Through \(Fmt.lastDay(endingAt: end)). Rules can only get stricter: nothing can be loosened or deleted, and no app can be deleted. There is no early exit.")
-                        .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                        .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                     if !model.state.strictLock {
@@ -388,7 +388,7 @@ struct LockInSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: days) { _, _ in typingDays = false }       // the ring: the typed days are stale
-            .background(Palette.night)
+            .screenBackground()
             .navigationTitle("Lock in")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -406,7 +406,7 @@ struct LockInSheet: View {
             #endif
         }
         .interactiveDismissDisabled(changed)
-        .presentationBackground(Palette.night)
+        .sheetBackground()
     }
 }
 
@@ -422,7 +422,7 @@ struct HarderGuide: View {
                         Text("Extra protection").font(.p(30, .extraLight, .largeTitle)).foregroundStyle(Palette.ink)
                             .frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 8)
                         Text("Put iOS's own Screen Time settings behind a passcode that only a friend knows.")
-                            .font(.p(15, .regular)).foregroundStyle(Palette.muted)
+                            .font(.p(15, .regular)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                         step(1, "Ask a friend to hold a passcode", "Pick someone you trust. They'll type a 4-digit code you don't see.")
                         step(2, "Open Settings › Screen Time", Device.isPad ? "Tap “Lock Screen Time Settings” (or “Use Screen Time Passcode”) and hand your friend the iPad."
                                                                               : "Tap “Lock Screen Time Settings” (or “Use Screen Time Passcode”) and hand your friend the phone.")
@@ -437,7 +437,7 @@ struct HarderGuide: View {
             }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .presentationBackground(Palette.night)
+        .sheetBackground()
     }
 
     private func step(_ n: Int, _ title: LocalizedStringKey, _ body: LocalizedStringKey) -> some View {

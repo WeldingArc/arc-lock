@@ -338,5 +338,19 @@ extension Scenarios {
                     "the deleted ones' monitors are gone: \(w.monitors)")
             return w
         },
+        Scenario(name: "themes: a saved Forest or Plum (removed in 1.2.0) loads as Sky; the others are kept") {
+            let w = World("themes", at: 10, 0)
+            let before = AppGroup.defaults.string(forKey: ArcTheme.key)
+            for (saved, expect) in [("forest", ArcTheme.sky), ("plum", .sky), ("navy", .navy), ("graphite", .graphite), ("paper", .paper), ("sky", .sky)] {
+                AppGroup.defaults.set(saved, forKey: ArcTheme.key)
+                w.check(ArcTheme.current == expect, "saved \"\(saved)\" loads as \(expect.rawValue), found \(ArcTheme.current.rawValue)")
+            }
+            AppGroup.defaults.removeObject(forKey: ArcTheme.key)
+            w.check(ArcTheme.current == .sky, "nothing saved loads as Sky")
+            w.check(!ArcTheme.iconThemes.contains { $0.iconName == "AppIcon-Forest" || $0.iconName == "AppIcon-Plum" },
+                    "no theme offers the removed icons")
+            if let before { AppGroup.defaults.set(before, forKey: ArcTheme.key) }
+            return w
+        },
     ]
 }

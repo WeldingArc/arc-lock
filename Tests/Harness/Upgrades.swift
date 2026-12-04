@@ -187,7 +187,12 @@ enum Upgrade {
             for p in JSONDiff.lost(raw, again) { w.fail("\(key) read differently: \(p)", #line) }
         }
         if let theme = (defaults["theme"] as? [String: Any])?["plain"] as? String {
-            w.check(ArcTheme(rawValue: theme) != nil && ArcTheme.current.rawValue == theme, "theme \(theme) kept")
+            if let kept = ArcTheme(rawValue: theme) {
+                w.check(ArcTheme.current == kept, "theme \(theme) kept")
+            } else {
+                // 1.2.0 removed Forest and Plum (Josh, 2026-12-04): a saved one loads as Sky
+                w.check(["forest", "plum"].contains(theme) && ArcTheme.current == .sky, "removed theme \(theme) loads as Sky")
+            }
         }
     }
 

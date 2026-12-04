@@ -74,13 +74,13 @@ struct PlacePicker: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 44)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .mapPanel(cornerRadius: 14)
             if noResults {
                 Text("No places found. Try another name, or tap the map.")
                     .font(.footnote).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .mapPanel(cornerRadius: 14)
                     .padding(.top, 6)
             }
             if !results.isEmpty {
@@ -101,7 +101,7 @@ struct PlacePicker: View {
                         if item != results.last { Divider().padding(.leading, 14) }
                     }
                 }
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .mapPanel(cornerRadius: 14)
                 .padding(.top, 6)
             }
         }
@@ -135,7 +135,7 @@ struct PlacePicker: View {
             }
         }
         .padding(16)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .mapPanel(cornerRadius: 22)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
     }
@@ -287,9 +287,10 @@ struct PlaceRadiusMap: View {
                 ForEach(Array(spots.enumerated()), id: \.offset) { i, s in
                     let c = CLLocationCoordinate2D(latitude: s.latitude, longitude: s.longitude)
                     let on = i == min(max(selected, 0), spots.count - 1)
+                    // the chosen circle's edge is drawn over the map as the place's dotted boundary (PlaceGlow, every theme)
                     MapCircle(center: c, radius: on ? radius : s.radius)
-                        .foregroundStyle(color.opacity(on ? 0.2 : 0.1))
-                        .stroke(color.opacity(on ? 1 : 0.5), lineWidth: on ? 2 : 1)
+                        .foregroundStyle(color.opacity(on ? (Palette.isSky ? 0.14 : 0.2) : 0.1))
+                        .stroke(color.opacity(on ? 0.35 : 0.5), lineWidth: on ? 2 : 1)
                     Marker(s.name, systemImage: "lock.fill", coordinate: c).tint(color)
                 }
             }
@@ -299,8 +300,11 @@ struct PlaceRadiusMap: View {
             .onChange(of: radius) { _, _ in place(proxy) }
             .onAppear { place(proxy) }
             .overlay {
+                if let p = points { PlaceGlow(pin: p.pin, edge: p.edge, color: color) }
+            }
+            .overlay {
                 if !readOnly, let p = points {
-                    DialKnob()
+                    DialKnob(color: color)
                         .position(p.edge)
                         .gesture(
                             DragGesture(minimumDistance: 0, coordinateSpace: .named(space))

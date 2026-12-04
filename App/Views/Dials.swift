@@ -66,10 +66,16 @@ private struct RingHit: Shape {
     }
 }
 
-/// The white knob on a dial's ring. The start of a schedule has a dot in it, so the two ends can be told apart.
+/// The white knob on a dial's ring. The start of a schedule has a dot in it, so the two ends can be told apart. In Sky
+/// it's a glass bead with the ring's light in it.
 struct DialKnob: View {
     var dot = false
+    var color: Color = Palette.brass
     var body: some View {
+        if Palette.isSky { GlassKnob(dot: dot, color: color) } else { plain }
+    }
+
+    private var plain: some View {
         ZStack {
             Circle().fill(Palette.ink)
             Circle().strokeBorder(Palette.night, lineWidth: 3)
@@ -88,11 +94,28 @@ private func drawHours(_ ctx: inout GraphicsContext, center c: CGPoint, radius r
         var p = Path()
         p.move(to: Dial.point(Double(h) * 15, radius: r + 13 * k, around: c))
         p.addLine(to: Dial.point(Double(h) * 15, radius: r + 17 * k, around: c))
-        ctx.stroke(p, with: .color(Palette.wash(0.22)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+        ctx.stroke(p, with: .color(Palette.isSky ? .white.opacity(0.42) : Palette.wash(0.22)),
+                   style: StrokeStyle(lineWidth: Palette.isSky ? 1 : 1.5, lineCap: .round))
     }
-    for h in [0, 6, 12, 18] {
-        let at = Dial.point(Double(h) * 15, radius: r + 31 * k, around: c)
-        ctx.draw(Text(verbatim: Dial.hourLabel(h)).font(.system(size: 12 * max(k, 0.9))).foregroundColor(Palette.faint), at: at)
+    func labels(_ g: inout GraphicsContext) {
+        for h in [0, 6, 12, 18] {
+            let at = Dial.point(Double(h) * 15, radius: r + 31 * k, around: c)
+            g.draw(Text(verbatim: Dial.hourLabel(h)).font(.system(size: 12 * max(k, 0.9), weight: Palette.isSky ? .semibold : .regular))
+                    .foregroundColor(Palette.isSky ? Palette.ink : Palette.faint), at: at)
+        }
+    }
+    if Palette.isSky {
+        // Sky: white labels on the photo, with the soft shadow other words there have (in a layer of their own, so the
+        // rings drawn after them get none)
+        ctx.drawLayer { l in
+            l.addFilter(.shadow(color: SkyShadow.color.opacity(SkyShadow.strongGlow), radius: 12))
+            l.addFilter(.shadow(color: SkyShadow.color.opacity(SkyShadow.strongGlow), radius: 6))
+            l.addFilter(.shadow(color: SkyShadow.color.opacity(SkyShadow.strongGlow), radius: 3))
+            l.addFilter(.shadow(color: SkyShadow.color.opacity(SkyShadow.edge), radius: 1.5, x: 0, y: 0.5))
+            labels(&l)
+        }
+    } else {
+        labels(&ctx)
     }
 }
 
@@ -128,11 +151,15 @@ struct HomeDial<Center: View>: View {
         GeometryReader { g in
             let s = min(g.size.width, g.size.height)
             ZStack {
+                if Palette.isSky && HoloStyle.current == .glass {
+                    GlassRing(radius: geometry(s).r, width: geometry(s).w * 1.7)
+                }
                 Canvas { ctx, size in draw(&ctx, size: size) }
                 center.frame(width: s * 0.52)
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)      // the middle of a ring has a fixed space
             }
             .frame(width: s, height: s)
+            .dialLens(s)
             .contentShape(Circle())
             .onTapGesture(coordinateSpace: .local) { p in tap(p, size: s) }
             .frame(width: g.size.width, height: g.size.height)
@@ -161,17 +188,38 @@ struct HomeDial<Center: View>: View {
     private func draw(_ ctx: inout GraphicsContext, size: CGSize) {
         let (c, r, w, k) = geometry(size.width)
         drawHours(&ctx, center: c, radius: r, scale: k)
-        ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
-                   with: .color(Palette.track), lineWidth: w)
-        for a in arcs {
+        DialInk.track(&ctx, center: c, radius: r, width: w)
+        for a in Palette.isSky ? Self.joinedAtMidnight(arcs) : arcs {
             let width = a.ring == .outer ? w : 6 * k
-            ctx.stroke(Dial.arc(around: c, radius: radius(a.ring, r, k), from: a.start / 4, sweep: a.length / 4),
-                       with: .color(a.color), style: StrokeStyle(lineWidth: width, lineCap: a.ring == .outer ? .butt : .round))
+            DialInk.arc(&ctx, center: c, radius: radius(a.ring, r, k), from: a.start / 4, sweep: a.length / 4, color: a.color,
+                        width: width, cap: a.ring == .outer ? .butt : .round)
         }
         let p = Dial.point(now / 4, radius: r, around: c)
-        let dot = CGRect(x: p.x - 8 * k - 1.5, y: p.y - 8 * k - 1.5, width: 16 * k + 3, height: 16 * k + 3)
-        ctx.fill(Path(ellipseIn: dot), with: .color(Palette.night))
-        ctx.fill(Path(ellipseIn: dot.insetBy(dx: 3, dy: 3)), with: .color(Palette.ink))
+        if Palette.isSky {
+            Holo.now(&ctx, at: p, radius: 8 * k, day: SkyTime.shared.sunUp)
+        } else {
+            let dot = CGRect(x: p.x - 8 * k - 1.5, y: p.y - 8 * k - 1.5, width: 16 * k + 3, height: 16 * k + 3)
+            ctx.fill(Path(ellipseIn: dot), with: .color(Palette.night))
+            ctx.fill(Path(ellipseIn: dot.insetBy(dx: 3, dy: 3)), with: .color(Palette.ink))
+        }
+    }
+
+    /// Sky: a schedule that runs past midnight is two arcs, tonight's part and last night's tail. Drawn as light, each
+    /// would bloom on its own and leave a notch at 12 AM, so the two pieces that meet there are drawn as one.
+    private static func joinedAtMidnight(_ arcs: [DialArc]) -> [DialArc] {
+        var out: [DialArc] = []
+        var used = Set<String>()
+        for a in arcs where !used.contains(a.id) {
+            var a = a
+            if a.ring == .outer, a.start + a.length >= 1439.99,
+               let tail = arcs.first(where: { $0.ring == .outer && $0.start < 0.01 && $0.target == a.target && $0.id != a.id && !used.contains($0.id) }) {
+                a.length += tail.length
+                used.insert(tail.id)
+            }
+            used.insert(a.id)
+            out.append(a)
+        }
+        return out
     }
 
     private func tap(_ p: CGPoint, size s: CGFloat) {
@@ -226,10 +274,8 @@ struct ScheduleDial: View {
             ZStack {
                 Canvas { ctx, _ in
                     drawHours(&ctx, center: c, radius: r, scale: k)
-                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
-                               with: .color(Palette.track), lineWidth: w)
-                    ctx.stroke(Dial.arc(around: c, radius: r, from: Double(start) / 4, sweep: Double(length) / 4),
-                               with: .color(color), lineWidth: w)
+                    DialInk.track(&ctx, center: c, radius: r, width: w)
+                    DialInk.arc(&ctx, center: c, radius: r, from: Double(start) / 4, sweep: Double(length) / 4, color: color, width: w)
                 }
                 VStack(spacing: 2) {
                     DurationNumber(minutes: length)
@@ -248,6 +294,7 @@ struct ScheduleDial: View {
                 }
             }
             .frame(width: s, height: s)
+            .dialLens(s)
             .coordinateSpace(.named(space))
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -260,7 +307,7 @@ struct ScheduleDial: View {
 
     private func knob(_ mode: Mode, at p: CGPoint, center c: CGPoint) -> some View {
         let isStart = mode == .start
-        return DialKnob(dot: isStart)
+        return DialKnob(dot: isStart, color: color)
             .position(p)
             .gesture(dragGesture(isStart ? .start : .end, center: c))
             .accessibilityElement()
@@ -353,11 +400,16 @@ extension TimeOfDay {
 /// A length on a timer ring: one turn is 60 minutes, and a dot inside fills for every full hour (up to 12). Drag the
 /// knob or the colored arc; the middle shows the number (the screen around it lets it be typed).
 struct TimerDial<Center: View>: View {
+    /// The ring's instrument (direction A): today's arc (lengths), a daily limit's meter of minute ticks, or Block now's
+    /// stopwatch with its crown at 12.
+    enum Face { case arc, meter, stopwatch }
+
     @Binding var value: Int
     let range: ClosedRange<Int>
     /// Drag steps (typing and −/+ have their own).
     let step: Int
     var color: Color = Palette.brass
+    var face: Face = .arc
     var readOnly = false
     /// What VoiceOver calls it ("Daily time").
     let label: LocalizedStringKey
@@ -375,19 +427,35 @@ struct TimerDial<Center: View>: View {
         GeometryReader { g in
             let s = min(g.size.width, g.size.height)
             let k = s / 240, c = CGPoint(x: s / 2, y: s / 2), r = 88 * k, w = 16 * k
+            // the canvas reaches past the dial's square: Block now's crown stands beyond the knob, with its light
+            let room = face == .stopwatch ? 16 * k : 0
             ZStack {
                 Canvas { ctx, _ in
+                    let o = CGPoint(x: c.x + room, y: c.y + room)
                     for i in 0..<12 {
-                        let p = Dial.point(Double(i) * 30, radius: 62 * k, around: c)
+                        let p = Dial.point(Double(i) * 30, radius: 62 * k, around: o)
                         let done = i < laps
                         let d = (done ? 4 : 2.5) * k
-                        ctx.fill(Path(ellipseIn: CGRect(x: p.x - d, y: p.y - d, width: 2 * d, height: 2 * d)),
-                                 with: .color(done ? color : Palette.wash(0.14)))
+                        DialInk.dot(&ctx, at: p, radius: d, color: done ? color : Palette.wash(0.14), lit: done)
                     }
-                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
-                               with: .color(Palette.track), lineWidth: w)
-                    ctx.stroke(Dial.arc(around: c, radius: r, from: 0, sweep: Double(rest) * 6), with: .color(color), lineWidth: w)
+                    switch face {
+                    case .arc:
+                        DialInk.track(&ctx, center: o, radius: r, width: w)
+                        DialInk.arc(&ctx, center: o, radius: r, from: 0, sweep: Double(rest) * 6, color: color, width: w)
+                    case .meter, .stopwatch:
+                        let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+                        var p = RingPainter(size: .dial, center: o, r: r, w: w, ink: ink, bloom: SkyTime.bloom)
+                        p.flatTrack = Palette.wash(0.22)
+                        let t = ArcTheme.current.colors
+                        if face == .meter {
+                            p.limit(&ctx, used: Double(rest) / 60, lit: true, colors: .of(t.kind(.limit), ink: ink))
+                        } else {
+                            p.blockNow(&ctx, left: Double(rest) / 60, colors: .of(t.accent, ink: ink))
+                        }
+                    }
                 }
+                .frame(width: s + 2 * room, height: s + 2 * room)
+                .padding(-room)
                 // VoiceOver: the ring is one adjustable element (swipe up or down to change it)
                 .accessibilityElement()
                 .accessibilityLabel(Text(label))
@@ -402,13 +470,14 @@ struct TimerDial<Center: View>: View {
                         .contentShape(RingHit(from: 0, sweep: Double(rest) * 6 + 4, radius: r, width: w + 14))
                         .gesture(dragGesture(center: c))
                         .accessibilityHidden(true)
-                    DialKnob()
+                    DialKnob(color: color)
                         .position(Dial.point(Double(rest) * 6, radius: r, around: c))
                         .gesture(dragGesture(center: c))
                         .accessibilityHidden(true)
                 }
             }
             .frame(width: s, height: s)
+            .dialLens(s)
             .coordinateSpace(.named(space))
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -461,8 +530,11 @@ struct DaysDial<Center: View>: View {
             ZStack {
                 Canvas { ctx, _ in
                     for i in 0..<count {
-                        ctx.stroke(Dial.arc(around: c, radius: r, from: Double(i) * seg + 1.5, sweep: seg - 3),
-                                   with: .color(i < days ? color : Palette.track), lineWidth: w)
+                        if i < days {
+                            DialInk.arc(&ctx, center: c, radius: r, from: Double(i) * seg + 1.5, sweep: seg - 3, color: color, width: w)
+                        } else {
+                            DialInk.emptySegment(&ctx, center: c, radius: r, from: Double(i) * seg + 1.5, sweep: seg - 3, width: w)
+                        }
                     }
                 }
                 .accessibilityElement()
@@ -476,12 +548,13 @@ struct DaysDial<Center: View>: View {
                     .contentShape(RingHit(from: 0, sweep: Double(days) * seg + 4, radius: r, width: w + 14))
                     .gesture(dragGesture(center: c))
                     .accessibilityHidden(true)
-                DialKnob()
+                DialKnob(color: color)
                     .position(Dial.point(Double(days) * seg, radius: r, around: c))
                     .gesture(dragGesture(center: c))
                     .accessibilityHidden(true)
             }
             .frame(width: s, height: s)
+            .dialLens(s)
             .coordinateSpace(.named(space))
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -509,52 +582,55 @@ struct DaysDial<Center: View>: View {
 
 // MARK: - Small rings at the start of rows
 
-/// A 40-point ring for a row: a schedule's hours, how much of a limit is used, a time-out's use and break, a place's
-/// circle, or a lock for Block now.
+/// A 40-point ring for a row, one instrument per kind (direction A, Extensions/Widgets/RingFaces.swift): a schedule's
+/// window of hours with the sun or moon for now, a daily limit's meter of ticks, a time-out's use line and break slot,
+/// a place's dotted boundary, Block now's stopwatch with its crown.
 struct MiniRing: View {
     enum Style {
-        case schedule(start: Int, length: Int)
+        /// `now`: minutes since midnight, for the sun or moon on the ring (nil: none).
+        case schedule(start: Int, length: Int, now: Double? = nil)
         /// `used` 0...1 (nil: not known yet).
         case limit(used: Double?)
-        case timeout(use: Int, pause: Int)
+        /// `progress` 0...1 of the use counted; `breakLeft` 0...1 of the break still to go (on a break).
+        case timeout(use: Int, pause: Int, progress: Double = 0, breakLeft: Double? = nil)
         case place
-        case session
+        /// Block now: `left` 0...1 of its length.
+        case session(left: Double)
     }
     let style: Style
     var size: CGFloat = 40
+    /// The block is locking now: its ring is lit; otherwise etched.
+    var lit = false
 
     var body: some View {
+        // the canvas reaches past the ring's 40 points: Sky's light fades out instead of stopping at a square edge, and
+        // Block now's crown stands above the ring
+        let room: CGFloat = Palette.isSky ? size * 0.3 : size * 0.15
         Canvas { ctx, sz in
-            let k = sz.width / 40, c = CGPoint(x: sz.width / 2, y: sz.height / 2), r = 15 * k, w = 5 * k
-            let circle = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            let k = size / 40, c = CGPoint(x: sz.width / 2, y: sz.height / 2)
+            let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+            var p = RingPainter(size: .row, center: c, r: 15 * k, w: 5 * k, ink: ink)
+            p.flatTrack = Palette.wash(0.22)
+            p.flatInk = Palette.ink
+            let t = ArcTheme.current.colors
+            func colors(_ hex: UInt32) -> RingPainter.Colors { .of(hex, ink: ink) }
             switch style {
-            case .schedule(let start, let length):
-                ctx.stroke(circle, with: .color(Palette.track), lineWidth: w)
-                let overnight = start + length > 1440
-                ctx.stroke(Dial.arc(around: c, radius: r, from: Double(start) / 4, sweep: Double(length) / 4),
-                           with: .color(overnight ? Palette.overnight : Palette.kind(.schedule)), lineWidth: w)
+            case .schedule(let start, let length, let now):
+                p.schedule(&ctx, start: start, length: length, now: now, lit: lit, day: SkyMix.at(SkyTime.clock, in: .current).sunUp,
+                           colors: colors(t.kind(.schedule)), overnight: colors(t.accentDark))
             case .limit(let used):
-                ctx.stroke(circle, with: .color(Palette.track), lineWidth: w)
-                if let used { ctx.stroke(Dial.arc(around: c, radius: r, from: 0, sweep: min(max(used, 0), 1) * 360),
-                                         with: .color(Palette.kind(.limit)), lineWidth: w) }
-            case .timeout(let use, let pause):
-                let total = Double(max(use + pause, 1))
-                ctx.stroke(Dial.arc(around: c, radius: r, from: 0, sweep: Double(use) / total * 360), with: .color(Palette.kind(.timeout)), lineWidth: w)
-                ctx.stroke(Dial.arc(around: c, radius: r, from: Double(use) / total * 360, sweep: Double(pause) / total * 360),
-                           with: .color(Palette.brass), lineWidth: w)
+                p.limit(&ctx, used: used ?? 0, lit: lit, colors: colors(t.kind(.limit)))
+            case .timeout(let use, let pause, let progress, let breakLeft):
+                p.timeout(&ctx, use: use, pause: pause, progress: progress, breakLeft: lit ? (breakLeft ?? 1) : nil,
+                          colors: colors(t.kind(.timeout)))
             case .place:
-                ctx.stroke(circle, with: .color(Palette.kind(.place)), style: StrokeStyle(lineWidth: 2 * k, dash: [3 * k, 3 * k]))
-                ctx.fill(Path(ellipseIn: CGRect(x: c.x - 4 * k, y: c.y - 4 * k, width: 8 * k, height: 8 * k)), with: .color(Palette.kind(.place)))
-            case .session:
-                break
+                p.place(&ctx, there: lit, colors: colors(t.kind(.place)))
+            case .session(let left):
+                p.blockNow(&ctx, left: left, colors: colors(t.accent))
             }
         }
-        .overlay {
-            if case .session = style {
-                Image(systemName: "lock").font(.system(size: size * 0.45, weight: .regular)).foregroundStyle(Palette.brass)
-            }
-        }
-        .frame(width: size, height: size)
+        .frame(width: size + 2 * room, height: size + 2 * room)
+        .padding(-room)
         .accessibilityHidden(true)
     }
 }

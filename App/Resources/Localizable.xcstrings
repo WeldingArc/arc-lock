@@ -2124,16 +2124,6 @@
         }
       }
     },
-    "Forest": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "포레스트"
-          }
-        }
-      }
-    },
     "Free, no account, no ads. Everything stays on this iPad.": {
       "localizations": {
         "ko": {
@@ -3445,16 +3435,6 @@
         }
       }
     },
-    "Plum": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "플럼"
-          }
-        }
-      }
-    },
     "Precise Location is off for Arc Lock, so iOS can't tell when you arrive or leave. You can change it in Settings › Arc Lock › Location.": {
       "localizations": {
         "ko": {
@@ -3761,6 +3741,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "크기"
+          }
+        }
+      }
+    },
+    "Sky": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하늘"
           }
         }
       }

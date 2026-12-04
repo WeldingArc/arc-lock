@@ -40,14 +40,14 @@ struct HomeTab: View {
                 let blocking = model.blockingNow
                 Section {
                     if blocking.isEmpty {
-                        Text("Nothing is blocked right now.").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                        Text("Nothing is blocked right now.").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                             .listRowBackground(Color.clear)
                     }
                     ForEach(Array(blocking.enumerated()), id: \.offset) { _, b in
                         Button { if let r = b.rule { editing = .edit(r.id) } else { openBlockNow() } } label: {
-                            HomeRow(ring: b.rule.map(ring) ?? .session,
+                            HomeRow(ring: b.rule.map { ring($0, until: b.until) } ?? sessionRing,
                                     name: { if let r = b.rule { BlockName(rule: r) } else { Text("Block now") } },
-                                    detail: blockingText(b), trailing: nil)
+                                    detail: blockingText(b), trailing: nil, lit: true)
                         }
                         .buttonStyle(.plain)
                         .cardRow()
@@ -74,7 +74,7 @@ struct HomeTab: View {
 
                 LockInSection { showLockIn = true }
             }
-            .listRowSpacing(6)
+            .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
             .themedList()
             .blockNowButton(openBlockNow)
             .toolbar(.hidden, for: .navigationBar)
@@ -97,7 +97,7 @@ struct HomeTab: View {
             Text(verbatim: "\(Self.day(model.now)) · \(Fmt.time(model.now))")
         }
         .font(.p(14, .regular, .subheadline))
-        .foregroundStyle(Palette.muted)
+        .foregroundStyle(Palette.skyMuted).onSky(strong: true)
         .padding(.horizontal, 4)
         .padding(.top, 6)
         .accessibilityElement(children: .combine)
@@ -160,14 +160,25 @@ struct HomeTab: View {
         return out
     }
 
-    private func ring(_ r: Rule) -> MiniRing.Style {
+    /// A row's ring (direction A). `until`: when a block that's locking now opens (a time-out's break left).
+    private func ring(_ r: Rule, until: Date? = nil) -> MiniRing.Style {
         switch r.plan.kind {
-        case .schedule: .schedule(start: r.plan.start.minutes, length: ScheduleMath.length(r.plan.start, r.plan.end))
+        case .schedule:
+            .schedule(start: r.plan.start.minutes, length: ScheduleMath.length(r.plan.start, r.plan.end), now: minute(of: model.now))
         case .limit:
             if case .reached = model.status(r) { .limit(used: 1) } else { .limit(used: Double(model.usageLevel(r)) / 10) }
-        case .timeout: .timeout(use: r.plan.limitMinutes, pause: r.plan.breakMinutes)
+        case .timeout:
+            .timeout(use: r.plan.limitMinutes, pause: r.plan.breakMinutes, progress: Double(model.usageLevel(r)) / 10,
+                     breakLeft: until.map { min(1, max(0, $0.timeIntervalSince(model.now)) / Double(max(r.plan.breakMinutes, 1) * 60)) })
         case .place: .place
         }
+    }
+
+    /// Block now's row: its stopwatch, with the time left of its length.
+    private var sessionRing: MiniRing.Style {
+        guard let s = model.activeSession else { return .session(left: 1) }
+        let total = s.endsAt.timeIntervalSince(s.startedAt), left = s.endsAt.timeIntervalSince(model.now)
+        return .session(left: total > 0 ? min(1, max(0, left / total)) : 1)
     }
 
     private func blockingText(_ b: (name: String, until: Date, kind: RuleKind?, rule: Rule?)) -> String {
@@ -205,13 +216,16 @@ private struct DialCenter: View {
         let blocks = model.blockingNow, words = Self.words(model)
         VStack(spacing: 4) {
             Text(verbatim: words[0])
-                .font(.p(blocks.isEmpty ? 34 : 40, .extraLight, .largeTitle))
+                .font(.display(blocks.isEmpty ? 34 : 40, .extraLight, .largeTitle))
                 .tracking(-0.5)
                 .foregroundStyle(Palette.ink)
+                .onSky(strong: true)
                 .lineLimit(1).minimumScaleFactor(0.6)
             Text(verbatim: words[1])
                 .font(.p(13, .regular, .footnote))
-                .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.brass)
+                // Sky: the paler gold, over the bright day sky
+                .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.isSky ? Palette.accentLight : Palette.brass)
+                .onSky(strong: true)
                 .multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.8)
         }
@@ -243,11 +257,13 @@ private struct HomeRow<Name: View>: View {
     @ViewBuilder let name: () -> Name
     let detail: String
     let trailing: (String, Color)?
+    /// Locking now: its ring is lit (Sky); the others are etched lines.
+    var lit = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 12) {
-            MiniRing(style: ring)
+            MiniRing(style: ring, lit: lit)
             VStack(alignment: .leading, spacing: 2) {
                 name().font(.p(16, .medium, .body)).foregroundStyle(Palette.ink).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 Text(detail).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
@@ -306,7 +322,20 @@ struct LockInSection: View {
                                 ? Text("Locked in through \(Fmt.lastDay(endingAt: model.state.lockInUntil!))") : Text("Lock in"))
             .accessibilityHint(model.lockInActive ? Text("No early exit. You can still add blocks and make them stricter.")
                                                   : Text("Freeze every rule for days. No early exit."))
-            .listRowBackground(
+            .modifier(LockInRowBackground(bordered: bordered))
+        }
+    }
+}
+
+/// The Lock in row's card: the card color (with a border on Blocks), or glass in Sky.
+private struct LockInRowBackground: ViewModifier {
+    let bordered: Bool
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if Palette.isSky {
+            content.cardRow()
+        } else {
+            content.listRowBackground(
                 RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card)
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .strokeBorder(bordered ? Palette.edge : .clear, lineWidth: 1))

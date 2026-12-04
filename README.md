@@ -33,7 +33,7 @@ Most blockers keep their "hard mode" — the part that actually stops you — be
 - **Websites by address** — type `youtube.com` and it's blocked in Safari, Chrome, Brave and every other browser — in schedules, daily limits, time-outs and Block now. (Websites picked in Apple's picker are counted and blocked in Safari, and counted in browsers that share their pages with Screen Time — in Brave, turn on *Settings › Shields & Privacy › Enable Screen Time*.)
 - **Block the workarounds** — step-by-step guides that help a block cover more, in Settings and under a block's *Websites by address*: YouTube inside the Google app, Brave and other browsers, an app's website, links inside other apps, and Picture in Picture. Each step uses Arc Lock's own settings (an address or an app added to a block) or one switch in iOS or the browser, and where a step doesn't reach every app, the guide says how to check it and what to add.
 - **Native and in reach** — Apple's own lists and compact Liquid Glass tab bar (Home · Blocks · Settings), with **Block now** as a small glass button floating just above it.
-- **Themes and app icons** — five looks (Navy, Graphite, Forest, Plum, Paper), each with a matching app icon. The phone-and-lock mark in the app closes while something is blocked and opens when nothing is.
+- **Themes and app icons** — Sky, the default (the sky above the clouds behind Liquid Glass, dawn to night with the real sun where you are), and three color looks (Navy, Graphite, Paper), each with a matching app icon. The phone-and-lock mark in the app closes while something is blocked and opens when nothing is.
 - **Strict lock** — on by default, and set per block. While a strict block runs:
   - it can't be edited, stopped or deleted in Arc Lock,
   - **no app can be deleted** from the iPhone or iPad (Arc Lock included),
@@ -130,9 +130,10 @@ Core logic tests run on the Mac:
 ```bash
 mkdir -p build
 swiftc -parse-as-library Core/ArcCore.swift Tests/CoreTests.swift -o build/coretests && build/coretests
+swiftc -parse-as-library App/SunClock.swift App/SkyMix.swift Tests/SunClockTests.swift -o build/sunclocktests && build/sunclocktests
 ```
 
-Debug builds have a screenshot mode with sample data (no Screen Time calls): launch with `-demo YES -shot home` (or `editor`, `limit`, `timeout`, `timeouts`, `blocknow`, `settings`, `appearance`, `lockin`, `guide`, `onboarding`); add `-theme graphite` (or `forest`, `plum`, `paper`) for another theme.
+Debug builds have a screenshot mode with sample data (no Screen Time calls): launch with `-demo YES -shot home` (or `editor`, `limit`, `timeout`, `timeouts`, `blocknow`, `settings`, `appearance`, `lockin`, `guide`, `onboarding`); add `-theme navy` (or `graphite`, `paper`; Sky is the default) for another theme. In Sky, `-demoHour 22` moves the demo clock and the sky with it, and `-skyTime HH:MM` / `-skyDate yyyy-MM-dd` set just the sky's time and day.
 
 ### Layout
 

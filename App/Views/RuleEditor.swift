@@ -134,7 +134,7 @@ struct RuleEditor: View {
                 }
                 #endif
             }
-            .background(Palette.night)
+            .screenBackground()
             // saved: the sheet is closing. A tap now (a second one on a confirmation's button lands on the row under
             // it) could open the place map or the app picker, and opening one sheet while this one closes leaves this
             // one stuck on screen
@@ -148,7 +148,7 @@ struct RuleEditor: View {
                         .multilineTextAlignment(.center)
                         .padding(12)
                         .frame(maxWidth: .infinity)
-                        .background(Palette.cardHi, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .surface(cornerRadius: 14, color: Palette.cardHi)
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.rose.opacity(0.7), lineWidth: 1))
                         .padding(.horizontal, 16)
                         .padding(.bottom, 8)
@@ -213,7 +213,7 @@ struct RuleEditor: View {
             }
         }
         .interactiveDismissDisabled(changed && !done)
-        .presentationBackground(Palette.night)
+        .sheetBackground()
         .problemAlert($refusal)
         .onAppear(perform: load)
         #if DEBUG
@@ -294,7 +294,7 @@ struct RuleEditor: View {
             }
         }
         .font(.p(13, .regular, .footnote))
-        .foregroundStyle(Palette.muted)
+        .foregroundStyle(Palette.skyMuted).onSky(strong: true)
         .multilineTextAlignment(.center)
     }
 
@@ -425,7 +425,7 @@ struct RuleEditor: View {
         }
         .padding(.vertical, 8).padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .surface(cornerRadius: 16)
     }
 
     private func windowProblem(start: Int, end: Int) -> String? {
@@ -447,7 +447,7 @@ struct RuleEditor: View {
     // MARK: daily limit
 
     @ViewBuilder private var limitControls: some View {
-        TimerDial(value: $plan.limitMinutes, range: Limits.limitMinutes, step: 5, color: color, readOnly: readOnly, label: "Daily time") {
+        TimerDial(value: $plan.limitMinutes, range: Limits.limitMinutes, step: 5, color: color, face: .meter, readOnly: readOnly, label: "Daily time") {
             DialNumberButton(minutes: plan.limitMinutes, sub: "a day", typing: typing == .limit, readOnly: readOnly, label: "Daily time") {
                 typing = typing == .limit ? nil : .limit
             }
@@ -473,7 +473,7 @@ struct RuleEditor: View {
         daysPicker
         // a limit set after the day's use is already past it locks at once (Core counts the whole day)
         Text("When the time is used up, these apps lock until \(resetText). Today's use so far counts too, so a limit that's already used up locks as soon as you save it.")
-            .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+            .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
@@ -512,20 +512,27 @@ struct RuleEditor: View {
     @ViewBuilder private var timeoutControls: some View {
         Button { sub = .use } label: {
             ZStack {
+                // Sky: the canvas reaches past the ring, so its glow fades out instead of stopping at a square edge
+                let room: CGFloat = Palette.isSky ? 24 : 0
                 Canvas { ctx, size in
-                    let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2 - 10
-                    let total = Double(max(plan.limitMinutes + plan.breakMinutes, 1))
-                    let use = Double(plan.limitMinutes) / total * 360
-                    ctx.stroke(Dial.arc(around: c, radius: r, from: 0, sweep: use), with: .color(color), lineWidth: 16)
-                    ctx.stroke(Dial.arc(around: c, radius: r, from: use, sweep: 360 - use), with: .color(Palette.brass), lineWidth: 16)
+                    // one round (direction A): the use as an etched line, the break as a slot filled with light (it's
+                    // the locked part)
+                    let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2 - 10 - room
+                    let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+                    var p = RingPainter(size: .dial, center: c, r: r, w: 16, ink: ink, bloom: SkyTime.bloom)
+                    p.flatTrack = Palette.wash(0.22)
+                    p.timeout(&ctx, use: plan.limitMinutes, pause: plan.breakMinutes, progress: 0, breakLeft: nil,
+                              colors: .of(ArcTheme.current.colors.kind(.timeout), ink: ink))
                 }
+                .padding(-room)
                 VStack(spacing: 0) {
-                    Text(verbatim: "\(plan.limitMinutes)+\(plan.breakMinutes)").font(.p(32, .extraLight, .largeTitle)).monospacedDigit()
-                        .foregroundStyle(Palette.ink)
-                    Text("min").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+                    Text(verbatim: "\(plan.limitMinutes)+\(plan.breakMinutes)").font(.display(32, NumberSize.dial.weight, .largeTitle)).monospacedDigit()
+                        .foregroundStyle(Palette.ink).onSky()
+                    Text("min").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                 }
             }
             .frame(width: 180, height: 180)
+            .dialLens(180)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -535,14 +542,14 @@ struct RuleEditor: View {
         TappableSentence(template: String(localized: "After %1$@ on %2$@, take a %3$@ break. Resets at %4$@."), tokens: [
             .init(text: minutesText(plan.limitMinutes), color: color, label: "Use time", enabled: !readOnly) { sub = .use },
             .init(text: appsWords, color: Palette.ink, label: "Apps") { showPicker = true },
-            .init(text: minutesText(plan.breakMinutes), color: Palette.brass, label: "Break", enabled: !readOnly) { sub = .pause },
+            .init(text: minutesText(plan.breakMinutes), color: color, label: "Break", enabled: !readOnly) { sub = .pause },
             .init(text: resetText, color: Palette.ink, label: "Resets at", enabled: !readOnly) { sub = .reset },
         ])
         .frame(maxWidth: .infinity, alignment: .leading)
         .disabled(done)
 
         VStack(alignment: .leading, spacing: 8) {
-            Text("Blocked during each break").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+            Text("Blocked during each break").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
             AppStrip(selection: selection, domains: plan.domains, demoName: plan.name, addOnly: locked != nil) { showPicker = true }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -594,7 +601,7 @@ struct RuleEditor: View {
                     Text("Choose a place").font(.p(16, .medium, .body)).foregroundStyle(Palette.brass)
                 }
                 .frame(maxWidth: .infinity, minHeight: 150)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .surface(cornerRadius: 18)
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                 .contentShape(Rectangle())
             }
@@ -627,7 +634,7 @@ struct RuleEditor: View {
                         Button { typing = .radius } label: {
                             VStack(spacing: 0) {
                                 NumberUnit(number: "\(Int(plan.places[i].radius))", unit: "m", size: .sheet)
-                                Text("around the pin, tap to type").font(.p(12, .regular, .caption)).foregroundStyle(Palette.muted)
+                                Text("around the pin, tap to type").font(.p(12, .regular, .caption)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                             }
                         }
                         .buttonStyle(.plain)
@@ -644,7 +651,7 @@ struct RuleEditor: View {
             placeList
         }
         VStack(alignment: .leading, spacing: 8) {
-            Text("Ends").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
+            Text("Ends").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
             SegmentedChoice(options: [(true, "When I leave"), (false, "After a set time")], value: $plan.untilLeave, color: color,
                             disabled: readOnly)
         }
@@ -717,7 +724,7 @@ struct RuleEditor: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .surface(cornerRadius: 16)
     }
 
     private var placeNote: String {
@@ -906,7 +913,7 @@ struct RuleEditor: View {
         case .pause:
             LengthSheet(title: "Break length", sub: "break", range: Limits.breakMinutes, dragStep: 1,
                         stepUp: { $0 >= 60 ? 15 : ($0 >= 10 ? 5 : 1) }, stepDown: { $0 > 60 ? 15 : ($0 > 10 ? 5 : 1) },
-                        presets: [5, 10, 15, 20, 30], color: Palette.brass, initial: plan.breakMinutes) { plan.breakMinutes = $0 }
+                        presets: [5, 10, 15, 20, 30], color: Palette.kind(.timeout), initial: plan.breakMinutes) { plan.breakMinutes = $0 }
         case .lasts:
             LengthSheet(title: "Lasts", sub: "after you arrive", range: Limits.placeMinutes, dragStep: 15,
                         stepUp: { _ in 15 }, stepDown: { _ in 15 },
@@ -1080,6 +1087,6 @@ struct AppStrip: View {
 extension Text {
     /// The small centered hint under a control ("Drag the ring, or tap the number to type.").
     func hint() -> some View {
-        font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+        font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true).multilineTextAlignment(.center)
     }
 }

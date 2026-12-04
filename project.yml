@@ -34,6 +34,7 @@ targets:
       - path: Extensions/Report/UsageView.swift
       - path: Extensions/Widgets/BlocksViews.swift
       - path: Extensions/Widgets/ScreenTimeViews.swift
+      - path: Extensions/Widgets/RingFaces.swift
       - path: Extensions/Widgets/Widgets.xcstrings
         buildPhase: resources
       - path: App/PrivacyInfo.xcprivacy
@@ -61,7 +62,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: App/ArcLock.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # the other themes' icons (Settings › Appearance › App icon)
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-Graphite AppIcon-Forest AppIcon-Plum AppIcon-Paper"
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-Graphite AppIcon-Paper"
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 
   ArcLockMonitor:
@@ -157,6 +158,9 @@ targets:
     sources:
       - path: Extensions/Widgets
         excludes: ["Info.plist", "*.entitlements"]
+      # the sun or moon on a schedule's ring: the app's sun times (time zone only)
+      - path: App/SunClock.swift
+      - path: App/SkyMix.swift
       - path: Shared
       - path: Core
       - path: Extensions/PrivacyInfo.xcprivacy
