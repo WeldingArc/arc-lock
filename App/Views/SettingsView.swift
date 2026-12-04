@@ -22,6 +22,7 @@ struct SettingsTab: View {
                     strictSection
                     protectionSection
                     headsUpSection
+                    Section { ScreenTimeCard().cardRow() }
                     appearanceSection
                         .id("appearance")
                     // the guides sit at the bottom, above About (Josh 2026-12-01)

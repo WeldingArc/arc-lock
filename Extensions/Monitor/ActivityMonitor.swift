@@ -17,7 +17,10 @@ final class ActivityMonitor: DeviceActivityMonitor {
         // iOS reporting Arc Lock's own call, and waiting for this callback before that call returns: the caller
         // reconciles. Taking the lock here would hold iOS up behind a callback that's making the call (Monitors).
         if Monitors.isEcho(activity) { Diag.log("start \(activity.rawValue) (Arc Lock's own call)"); return }
+        // the widgets' screen time starting its day: nothing to block (the daily monitor does midnight's work)
+        if activity == Names.usage { Diag.log("start usage"); return }
         defer { WidgetSummary.reload() }            // after the lock below is released
+        defer { Monitoring.resumeUsage() }          // the same, and after this callback's shields: see Monitoring.sync
         Self.serial.lock()
         defer { Self.serial.unlock() }
         Diag.log("start \(activity.rawValue)")
@@ -35,7 +38,9 @@ final class ActivityMonitor: DeviceActivityMonitor {
         super.intervalDidEnd(for: activity)
         // see intervalDidStart: a stopped or re-registered monitor's end, reported while Arc Lock's call is under way
         if Monitors.isEcho(activity) { Diag.log("end \(activity.rawValue) (Arc Lock's own call)"); return }
+        if activity == Names.usage { Diag.log("end usage"); return }       // see intervalDidStart
         defer { WidgetSummary.reload() }            // after the lock below is released
+        defer { Monitoring.resumeUsage() }          // the same, and after this callback's shields: see Monitoring.sync
         Self.serial.lock()
         defer { Self.serial.unlock() }
         Diag.log("end \(activity.rawValue)")
@@ -68,6 +73,14 @@ final class ActivityMonitor: DeviceActivityMonitor {
     }
 
     override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {
+        if activity == Names.usage {
+            // the widgets' screen time: a step to record, nothing to block (the Blocks widget doesn't change). Never
+            // behind the blocks' lock: iOS can report every step at once while a block's callback registers this
+            // monitor, and waits for each step's callback (UsageTracker keeps a lock of its own)
+            super.eventDidReachThreshold(event, activity: activity)
+            UsageTracker.reached(event)
+            return
+        }
         defer { WidgetSummary.reload() }                // after the lock below is released
         Self.serial.lock()
         defer { Self.serial.unlock() }

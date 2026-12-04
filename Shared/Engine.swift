@@ -291,9 +291,12 @@ enum Monitoring {
     }
 
     /// Starts, restarts or stops DeviceActivity monitors to match the state; `force` restarts those rules even if
-    /// unchanged. Returns problems worth showing.
+    /// unchanged. Returns problems worth showing. `usage: true` (only the app's ScreenTimeWork.sync): the widgets' screen
+    /// time gets its monitor back here too, last. The monitor extension's callbacks (and the re-arms and break ends that
+    /// sync on their behalf) leave that for after the callback has set its shields (`resumeUsage`), so a block never
+    /// waits for it; it's still stopped here when the blocks need its monitor.
     @discardableResult
-    static func sync(_ given: ArcState, now: Date = Date(), force: Set<UUID> = []) -> [Error] {
+    static func sync(_ given: ArcState, now: Date = Date(), force: Set<UUID> = [], usage: Bool = false) -> [Error] {
         // another process may have saved newer rules since `given` was read (the app while a monitor callback runs, or
         // the other way round): work from the freshest copy, so a block just added isn't stopped again
         let latest = StateStore.load()
@@ -319,9 +322,23 @@ enum Monitoring {
         }
         let livePlaces = Set(runningPlaces.map { Names.placeActivity($0.id) })
         // stale monitors go first: at iOS's 20-monitor cap a missing one couldn't start before they're gone
+        // the widgets' screen time keeps its monitor only while it fits next to every block: a block always comes first,
+        // so when the blocks need all of iOS's 20 (an update, a block back from an older version) it goes, before them
+        let usageFits = UsageTracker.isOn && UsageTracker.hasRoom(state)
         let stale = have.filter { $0 != Names.session && $0 != Names.daily && wanted[$0] == nil && !liveBreaks.contains($0)
-            && !livePlaces.contains($0) && !Diag.probeNames.contains($0) }
-        if !stale.isEmpty { Monitors.stop(Array(stale)) }
+            && !livePlaces.contains($0) && !Diag.probeNames.contains($0) && !($0 == Names.usage && usageFits) }
+        if !stale.isEmpty {
+            Monitors.stop(Array(stale))
+            if stale.contains(Names.usage) {
+                if UsageTracker.isOn { Diag.log("usage paused: the blocks need every monitor") }
+                UsageTracker.stopped(at: now)
+                ScreenTimeSummary.reload()
+            }
+        }
+        if UsageTracker.isOn, !have.contains(Names.usage), !UsageTracker.busy, !center.activities.contains(Names.usage) {
+            // on but without its monitor (iOS dropped it, or registering it failed): not counting until it's back
+            UsageTracker.stopped(at: now)
+        }
         for rule in runningPlaces where !have.contains(Names.placeActivity(rule.id)) {
             let visit = PlaceVisits.get(rule.id)
             if let started = visit?.started, let latest = PlaceRules.latestEnd(visit, now: now) {
@@ -375,7 +392,26 @@ enum Monitoring {
                                                intervalEnd: DateComponents(hour: 23, minute: 59), repeats: true)
             do { try Monitors.start(Names.daily, daily) } catch { errors.append(error) }
         }
+        UsageTracker.prune(now: now)
+        if usage { errors += resumeUsage(state) }
         return errors
+    }
+
+    /// The widgets' screen time gets its monitor back if it's on, fits next to every block and is missing (not while
+    /// a call about it is under way: that call registers or stops it); with its monitor there, the log is made to say
+    /// it's counting. Last in `sync` from the app; in the monitor extension after a callback's shields are set and its
+    /// lock released, so no block waits for it.
+    @discardableResult
+    static func resumeUsage(_ given: ArcState? = nil) -> [Error] {
+        guard UsageTracker.isOn else { return [] }
+        let state = given ?? StateStore.load()
+        guard state.isSetUp, UsageTracker.hasRoom(state), !UsageTracker.busy else { return [] }
+        // iOS holds it: counting, whatever the log last said
+        if DeviceActivityCenter().activities.contains(Names.usage) { UsageTracker.counting(); return [] }
+        do { try UsageTracker.register(); return [] } catch {
+            Diag.log("register usage FAILED: \(error)")
+            return [error]
+        }
     }
 
     /// After iOS reported a limit too early (and so won't report it again this period), register its monitor again

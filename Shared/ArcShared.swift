@@ -419,6 +419,8 @@ enum Stops {
 enum Names {
     static let session = DeviceActivityName("session")
     static let daily = DeviceActivityName("daily")
+    /// The widgets' screen-time tracker (UsageTracker), while it's on.
+    static let usage = DeviceActivityName("usage")
     static let limitEvent = DeviceActivityEvent.Name("limit")
     /// Usage events: "p1"…"p9" = tenths of the limit, "limit" = the limit itself (tenth 10).
     static func event(tenth: Int) -> DeviceActivityEvent.Name { tenth >= 10 ? limitEvent : .init("p\(tenth)") }

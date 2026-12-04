@@ -33,6 +33,7 @@ targets:
       - path: Core
       - path: Extensions/Report/UsageView.swift
       - path: Extensions/Widgets/BlocksViews.swift
+      - path: Extensions/Widgets/ScreenTimeViews.swift
       - path: Extensions/Widgets/Widgets.xcstrings
         buildPhase: resources
       - path: App/PrivacyInfo.xcprivacy

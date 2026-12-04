@@ -1,12 +1,72 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ less than last week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지난주보다 %@ 적음"
+          }
+        }
+      }
+    },
+    "%@ less than yesterday": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어제보다 %@ 적음"
+          }
+        }
+      }
+    },
+    "%@ more than last week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지난주보다 %@ 많음"
+          }
+        }
+      }
+    },
+    "%@ more than yesterday": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어제보다 %@ 많음"
+          }
+        }
+      }
+    },
     "Blocks": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "차단"
+          }
+        }
+      }
+    },
+    "Choose All Apps & Categories to count all your screen time.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 스크린 타임을 세려면 모든 앱 및 카테고리를 선택하세요."
+          }
+        }
+      }
+    },
+    "Delete a block first: with screen time in widgets on, there can be up to %lld blocks.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 차단을 하나 삭제하세요. 위젯에 스크린 타임을 표시하는 동안 차단은 최대 %lld개입니다."
           }
         }
       }
@@ -51,12 +111,112 @@
         }
       }
     },
+    "Nothing was chosen, so it stays off.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 항목이 없어 켜지 않았습니다."
+          }
+        }
+      }
+    },
     "Open Arc Lock": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "Arc Lock 열기"
+          }
+        }
+      }
+    },
+    "Paused: too many blocks.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단이 많아 일시 중지됨"
+          }
+        }
+      }
+    },
+    "Screen time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린 타임"
+          }
+        }
+      }
+    },
+    "Screen time in widgets": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "위젯에 스크린 타임 표시"
+          }
+        }
+      }
+    },
+    "This week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 주"
+          }
+        }
+      }
+    },
+    "Today's and this week's screen time on your Home Screen. Counted on this iPad only, in 5-minute steps. Up to %lld blocks while it's on.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘과 이번 주의 스크린 타임을 홈 화면 위젯에 보여 줍니다. 이 iPad에서만 5분 단위로 셉니다. 켜 두는 동안 차단은 최대 %lld개입니다."
+          }
+        }
+      }
+    },
+    "Today's and this week's screen time on your Home Screen. Counted on this iPhone only, in 5-minute steps. Up to %lld blocks while it's on.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘과 이번 주의 스크린 타임을 홈 화면 위젯에 보여 줍니다. 이 iPhone에서만 5분 단위로 셉니다. 켜 두는 동안 차단은 최대 %lld개입니다."
+          }
+        }
+      }
+    },
+    "Today's and this week's screen time, counted on this iPad.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘과 이번 주의 스크린 타임을 이 iPad에서 셉니다."
+          }
+        }
+      }
+    },
+    "Today's and this week's screen time, counted on this iPhone.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘과 이번 주의 스크린 타임을 이 iPhone에서 셉니다."
+          }
+        }
+      }
+    },
+    "Turn it on in Arc Lock Settings.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arc Lock 설정에서 켜세요."
           }
         }
       }
@@ -81,12 +241,82 @@
         }
       }
     },
+    "about the same as last week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지난주와 비슷함"
+          }
+        }
+      }
+    },
+    "about the same as yesterday": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어제와 비슷함"
+          }
+        }
+      }
+    },
     "break in about %@": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "약 %@ 뒤 휴식"
+          }
+        }
+      }
+    },
+    "counting since %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@부터 측정 중"
+          }
+        }
+      }
+    },
+    "first day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첫날"
+          }
+        }
+      }
+    },
+    "first full day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온종일 측정하는 첫날"
+          }
+        }
+      }
+    },
+    "first full week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 주 내내 측정하는 첫 주"
+          }
+        }
+      }
+    },
+    "first week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첫 주"
           }
         }
       }
@@ -137,6 +367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "그다음 %@ 휴식"
+          }
+        }
+      }
+    },
+    "today": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘"
           }
         }
       }

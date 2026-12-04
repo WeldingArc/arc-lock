@@ -775,8 +775,19 @@ public enum Capacity {
     /// Whether these blocks fit in iOS's 20 monitors (with Block now and the midnight housekeeping). `reserved` =
     /// saved blocks this version can't read (kept as they are, see Shared `ArcState.unreadRules`): each may come back
     /// and need a slot and two monitors.
-    public static func fits(_ plans: [RulePlan], reserved: Int = 0) -> Bool {
-        plans.count + reserved <= maxRules && activities(for: plans) + 2 * reserved <= maxRules
+    public static func fits(_ plans: [RulePlan], reserved: Int = 0, tracker: Bool = false) -> Bool {
+        plans.count + reserved <= maxRules && activities(for: plans) + 2 * reserved + (tracker ? 1 : 0) <= maxRules
+    }
+    /// The most blocks there can be (a time-out counts as two): one fewer while the widgets' screen-time tracker,
+    /// which keeps a monitor of its own, is on.
+    public static func maxBlocks(tracker: Bool) -> Int { maxRules - (tracker ? 1 : 0) }
+    /// The blocks' plans as the monitors count them: a change waiting for its reset counts instead of the running
+    /// version if it needs more monitors.
+    public static func plans<S>(_ rules: [RuleRecord<S>]) -> [RulePlan] {
+        rules.map { r in
+            guard let p = r.pending?.plan, activities(for: [p]) > activities(for: [r.plan]) else { return r.plan }
+            return p
+        }
     }
 }
 
@@ -933,5 +944,160 @@ public enum Counting {
     public static func creditHolds(creditDay: Date?, resetAt: TimeOfDay, now: Date, calendar: Calendar) -> Bool {
         guard let day = creditDay else { return false }
         return abs(day.timeIntervalSince(Period.start(containing: now, resetAt: resetAt, calendar: calendar))) < 1
+    }
+}
+
+// MARK: - Screen time for the widgets
+
+/// The usage tracker's thresholds: the minutes of use in a day iOS reports to its monitor, every 5 minutes up to 16
+/// hours (on an iPhone, 2026-12-01, iOS kept 256 events on one monitor, so 192 fit).
+public enum UsageSteps {
+    public static let step = 5
+    public static let all: [Int] = Array(stride(from: step, through: 16 * 60, by: step))
+    /// "u3.25": 25 minutes, in the tracker's 3rd registration. Each registration has names of its own, so a step iOS
+    /// reports late for an earlier one is told apart (and ignored) rather than taken as early use of the new one.
+    public static func eventName(_ minutes: Int, registration: Int) -> String { "u\(registration).\(minutes)" }
+    public static func parse(_ name: String) -> (registration: Int, minutes: Int)? {
+        guard name.hasPrefix("u"), let dot = name.firstIndex(of: "."),
+              let r = Int(name[name.index(after: name.startIndex)..<dot]), let m = Int(name[name.index(after: dot)...])
+        else { return nil }
+        return (r, m)
+    }
+}
+
+/// Screen time as the usage tracker saw it: each step iOS reported and when. iOS counts afresh from each registration
+/// of the monitor and from each midnight, so a day is made of segments, each counting from its own start; a day's use
+/// is their sum. Spans say when it was counting at all, so a day with no use (no step) still shows as counted. Kept on
+/// the iPhone only.
+public struct UsageLog: Codable, Equatable, Sendable {
+    public struct Segment: Codable, Equatable, Sendable {
+        /// When iOS began counting it: a registration, or a midnight.
+        public var since: Date
+        /// Minutes reached, and when.
+        public var steps: [Int: Date] = [:]
+        public init(since: Date, steps: [Int: Date] = [:]) { self.since = since; self.steps = steps }
+        public var minutes: Int { steps.keys.max() ?? 0 }
+        public func minutes(by time: Date) -> Int { steps.filter { $0.value <= time }.keys.max() ?? 0 }
+    }
+    /// From a registration until it was turned off or paused for the blocks (no end: still counting).
+    public struct Span: Codable, Equatable, Sendable {
+        public var start: Date
+        public var end: Date?
+        public init(start: Date, end: Date? = nil) { self.start = start; self.end = end }
+    }
+    public private(set) var segments: [Segment] = []
+    public private(set) var spans: [Span] = []
+    public init() {}
+
+    enum CodingKeys: String, CodingKey { case segments, spans }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        segments = try c.decodeIfPresent([Segment].self, forKey: .segments) ?? []
+        spans = try c.decodeIfPresent([Span].self, forKey: .spans) ?? []
+    }
+
+    /// Records that iOS reported `minutes` of use counted since `since`, at `now`. Refused (false) when it can't be
+    /// real: more use than time since `since` (iOS sometimes reports thresholds early, right after registering).
+    @discardableResult
+    public mutating func record(minutes: Int, since: Date, now: Date) -> Bool {
+        guard minutes > 0, TimeInterval(minutes * 60) - 15 <= now.timeIntervalSince(since) else { return false }
+        if let i = segments.firstIndex(where: { $0.since == since }) {
+            if segments[i].steps[minutes] == nil { segments[i].steps[minutes] = now }
+        } else {
+            segments.append(Segment(since: since, steps: [minutes: now]))
+            segments.sort { $0.since < $1.since }
+        }
+        return true
+    }
+
+    /// Counting began at `since` (a registration iOS accepted): a span, unless one is still open (registered again while
+    /// counting). Its steps make segments of their own (`record`).
+    public mutating func begin(since: Date) {
+        if spans.last.map({ $0.end != nil }) ?? true { spans.append(Span(start: since)) }
+    }
+
+    /// When the counting going on now began (nil: not counting).
+    public var countingNowSince: Date? { spans.last.flatMap { $0.end == nil ? $0.start : nil } }
+
+    /// Counting stopped at `at` (turned off, or paused while the blocks need every monitor).
+    public mutating func end(at: Date) {
+        guard let i = spans.indices.last, spans[i].end == nil else { return }
+        spans[i].end = max(at, spans[i].start)
+    }
+
+    /// Whether it counted all the way from `from` to `to` (a minute's grace at the start: turned on just after midnight
+    /// counts the whole day).
+    public func counted(from: Date, to: Date) -> Bool {
+        spans.contains { $0.start <= from.addingTimeInterval(60) && ($0.end ?? .distantFuture) >= to }
+    }
+
+    /// Use on the day containing `day`, by `time` if given.
+    public func minutes(on day: Date, by time: Date? = nil, calendar: Calendar) -> Int {
+        segments.filter { calendar.isDate($0.since, inSameDayAs: day) }
+            .reduce(0) { total, segment in total + (time.map { segment.minutes(by: $0) } ?? segment.minutes) }
+    }
+
+    /// When counting began on the day containing `day` (nil: not counted at all that day).
+    public func countingSince(_ day: Date, calendar: Calendar) -> Date? {
+        let start = calendar.startOfDay(for: day)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
+        let fromSpans = spans.filter { $0.start < end && ($0.end ?? .distantFuture) > start }.map { max($0.start, start) }.min()
+        let fromSegments = segments.first { calendar.isDate($0.since, inSameDayAs: day) }?.since
+        return [fromSpans, fromSegments].compactMap { $0 }.min()
+    }
+
+    public struct Comparison: Equatable, Sendable {
+        /// So far.
+        public var now: Int
+        /// The one before by the same point (nil: not comparable, as it wasn't counted all along, or today isn't).
+        public var before: Int?
+        public init(now: Int, before: Int?) { self.now = now; self.before = before }
+    }
+
+    /// Today so far, and yesterday by the same time of day: compared only when both were counted from their midnight
+    /// (otherwise uncounted time would read as no use).
+    public func today(_ now: Date, calendar: Calendar) -> Comparison {
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: now)!
+        let comparable = counted(from: calendar.startOfDay(for: yesterday), to: yesterday)
+            && counted(from: calendar.startOfDay(for: now), to: now)
+        return Comparison(now: minutes(on: now, by: now, calendar: calendar),
+                          before: comparable ? minutes(on: yesterday, by: yesterday, calendar: calendar) : nil)
+    }
+
+    /// This week so far (weeks start on the calendar's first weekday) and last week by the same point, compared only
+    /// when both were counted from their start; with each day's use for both (nil: not counted that day; this week's
+    /// days still to come are nil).
+    public func week(_ now: Date, calendar: Calendar) -> (total: Comparison, days: [Int?], lastDays: [Int?]) {
+        let start = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? calendar.startOfDay(for: now)
+        let today = calendar.startOfDay(for: now)
+        let lastStart = calendar.date(byAdding: .day, value: -7, to: start)!
+        let sameTime = calendar.date(byAdding: .day, value: -7, to: now)!
+        var days: [Int?] = [], lastDays: [Int?] = []
+        var total = 0, last = 0
+        for i in 0..<7 {
+            let day = calendar.date(byAdding: .day, value: i, to: start)!
+            let lastDay = calendar.date(byAdding: .day, value: i - 7, to: start)!
+            lastDays.append(countingSince(lastDay, calendar: calendar) == nil ? nil : minutes(on: lastDay, calendar: calendar))
+            if day < today {
+                let m = minutes(on: day, calendar: calendar)
+                days.append(countingSince(day, calendar: calendar) == nil ? nil : m)
+                total += m; last += minutes(on: lastDay, calendar: calendar)
+            } else if day == today {
+                let m = minutes(on: now, by: now, calendar: calendar)
+                days.append(m); total += m
+                last += minutes(on: lastDay, by: sameTime, calendar: calendar)
+            } else {
+                days.append(nil)
+            }
+        }
+        let comparable = counted(from: lastStart, to: sameTime) && counted(from: start, to: now)
+        return (Comparison(now: total, before: comparable ? last : nil), days, lastDays)
+    }
+
+    /// Forgets days before `day`.
+    public mutating func prune(before day: Date) {
+        segments.removeAll { $0.since < day }
+        spans.removeAll { ($0.end ?? .distantFuture) < day }
+        for i in spans.indices where spans[i].start < day { spans[i].start = day }
     }
 }
