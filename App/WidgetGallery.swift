@@ -105,25 +105,30 @@ struct WidgetGallery: View {
             .background { WidgetBackground(c: WidgetPalette(e.theme)).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)) }
     }
 
+    /// The demo's block names in the phone's language, as on Home (Korean store shots get 공부, 게임, …).
+    private static func n(_ en: String, _ ko: String) -> String {
+        Locale.preferredLanguages.first?.hasPrefix("ko") == true ? ko : en
+    }
+
     static var samples: [BlocksEntry] {
         let now = SkyTime.clock      // the demo's clock (-skyTime for a sun or a moon)
         func at(_ minutes: Double) -> Date { now.addingTimeInterval(minutes * 60) }
         let t = ArcTheme.current
         let midnight = Calendar.current.startOfDay(for: now).addingTimeInterval(86400)
-        let games = WidgetRow(id: "g", name: "Games", kind: .limit, left: .minutesLeft(42), strict: false, used: 3,
+        let games = WidgetRow(id: "g", name: n("Games", "게임"), kind: .limit, left: .minutesLeft(42), strict: false, used: 3,
                               resets: midnight)
-        var shorts = WidgetRow(id: "s", name: "Shorts", kind: .timeout, left: .breakIn(12), strict: false, used: 4)
+        var shorts = WidgetRow(id: "s", name: n("Shorts", "쇼츠"), kind: .timeout, left: .breakIn(12), strict: false, used: 4)
         shorts.stretch = (20, 10)
-        let study = WidgetRow(id: "t", name: "Study", kind: .schedule, left: .until(at(247)), strict: true, since: at(-180))
-        let sleep = WidgetRow(id: "z", name: "Sleep", kind: .schedule, left: .startsAt(at(780)), strict: true)
+        let study = WidgetRow(id: "t", name: n("Study", "공부"), kind: .schedule, left: .until(at(247)), strict: true, since: at(-180))
+        let sleep = WidgetRow(id: "z", name: n("Sleep", "수면"), kind: .schedule, left: .startsAt(at(780)), strict: true)
         return [
             BlocksEntry(date: now, rows: [
                 WidgetRow(id: "1", name: L("Block now"), kind: .blockNow, left: .until(at(23)), strict: true, since: at(-22)),
-                study, WidgetRow(id: "3", name: "Games", kind: .limit, left: .minutesLeft(18), strict: false, used: 7), sleep,
+                study, WidgetRow(id: "3", name: n("Games", "게임"), kind: .limit, left: .minutesLeft(18), strict: false, used: 7), sleep,
             ], setUp: true, theme: t),
             BlocksEntry(date: now, rows: [
-                WidgetRow(id: "1", name: "Shorts", kind: .timeout, left: .until(at(6)), strict: false, since: at(-4)),
-                WidgetRow(id: "2", name: "Library", kind: .place, left: .untilYouLeave, strict: true),
+                WidgetRow(id: "1", name: n("Shorts", "쇼츠"), kind: .timeout, left: .until(at(6)), strict: false, since: at(-4)),
+                WidgetRow(id: "2", name: n("Library", "도서관"), kind: .place, left: .untilYouLeave, strict: true),
                 WidgetRow(id: "3", name: "Instagram", kind: .limit, left: .minutesLeft(9), strict: false, used: 8),
             ], setUp: true, theme: t),
             BlocksEntry(date: now, rows: [games, shorts, sleep], setUp: true, theme: t),

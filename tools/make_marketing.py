@@ -1,6 +1,8 @@
 """App Store screenshots with a caption: 1320x2868 (6.9" iPhone) or, with --ipad, 2064x2752 (13" iPad); RGB, no alpha.
-Usage: python3 tools/make_marketing.py <raw-shots-dir> <out-dir> [ko] [--ipad]
-Raw shots come from the simulator in demo mode (see README: -demo YES -shot <name>)."""
+Usage: python3 tools/make_marketing.py <raw-shots-dir> <out-dir> [ko] [--ipad] [--set 120] [--sky <image>]
+Raw shots come from the simulator in demo mode (see README: -demo YES -shot <name>). `--set 120`: the 1.2.0 captions
+and shots; `--sky <image>`: that sky photo, blurred and darkened, as the page instead of the navy gradient. The 6.3"
+slot takes the 6.9" pages resized to 1206x2622."""
 import os
 import sys
 
@@ -52,6 +54,29 @@ SHOTS_KO = {
     )
 }
 
+# 1.2.0 (Sky, rings, widgets; `--set 120`): DRAFT captions for Josh's approval (build/release-check/appstore-1.2.0-
+# drafts.md). Raw shots: Debug Arc Lock, `-demo YES -shot <name>`; "widgets" is composed from the widget gallery.
+SHOTS_120 = [
+    ("home", "Focus is a human right.", "Your day on one dial. Schedules, limits\nand time-outs for apps and websites."),
+    ("newblock", "A ring for every kind.", "Schedules, daily limits, time-outs\nand places, each with its own face."),
+    ("widgets", "On your Home Screen.", "What's blocked, what's left, and\ntoday against yesterday."),
+    ("limit", "Limits that stick.", "See the minutes left. Used up means\nlocked until the limit resets."),
+    ("timeout", "Take a breather.", "After a stretch of use, a short break.\nThen the apps open again."),
+    ("place", "Locks where you are.", "Pick places on the map. Apps lock when\nyou arrive and open when you leave."),
+    ("editor", "No early exit.", "With Strict lock, a running block\ncan't be stopped or deleted."),
+    ("lockin", "Lock in for days.", "Freeze every rule. Only stricter\nchanges, no deleting apps."),
+]
+SHOTS_120_KO = {
+    "home": ("집중은 모두의 권리", "하루를 한눈에 보는 다이얼\n앱과 웹사이트를 일정, 한도, 시간 제한으로"),
+    "newblock": ("차단마다 다른 링", "일정, 일일 한도, 시간 제한,\n장소 기반 차단마다 다른 모양"),
+    "widgets": ("홈 화면에서 바로", "차단 중인 것과 남은 시간,\n어제와 비교한 오늘"),
+    "limit": ("한도는 지켜집니다", "남은 시간 확인\n다 쓰면 초기화될 때까지 잠금"),
+    "timeout": ("잠시 쉬어 가세요", "한동안 사용하면 잠시 쉬고\n다시 열립니다"),
+    "place": ("도착하면 잠깁니다", "지도에서 장소 선택\n도착하면 잠기고 떠나면 해제"),
+    "editor": ("중간에 해제할 수 없어요", "강제 잠금 사용 시 실행 중인 차단을\n중지하거나 삭제할 수 없습니다"),
+    "lockin": ("며칠 동안 잠금", "모든 규칙을 잠금\n더 엄격한 변경만 가능, 앱 삭제 불가"),
+}
+
 W, H = 1320, 2868
 # sizes for the iPhone page; --ipad switches to the 13" iPad page (raw shots from the iPad Pro 13-inch simulator)
 P = dict(title=104, sub=46, shot_w=990, radius=64, title_y=210, bottom=96, glow=900)
@@ -59,7 +84,22 @@ IPAD = dict(W=2064, H=2752, title=112, sub=50, shot_w=1560, radius=40, title_y=1
 INK, MUTED, BRASS = (233, 230, 223), (154, 161, 177), (200, 169, 106)
 
 
+SKY = None      # `--sky <image>`: the page behind the shot is that sky photo, blurred and darkened (1.2.0 option)
+
+
 def background():
+    if SKY:
+        sky = Image.open(SKY).convert("RGB")
+        scale = max(W / sky.width, H / sky.height)
+        sky = sky.resize((round(sky.width * scale), round(sky.height * scale)), Image.LANCZOS)
+        left, top = (sky.width - W) // 2, (sky.height - H) // 2
+        sky = sky.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(28))
+        # darkened, more at the top where the caption sits, so the light text keeps well over 4.5:1
+        shade = Image.new("L", (W, H))
+        d = ImageDraw.Draw(shade)
+        for y in range(H):
+            d.line([(0, y), (W, y)], fill=int(175 - 75 * min(1, y / (H * 0.45))))
+        return Image.composite(Image.new("RGB", (W, H), (8, 12, 24)), sky, shade)
     img = Image.new("RGB", (W, H))
     top, bottom = (17, 25, 48), (10, 15, 28)
     d = ImageDraw.Draw(img)
@@ -109,19 +149,31 @@ def compose(raw, title, sub):
 
 
 def main():
-    global W, H
-    args = [a for a in sys.argv[1:] if a != "--ipad"]
-    if "--ipad" in sys.argv:
+    global W, H, SKY
+    argv = sys.argv[1:]
+    shots, shots_ko = SHOTS, SHOTS_KO
+    if "--set" in argv:                     # `--set 120`: the 1.2.0 captions
+        i = argv.index("--set")
+        if argv[i + 1] != "120":
+            sys.exit("make_marketing: --set takes 120")
+        shots, shots_ko = SHOTS_120, SHOTS_120_KO
+        del argv[i:i + 2]
+    if "--sky" in argv:
+        i = argv.index("--sky")
+        SKY = argv[i + 1]
+        del argv[i:i + 2]
+    args = [a for a in argv if a != "--ipad"]
+    if "--ipad" in argv:
         W, H = IPAD["W"], IPAD["H"]
         P.update({k: v for k, v in IPAD.items() if k not in ("W", "H")})
     raw_dir, out_dir = args[0], args[1]
     korean = len(args) > 2 and args[2] == "ko"
     os.makedirs(out_dir, exist_ok=True)
-    for i, (name, title, sub) in enumerate(SHOTS, 1):
+    for i, (name, title, sub) in enumerate(shots, 1):
         if korean:
-            if name not in SHOTS_KO:
+            if name not in shots_ko:
                 print("no Korean caption for", name); continue
-            title, sub = SHOTS_KO[name]
+            title, sub = shots_ko[name]
         out = os.path.join(out_dir, f"{i:02d}-{name}.png")
         compose(os.path.join(raw_dir, f"{name}.png"), title, sub).save(out, optimize=True)
         print("wrote", out)
