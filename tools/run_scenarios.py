@@ -25,7 +25,9 @@ UNDER_TEST = [
     "Core/ArcCore.swift",
     "Shared/ArcShared.swift", "Shared/Diag.swift", "Shared/Engine.swift", "Shared/Themes.swift", "Shared/WidgetSummary.swift", "Shared/UsageTracker.swift",
     "Extensions/Monitor/ActivityMonitor.swift",
-    "App/AppModel.swift", "App/ScreenTimeWork.swift", "App/PlaceWatcher.swift",
+    "App/AppModel.swift", "App/AppModel+Status.swift", "App/AppModel+Blocks.swift", "App/AppModel+BlockNow.swift",
+    "App/AppModel+LockIn.swift", "App/AppModel+Settings.swift", "App/AppModel+Messages.swift",
+    "App/ScreenTimeWork.swift", "App/PlaceWatcher.swift",
 ]
 # (file, pattern, replacement, expected count) — the only edits besides the clock
 OPEN_UP = [

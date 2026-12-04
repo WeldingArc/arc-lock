@@ -98,19 +98,14 @@ final class ActivityMonitor: DeviceActivityMonitor {
         let now = Date()
         guard let id = Names.ruleID(activity) else { return }
         guard let rule = state.rules.first(where: { $0.id == id }), Engine.counts(rule, now: now) else {
-            // deleted or switched off by a change that took effect at midnight
-            Diag.log("  → not counting now")
-            if !state.rules.contains(where: { $0.id == id }), !echo { Monitors.stop([activity]) }
-            Engine.reconcile(state)
+            notCounting(id, activity: activity, state: state, echo: echo)
             return
         }
         // Registered for a different version of the rule (a change applied at its reset, or by an older version of
         // Arc Lock): these thresholds don't mean what they say — re-register, don't block.
         guard let registered = Monitoring.registration(id), registered.serves(Monitoring.plan(for: rule, now: now).registration, now: now),
               let tenth = Names.tenth(of: event), let minutes = registered.thresholds[event.rawValue] else {
-            Diag.log(echo ? "  → from before the registration under way: ignored" : "  → registered for a different version: re-sync")
-            if !echo { Monitoring.sync(state, now: now) }
-            Engine.reconcile(state)
+            otherVersion(state, now: now, echo: echo)
             return
         }
         // iOS sometimes reports a threshold early (right after registering, or twice). Time used can't outrun the
@@ -119,48 +114,83 @@ final class ActivityMonitor: DeviceActivityMonitor {
         // iOS won't send that event again this period, so the monitor is registered again and counts afresh.
         let since = Monitoring.countingSince(id, resetAt: rule.plan.resetAt, now: now)
         guard Plausibility.thresholdIsReal(minutes: minutes, countingSince: since, now: now) else {
-            Diag.log("  → too early (\(minutes) min since \(since))\(tenth >= 10 ? (echo ? ": re-arm once registered" : ": re-arm") : "")")
-            if tenth >= 10 {
-                if echo {
-                    // iOS won't report this registration's limit again: re-arm it once the call is done (no nested
-                    // call now, iOS would wait for it), or right here if it has returned meanwhile
-                    Monitoring.rearmAfterCall(id)
-                    if !Monitors.isEcho(activity) { Monitoring.settleRearm(rule, state: state, now: now) }
-                } else {
-                    Monitoring.rearm(rule, state: state, now: now)
-                }
-                Engine.reconcile(StateStore.load(), now: now)
-            }
+            tooEarly(rule, activity: activity, tenth: tenth, minutes: minutes, since: since, state: state, now: now, echo: echo)
             return
         }
         if rule.plan.kind == .timeout {
-            let onBreak = (Breaks.until(id) ?? .distantPast) > now
-            guard tenth >= 10 else {
-                // the way through this stretch of use: kept if the time-out is registered again before its break
-                // (an app added, fresh app tokens), so that doesn't hand out a fresh stretch (Monitoring.credit)
-                if !onBreak {
-                    Marks.raise(id, to: tenth, now: now, period: Period.start(containing: now, resetAt: rule.plan.resetAt, calendar: .current))
-                }
-                Diag.log("  → time-out at tenth \(tenth)")
-                return
-            }
-            guard !onBreak else { Diag.log("  → already on a break"); return }
-            Diag.log("  → break for \(rule.plan.breakMinutes) min")
-            Monitoring.markBreak(rule, now: now)
-            let back = now.addingTimeInterval(TimeInterval(rule.plan.breakMinutes * 60))
-            // Strict lock is off but this time-out still keeps it until its reset: a break that starts now runs to
-            // its end, strict, even past the reset
-            let current = StateStore.load()
-            if !current.strictLock, let held = current.strictUntil[id.uuidString], held > now, held < back {
-                _ = StateStore.update { _ = $0.holdThroughBreak(id, until: back, now: now) }
-            }
-            // the shield first, then the break's end monitor (an iOS call that can be slow)
-            Engine.reconcile(StateStore.load(), now: now)
-            Notify.post(id: "break.\(id)", title: rule.plan.displayName,
-                        body: L("Time for a %@ break. Back at %@.", minutesLabel(rule.plan.breakMinutes), Fmt.time(back)))
-            Monitoring.watchBreak(rule, now: now)
+            timeOutThreshold(rule, tenth: tenth, now: now)
             return
         }
+        limitThreshold(rule, tenth: tenth, state: state, now: now)
+    }
+
+    /// A threshold of a block that is gone or doesn't count now.
+    private func notCounting(_ id: UUID, activity: DeviceActivityName, state: ArcState, echo: Bool) {
+        // deleted or switched off by a change that took effect at midnight
+        Diag.log("  → not counting now")
+        if !state.rules.contains(where: { $0.id == id }), !echo { Monitors.stop([activity]) }
+        Engine.reconcile(state)
+    }
+
+    /// A threshold of a registration made for another version of the block: re-registered (unless that's under way).
+    private func otherVersion(_ state: ArcState, now: Date, echo: Bool) {
+        Diag.log(echo ? "  → from before the registration under way: ignored" : "  → registered for a different version: re-sync")
+        if !echo { Monitoring.sync(state, now: now) }
+        Engine.reconcile(state)
+    }
+
+    /// A threshold that couldn't have been reached yet: ignored, and a limit's monitor re-armed (iOS won't send that
+    /// event again this period).
+    private func tooEarly(_ rule: Rule, activity: DeviceActivityName, tenth: Int, minutes: Int, since: Date,
+                          state: ArcState, now: Date, echo: Bool) {
+        let id = rule.id
+        Diag.log("  → too early (\(minutes) min since \(since))\(tenth >= 10 ? (echo ? ": re-arm once registered" : ": re-arm") : "")")
+        if tenth >= 10 {
+            if echo {
+                // iOS won't report this registration's limit again: re-arm it once the call is done (no nested
+                // call now, iOS would wait for it), or right here if it has returned meanwhile
+                Monitoring.rearmAfterCall(id)
+                if !Monitors.isEcho(activity) { Monitoring.settleRearm(rule, state: state, now: now) }
+            } else {
+                Monitoring.rearm(rule, state: state, now: now)
+            }
+            Engine.reconcile(StateStore.load(), now: now)
+        }
+    }
+
+    /// A time-out's threshold: a tenth of its use time marks the way through this stretch; the last starts its break.
+    private func timeOutThreshold(_ rule: Rule, tenth: Int, now: Date) {
+        let id = rule.id
+        let onBreak = (Breaks.until(id) ?? .distantPast) > now
+        guard tenth >= 10 else {
+            // the way through this stretch of use: kept if the time-out is registered again before its break
+            // (an app added, fresh app tokens), so that doesn't hand out a fresh stretch (Monitoring.credit)
+            if !onBreak {
+                Marks.raise(id, to: tenth, now: now, period: Period.start(containing: now, resetAt: rule.plan.resetAt, calendar: .current))
+            }
+            Diag.log("  → time-out at tenth \(tenth)")
+            return
+        }
+        guard !onBreak else { Diag.log("  → already on a break"); return }
+        Diag.log("  → break for \(rule.plan.breakMinutes) min")
+        Monitoring.markBreak(rule, now: now)
+        let back = now.addingTimeInterval(TimeInterval(rule.plan.breakMinutes * 60))
+        // Strict lock is off but this time-out still keeps it until its reset: a break that starts now runs to
+        // its end, strict, even past the reset
+        let current = StateStore.load()
+        if !current.strictLock, let held = current.strictUntil[id.uuidString], held > now, held < back {
+            _ = StateStore.update { _ = $0.holdThroughBreak(id, until: back, now: now) }
+        }
+        // the shield first, then the break's end monitor (an iOS call that can be slow)
+        Engine.reconcile(StateStore.load(), now: now)
+        Notify.post(id: "break.\(id)", title: rule.plan.displayName,
+                    body: L("Time for a %@ break. Back at %@.", minutesLabel(rule.plan.breakMinutes), Fmt.time(back)))
+        Monitoring.watchBreak(rule, now: now)
+    }
+
+    /// A daily limit's threshold: its mark goes up a tenth; the last one locks it.
+    private func limitThreshold(_ rule: Rule, tenth: Int, state: ArcState, now: Date) {
+        let id = rule.id
         Diag.log("  → limit at tenth \(tenth)")
         Marks.raise(id, to: tenth, now: now, period: Period.start(containing: now, resetAt: rule.plan.resetAt, calendar: .current))
         if tenth >= 10 {
