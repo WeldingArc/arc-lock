@@ -49,7 +49,8 @@ struct RingPainter {
     let ink: Ink
     /// A dial's glow by day (SkyTime.bloom); 1 elsewhere.
     var bloom: Double = 1
-    /// Flat themes: the unfilled track's color, and the now mark's.
+    /// Flat themes: the hairline track's and unused ticks' color (the theme's own separator, not white: white vanishes
+    /// on Paper), and the now mark's.
     var flatTrack: Color = Color.white.opacity(0.22)
     var flatInk: Color = .white
 
@@ -165,7 +166,8 @@ struct RingPainter {
     private func etched(_ ctx: inout GraphicsContext, _ path: Path, _ col: Colors, width: CGFloat? = nil, opacity: Double = 0.85,
                         cap: CGLineCap = .round, dash: [CGFloat] = []) {
         let color = ink == .mono ? Color.white : col.pale
-        let o = ink == .flat ? opacity * 0.75 : opacity
+        // flat: paler than lit but at least 3:1 on every theme's background and cards (0.76 is Paper's floor, 0.78 Navy's)
+        let o = ink == .flat ? min(opacity, 0.8) : opacity
         ctx.stroke(path, with: .color(color.opacity(o)), style: StrokeStyle(lineWidth: width ?? etch, lineCap: cap, dash: dash))
     }
 
@@ -306,7 +308,7 @@ struct RingPainter {
                 l.stroke(path, with: .color(c.opacity(opacity)), style: StrokeStyle(lineWidth: width, lineJoin: .round))
             }
         } else {
-            ctx.stroke(path, with: .color(c.opacity(ink == .flat ? opacity * 0.85 : opacity)), style: StrokeStyle(lineWidth: width, lineJoin: .round))
+            ctx.stroke(path, with: .color(c.opacity(ink == .flat ? min(opacity, 0.8) : opacity)), style: StrokeStyle(lineWidth: width, lineJoin: .round))
         }
     }
 
@@ -321,7 +323,7 @@ struct RingPainter {
                   lineWidth: dotW * 1.1, coreWidth: dotW * 0.5)
         } else {
             let color = ink == .mono ? Color.white : colors.pale
-            ctx.stroke(circle(r), with: .color(color.opacity(ink == .flat ? 0.7 : 0.85)),
+            ctx.stroke(circle(r), with: .color(color.opacity(ink == .flat ? 0.8 : 0.85)),
                        style: StrokeStyle(lineWidth: dotW * 0.95, lineCap: .round, dash: dash))
         }
         guard middle else { return }

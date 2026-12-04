@@ -109,7 +109,7 @@ struct WidgetLead: View {
         return Canvas { ctx, sz in
             let ink: RingPainter.Ink = mode != .fullColor ? .mono : c.sky ? .light : .flat
             var p = RingPainter(size: .widget, center: CGPoint(x: sz.width / 2, y: sz.height / 2), r: 40, w: 6, ink: ink)
-            p.flatTrack = c.track
+            p.flatTrack = c.ink.opacity(0.22)      // the theme's separator (white vanishes on Paper)
             p.flatInk = c.ink
             draw(&ctx, p, ink)
         }

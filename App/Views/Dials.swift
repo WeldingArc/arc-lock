@@ -442,7 +442,7 @@ struct TimerDial<Center: View>: View {
                     case .meter, .stopwatch:
                         let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
                         var p = RingPainter(size: .dial, center: c, r: r, w: w, ink: ink, bloom: SkyTime.bloom)
-                        p.flatTrack = Palette.track
+                        p.flatTrack = Palette.wash(0.22)
                         let t = ArcTheme.current.colors
                         if face == .meter {
                             p.limit(&ctx, used: Double(rest) / 60, lit: true, colors: .of(t.kind(.limit), ink: ink))
@@ -605,7 +605,7 @@ struct MiniRing: View {
             let k = size / 40, c = CGPoint(x: sz.width / 2, y: sz.height / 2)
             let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
             var p = RingPainter(size: .row, center: c, r: 15 * k, w: 5 * k, ink: ink)
-            p.flatTrack = Palette.track
+            p.flatTrack = Palette.wash(0.22)
             p.flatInk = Palette.ink
             let t = ArcTheme.current.colors
             func colors(_ hex: UInt32) -> RingPainter.Colors { .of(hex, ink: ink) }

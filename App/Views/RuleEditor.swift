@@ -520,7 +520,7 @@ struct RuleEditor: View {
                     let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2 - 10 - room
                     let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
                     var p = RingPainter(size: .dial, center: c, r: r, w: 16, ink: ink, bloom: SkyTime.bloom)
-                    p.flatTrack = Palette.track
+                    p.flatTrack = Palette.wash(0.22)
                     p.timeout(&ctx, use: plan.limitMinutes, pause: plan.breakMinutes, progress: 0, breakLeft: nil,
                               colors: .of(ArcTheme.current.colors.kind(.timeout), ink: ink))
                 }
