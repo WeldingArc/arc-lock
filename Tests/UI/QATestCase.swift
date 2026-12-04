@@ -111,6 +111,20 @@ class QATestCase: XCTestCase {
         _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
     }
 
+    /// Turns on today's day chip in the schedule being edited, if it's off. A new schedule starts on weekdays, so a test
+    /// that makes one "around now" to see it run found it not running on a Saturday or Sunday (tidy session's run,
+    /// Saturday 2026-12-05). The chips are named by weekday in English ("Saturday").
+    func includeToday() {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        let today = f.weekdaySymbols[Calendar.current.component(.weekday, from: Date()) - 1]
+        let chip = app.buttons[today].firstMatch
+        for _ in 0..<5 where !chip.isHittable { app.swipeUp() }
+        XCTAssertTrue(chip.waitForExistence(timeout: 3), "today's day chip (\(today))")
+        if !chip.isSelected { chip.tap() }
+        XCTAssertTrue(chip.isSelected, "\(today) is on")
+    }
+
     /// Opens the stand-in app picker and chooses fake apps and sites.
     func pick(apps: [Int] = [], sites: [Int] = []) {
         var open = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Choose apps'")).firstMatch

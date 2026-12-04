@@ -103,6 +103,7 @@ final class RedesignWalkTests: QATestCase {
         type("To", end)
         type("From", start)
         pick(apps: [1])
+        includeToday()                      // a new schedule starts on weekdays: on a weekend it wouldn't run now
         save(doubleTap: false, confirmStart: true)
         tab("Home")
         let dial = any("Today on a 24-hour dial")

@@ -229,6 +229,7 @@ final class RedesignControlsTests: QATestCase {
         }
         type("To", end)
         type("From", start)
+        includeToday()                      // a new schedule starts on weekdays: on a weekend it wouldn't run now
         let strict = app.switches["Strict lock"].firstMatch
         for _ in 0..<6 where !strict.isHittable { app.swipeUp() }
         if (strict.value as? String) == "1" { flip(strict) }
