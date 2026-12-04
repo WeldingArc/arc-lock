@@ -82,155 +82,180 @@ struct RuleEditor: View {
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: 14) {
-                        nameField
-                        notices
-                        if let r = existing, model.canStop(r) { stopButton(r) }
-                        switch plan.kind {
-                        case .schedule: scheduleControls
-                        case .limit: limitControls
-                        case .timeout: timeoutControls
-                        case .place: placeControls
-                        }
-                        if plan.kind != .timeout {
-                            AppsCard(title: plan.kind == .limit ? "Counting apps" : "Blocking", selection: selection, demoName: plan.name,
-                                     addOnly: locked != nil) { showPicker = true }
-                                .disabled(done)
-                            appsNotes
-                        }
-                        WebsitesCard(domains: $plan.domains, newDomain: $newDomain, error: $domainError,
-                                     kept: Set(locked?.plan.domains ?? []), note: websitesNote, showGaps: { showGaps = true })
-                        if plan.kind == .place { locationCard }
-                        strictCard.disabled(readOnly)
-                        deleteArea
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 6)
-                    .padding(.bottom, looserDuringLockIn ? 90 : 28)
-                    .frame(maxWidth: 640)
-                    .frame(maxWidth: .infinity)
+            scrollingForm
+                .screenBackground()
+                // saved: the sheet is closing. A tap now (a second one on a confirmation's button lands on the row under
+                // it) could open the place map or the app picker, and opening one sheet while this one closes leaves this
+                // one stuck on screen
+                .allowsHitTesting(!done)
+                .safeAreaInset(edge: .bottom) { looserNote }
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { toolbarItems }
+                .familyActivityPicker(headerText: locked != nil ? String(localized: "Choose apps, categories and websites to add.")
+                                                           : String(localized: "Choose the apps, categories and websites to block."),
+                                      isPresented: $showPicker, selection: $selection)
+                .onChange(of: selection) { _, picked in
+                    // a locked block keeps everything it blocks: the picker can only add to it
+                    if let l = locked, picked.lost(from: l.selection) { selection = picked.adding(l.selection) }
                 }
-                .scrollDismissesKeyboard(.interactively)
-                .onChange(of: typing) { _, t in
-                    if t != nil { withAnimation { proxy.scrollTo("typing", anchor: .center) } }
+                .discardQuestion($askDiscard) { dismiss() }
+                .confirmationDialog(Text("This block starts right away"), isPresented: $confirmStart, titleVisibility: .visible) {
+                    Button("Save and lock until \(Fmt.moment(startsNowUntil ?? Date(), now: model.now))") { commitSave() }
+                } message: {
+                    Text("Its hours include the current time, so it starts now and can't be changed until \(Fmt.moment(startsNowUntil ?? Date(), now: model.now)).")
                 }
-                // a value changed another way (the ring, −/+) closes its typing box: Save must not apply stale text
-                .onChange(of: plan.start) { _, _ in if typing == .start || typing == .end { typing = nil } }
-                .onChange(of: plan.end) { _, _ in if typing == .start || typing == .end { typing = nil } }
-                .onChange(of: plan.limitMinutes) { _, _ in if typing == .limit { typing = nil } }
-                .onChange(of: plan.places) { _, _ in if typing == .radius { typing = nil } }
-                // another place chosen on the map: a size typed for the one before must not land on this one
-                .onChange(of: selectedPlace) { _, _ in if typing == .radius { typing = nil } }
-                // Save refused over a typed address: show why
-                .onChange(of: domainError) { _, e in if e != nil { withAnimation { proxy.scrollTo("websites", anchor: .center) } } }
-                #if DEBUG
-                // screenshots: the limit's reset row in view (at large text sizes it sits below the fold)
-                .task {
-                    guard Demo.shot == "limit-row" else { return }
-                    try? await Task.sleep(for: .milliseconds(600))
-                    proxy.scrollTo("reset", anchor: .center)
+                .confirmationDialog(Text("You're there now"), isPresented: $confirmPlaceStart, titleVisibility: .visible) {
+                    Button("Save and start") { commitSave() }
+                } message: {
+                    Text(plan.untilLeave ? "This block starts as soon as you save it and lasts until you leave."
+                                         : "This block starts as soon as you save it and lasts \(minutesText(plan.placeMinutes)).")
                 }
-                #endif
-            }
-            .screenBackground()
-            // saved: the sheet is closing. A tap now (a second one on a confirmation's button lands on the row under
-            // it) could open the place map or the app picker, and opening one sheet while this one closes leaves this
-            // one stuck on screen
-            .allowsHitTesting(!done)
-            .safeAreaInset(edge: .bottom) {
-                // why Save is off: pinned, so it shows wherever the looser edit was made
-                if looserDuringLockIn, let until = lockedInUntil {
-                    Text("This change loosens the block. While you're locked in, only stricter changes can be saved until \(Fmt.lastDay(endingAt: until)).")
-                        .font(.p(14, .regular, .subheadline))
-                        .foregroundStyle(Palette.rose)
-                        .multilineTextAlignment(.center)
-                        .padding(12)
-                        .frame(maxWidth: .infinity)
-                        .surface(cornerRadius: 14, color: Palette.cardHi)
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.rose.opacity(0.7), lineWidth: 1))
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 8)
-                        .accessibilityIdentifier("lockin.looser")
+                .confirmationDialog(Text(stopping?.title ?? ""), isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
+                                    titleVisibility: .visible, presenting: stopping) { target in
+                    Button(target.action) { stop(target) }
+                } message: { target in
+                    Text(target.message)
                 }
-            }
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(readOnly && !addsSomething ? "Close" : "Cancel") {
-                        if changed && !done { askDiscard = true } else { dismiss() }
+                .sheet(item: $editingPlace) { placePicker(for: $0) }
+                .sheet(item: $sub) { s in subSheet(s) }
+                .sheet(isPresented: $showGaps) { GapsGuideSheet().environmentObject(model) }
+                .confirmationDialog(Text("Delete this block?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button("Delete", role: .destructive) { delete() }
+                } message: {
+                    if case .stricterOnly(let from) = access {
+                        Text("It keeps working until \(Fmt.moment(from, now: model.now)) and is deleted then.")
                     }
                 }
-                if !readOnly || addsSomething {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") { save() }.fontWeight(.semibold).disabled(!problems.isEmpty || done || looserDuringLockIn)
-                    }
-                }
-            }
-            .familyActivityPicker(headerText: locked != nil ? String(localized: "Choose apps, categories and websites to add.")
-                                                       : String(localized: "Choose the apps, categories and websites to block."),
-                                  isPresented: $showPicker, selection: $selection)
-            .onChange(of: selection) { _, picked in
-                // a locked block keeps everything it blocks: the picker can only add to it
-                if let l = locked, picked.lost(from: l.selection) { selection = picked.adding(l.selection) }
-            }
-            .discardQuestion($askDiscard) { dismiss() }
-            .confirmationDialog(Text("This block starts right away"), isPresented: $confirmStart, titleVisibility: .visible) {
-                Button("Save and lock until \(Fmt.moment(startsNowUntil ?? Date(), now: model.now))") { commitSave() }
-            } message: {
-                Text("Its hours include the current time, so it starts now and can't be changed until \(Fmt.moment(startsNowUntil ?? Date(), now: model.now)).")
-            }
-            .confirmationDialog(Text("You're there now"), isPresented: $confirmPlaceStart, titleVisibility: .visible) {
-                Button("Save and start") { commitSave() }
-            } message: {
-                Text(plan.untilLeave ? "This block starts as soon as you save it and lasts until you leave."
-                                     : "This block starts as soon as you save it and lasts \(minutesText(plan.placeMinutes)).")
-            }
-            .confirmationDialog(Text(stopping?.title ?? ""), isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
-                                titleVisibility: .visible, presenting: stopping) { target in
-                Button(target.action) { stop(target) }
-            } message: { target in
-                Text(target.message)
-            }
-            .sheet(item: $editingPlace) { target in
-                PlacePicker(initial: target.index.flatMap { plan.places.indices.contains($0) ? plan.places[$0] : nil }) { spot in
-                    if let i = target.index, plan.places.indices.contains(i) { plan.places[i] = spot } else {
-                        plan.places.append(spot)
-                        selectedPlace = plan.places.count - 1
-                    }
-                }
-            }
-            .sheet(item: $sub) { s in subSheet(s) }
-            .sheet(isPresented: $showGaps) { GapsGuideSheet().environmentObject(model) }
-            .confirmationDialog(Text("Delete this block?"), isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) { delete() }
-            } message: {
-                if case .stricterOnly(let from) = access {
-                    Text("It keeps working until \(Fmt.moment(from, now: model.now)) and is deleted then.")
-                }
-            }
         }
         .interactiveDismissDisabled(changed && !done)
         .sheetBackground()
         .problemAlert($refusal)
         .onAppear(perform: load)
         #if DEBUG
-        .task {
-            try? await Task.sleep(for: .milliseconds(600))
-            switch Demo.shot {
-            case "placepicker": editingPlace = PlaceTarget(index: nil)
-            case "editor-gaps", "editor-gap": showGaps = true
-            case "editor-time": typing = .start
-            case "limit-type": typing = .limit
-            case "timeout-break": sub = .pause
-            case "limit-reset", "limit-reset-type", "timeout-reset": sub = .reset
-            default: break
-            }
-        }
+        .task { await openDemoShot() }
         #endif
     }
+
+    /// The editor's cards, top to bottom: name, notices, Stop, the kind's own controls, apps, websites, place,
+    /// Strict lock and Delete.
+    private var form: some View {
+        VStack(spacing: 14) {
+            nameField
+            notices
+            if let r = existing, model.canStop(r) { stopButton(r) }
+            switch plan.kind {
+            case .schedule: scheduleControls
+            case .limit: limitControls
+            case .timeout: timeoutControls
+            case .place: placeControls
+            }
+            if plan.kind != .timeout {
+                AppsCard(title: plan.kind == .limit ? "Counting apps" : "Blocking", selection: selection, demoName: plan.name,
+                         addOnly: locked != nil) { showPicker = true }
+                    .disabled(done)
+                appsNotes
+            }
+            WebsitesCard(domains: $plan.domains, newDomain: $newDomain, error: $domainError,
+                         kept: Set(locked?.plan.domains ?? []), note: websitesNote, showGaps: { showGaps = true })
+            if plan.kind == .place { locationCard }
+            strictCard.disabled(readOnly)
+            deleteArea
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, looserDuringLockIn ? 90 : 28)
+        .frame(maxWidth: 640)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// The form in a scroll view that brings an open typing box (or a refused address) into view, and closes a typing
+    /// box whose value changed another way.
+    private var scrollingForm: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                form
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: typing) { _, t in
+                if t != nil { withAnimation { proxy.scrollTo("typing", anchor: .center) } }
+            }
+            // a value changed another way (the ring, −/+) closes its typing box: Save must not apply stale text
+            .onChange(of: plan.start) { _, _ in if typing == .start || typing == .end { typing = nil } }
+            .onChange(of: plan.end) { _, _ in if typing == .start || typing == .end { typing = nil } }
+            .onChange(of: plan.limitMinutes) { _, _ in if typing == .limit { typing = nil } }
+            .onChange(of: plan.places) { _, _ in if typing == .radius { typing = nil } }
+            // another place chosen on the map: a size typed for the one before must not land on this one
+            .onChange(of: selectedPlace) { _, _ in if typing == .radius { typing = nil } }
+            // Save refused over a typed address: show why
+            .onChange(of: domainError) { _, e in if e != nil { withAnimation { proxy.scrollTo("websites", anchor: .center) } } }
+            #if DEBUG
+            // screenshots: the limit's reset row in view (at large text sizes it sits below the fold)
+            .task {
+                guard Demo.shot == "limit-row" else { return }
+                try? await Task.sleep(for: .milliseconds(600))
+                proxy.scrollTo("reset", anchor: .center)
+            }
+            #endif
+        }
+    }
+
+    /// Why Save is off during a lock-in, pinned under the form.
+    @ViewBuilder private var looserNote: some View {
+        // why Save is off: pinned, so it shows wherever the looser edit was made
+        if looserDuringLockIn, let until = lockedInUntil {
+            Text("This change loosens the block. While you're locked in, only stricter changes can be saved until \(Fmt.lastDay(endingAt: until)).")
+                .font(.p(14, .regular, .subheadline))
+                .foregroundStyle(Palette.rose)
+                .multilineTextAlignment(.center)
+                .padding(12)
+                .frame(maxWidth: .infinity)
+                .surface(cornerRadius: 14, color: Palette.cardHi)
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.rose.opacity(0.7), lineWidth: 1))
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .accessibilityIdentifier("lockin.looser")
+        }
+    }
+
+    @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button(readOnly && !addsSomething ? "Close" : "Cancel") {
+                if changed && !done { askDiscard = true } else { dismiss() }
+            }
+        }
+        if !readOnly || addsSomething {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") { save() }.fontWeight(.semibold).disabled(!problems.isEmpty || done || looserDuringLockIn)
+            }
+        }
+    }
+
+    /// The map to choose a place, or to move one (`target.index`).
+    private func placePicker(for target: PlaceTarget) -> some View {
+        PlacePicker(initial: target.index.flatMap { plan.places.indices.contains($0) ? plan.places[$0] : nil }) { spot in
+            if let i = target.index, plan.places.indices.contains(i) { plan.places[i] = spot } else {
+                plan.places.append(spot)
+                selectedPlace = plan.places.count - 1
+            }
+        }
+    }
+
+    #if DEBUG
+    /// Screenshots: what the shot shows, opened once the editor is up.
+    private func openDemoShot() async {
+        try? await Task.sleep(for: .milliseconds(600))
+        switch Demo.shot {
+        case "placepicker": editingPlace = PlaceTarget(index: nil)
+        case "editor-gaps", "editor-gap": showGaps = true
+        case "editor-time": typing = .start
+        case "limit-type": typing = .limit
+        case "timeout-break": sub = .pause
+        case "limit-reset", "limit-reset-type", "timeout-reset": sub = .reset
+        default: break
+        }
+    }
+    #endif
 
     private func load() {
         guard !loaded else { return }
@@ -594,18 +619,7 @@ struct RuleEditor: View {
 
     @ViewBuilder private var placeControls: some View {
         if plan.places.isEmpty {
-            Button { editingPlace = PlaceTarget(index: nil) } label: {
-                VStack(spacing: 8) {
-                    Image(systemName: "mappin.and.ellipse").font(.system(size: 30, weight: .light)).foregroundStyle(color)
-                    Text("Choose a place").font(.p(16, .medium, .body)).foregroundStyle(Palette.brass)
-                }
-                .frame(maxWidth: .infinity, minHeight: 150)
-                .surface(cornerRadius: 18)
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(readOnly)
+            choosePlaceButton
         } else {
             let i = min(selectedPlace, plan.places.count - 1)
             // (guarded: a place taken out while its circle was being dragged must not crash the editor)
@@ -616,39 +630,67 @@ struct RuleEditor: View {
                 .frame(height: 210)
             if !readOnly {
                 Text("Drag the circle's edge to resize.").hint()
-                if typing == .radius {
-                    NumberEntry(caption: "Area around the pin, in meters", unit: "m",
-                                range: Int(Limits.placeRadius.lowerBound)...Int(Limits.placeRadius.upperBound),
-                                initial: Int(plan.places[i].radius),
-                                outside: String(localized: "Choose an area from 100 to 1000 meters."), pending: pending,
-                                set: { if plan.places.indices.contains(i) { plan.places[i].radius = Double(($0 + 5) / 10 * 10) }; typing = nil },
-                                cancel: { typing = nil })
-                        .id("typing")
-                } else {
-                    HStack {
-                        StepButton(plus: false, label: "Smaller area", color: color) {
-                            plan.places[i].radius = max(Limits.placeRadius.lowerBound, plan.places[i].radius - 50)
-                        }
-                        Spacer()
-                        Button { typing = .radius } label: {
-                            VStack(spacing: 0) {
-                                NumberUnit(number: "\(Int(plan.places[i].radius))", unit: "m", size: .sheet)
-                                Text("around the pin, tap to type").font(.p(12, .regular, .caption)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Area"))
-                        .accessibilityValue(Text("\(Int(plan.places[i].radius)) m"))
-                        .accessibilityHint(Text("Tap to type a value."))
-                        Spacer()
-                        StepButton(plus: true, label: "Bigger area", color: color) {
-                            plan.places[i].radius = min(Limits.placeRadius.upperBound, plan.places[i].radius + 50)
-                        }
-                    }
-                }
+                placeSize(i)
             }
             placeList
         }
+        placeEnds
+        daysPicker
+        Text(placeNote).hint().multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// No place yet: a dashed card that opens the map.
+    private var choosePlaceButton: some View {
+        Button { editingPlace = PlaceTarget(index: nil) } label: {
+            VStack(spacing: 8) {
+                Image(systemName: "mappin.and.ellipse").font(.system(size: 30, weight: .light)).foregroundStyle(color)
+                Text("Choose a place").font(.p(16, .medium, .body)).foregroundStyle(Palette.brass)
+            }
+            .frame(maxWidth: .infinity, minHeight: 150)
+            .surface(cornerRadius: 18)
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(readOnly)
+    }
+
+    /// The selected place's area: typed, or stepped by 50 m.
+    @ViewBuilder private func placeSize(_ i: Int) -> some View {
+        if typing == .radius {
+            NumberEntry(caption: "Area around the pin, in meters", unit: "m",
+                        range: Int(Limits.placeRadius.lowerBound)...Int(Limits.placeRadius.upperBound),
+                        initial: Int(plan.places[i].radius),
+                        outside: String(localized: "Choose an area from 100 to 1000 meters."), pending: pending,
+                        set: { if plan.places.indices.contains(i) { plan.places[i].radius = Double(($0 + 5) / 10 * 10) }; typing = nil },
+                        cancel: { typing = nil })
+                .id("typing")
+        } else {
+            HStack {
+                StepButton(plus: false, label: "Smaller area", color: color) {
+                    plan.places[i].radius = max(Limits.placeRadius.lowerBound, plan.places[i].radius - 50)
+                }
+                Spacer()
+                Button { typing = .radius } label: {
+                    VStack(spacing: 0) {
+                        NumberUnit(number: "\(Int(plan.places[i].radius))", unit: "m", size: .sheet)
+                        Text("around the pin, tap to type").font(.p(12, .regular, .caption)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Area"))
+                .accessibilityValue(Text("\(Int(plan.places[i].radius)) m"))
+                .accessibilityHint(Text("Tap to type a value."))
+                Spacer()
+                StepButton(plus: true, label: "Bigger area", color: color) {
+                    plan.places[i].radius = min(Limits.placeRadius.upperBound, plan.places[i].radius + 50)
+                }
+            }
+        }
+    }
+
+    /// When a place block ends: when you leave, or a set time after you arrive ("Lasts").
+    @ViewBuilder private var placeEnds: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Ends").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
             SegmentedChoice(options: [(true, "When I leave"), (false, "After a set time")], value: $plan.untilLeave, color: color,
@@ -670,8 +712,6 @@ struct RuleEditor: View {
             .buttonStyle(.plain)
             .disabled(readOnly)
         }
-        daysPicker
-        Text(placeNote).hint().multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The block's places: pick which one the map changes, open one on the map, take one out, add another.
@@ -995,92 +1035,6 @@ enum EditorSub: String, Identifiable {
 struct PlaceTarget: Identifiable {
     let index: Int?
     var id: Int { index ?? -1 }
-}
-
-/// A time-out's apps as icons with their names under them (iOS draws both; Arc Lock never learns the names), the
-/// websites typed by address, and a tile to choose or add more.
-struct AppStrip: View {
-    let selection: FamilyActivitySelection
-    let domains: [String]
-    var demoName: String?
-    var addOnly = false
-    let open: () -> Void
-    private let shown = 11
-
-    var body: some View {
-        FlowLayout(spacing: 8, lineSpacing: 10) {
-            ForEach(Array(items.prefix(shown).enumerated()), id: \.offset) { _, item in tile(item) }
-            if items.count > shown {
-                Text("+\(items.count - shown)").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted)
-                    .frame(width: 64, height: 46)
-            }
-            Button(action: open) {
-                VStack(spacing: 4) {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(Palette.brass, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                        .overlay(Image(systemName: "plus").font(.system(size: 20, weight: .regular)).foregroundStyle(Palette.brass))
-                        .frame(width: 46, height: 46)
-                    Text(addOnly ? "Add" : (items.isEmpty ? "Choose" : "Change"))
-                        .font(.p(11, .regular, .caption2)).foregroundStyle(Palette.muted).lineLimit(1)
-                }
-                .frame(width: 64)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(addOnly ? "Add apps & websites" : (items.isEmpty ? "Choose apps & websites" : "Change apps & websites")))
-        }
-    }
-
-    private enum Item {
-        case app(ApplicationToken), category(ActivityCategoryToken), web(WebDomainToken), domain(String)
-        #if DEBUG
-        case demo(symbol: String, hue: Double, name: String)
-        #endif
-    }
-
-    private var items: [Item] {
-        #if DEBUG
-        if Demo.isOn, selection.isEmpty, let name = demoName, !Demo.icons(for: name).isEmpty {
-            return Demo.icons(for: name).enumerated().map { i, icon in .demo(symbol: icon.symbol, hue: icon.hue, name: Demo.appName(icon.symbol)) }
-                + domains.map { .domain($0) }
-        }
-        #endif
-        return selection.applicationTokens.sorted { key($0) < key($1) }.map { .app($0) }
-            + selection.categoryTokens.sorted { key($0) < key($1) }.map { .category($0) }
-            + selection.webDomainTokens.sorted { key($0) < key($1) }.map { .web($0) }
-            + domains.map { .domain($0) }
-    }
-
-    private func key<T: Encodable>(_ t: T) -> String { (try? JSONEncoder().encode(t)).map { $0.base64EncodedString() } ?? "" }
-
-    @ViewBuilder private func tile(_ item: Item) -> some View {
-        VStack(spacing: 4) {
-            switch item {
-            case .app(let t): Label(t).labelStyle(.iconOnly).scaleEffect(1.6).frame(width: 46, height: 46)
-                Label(t).labelStyle(.titleOnly).font(.p(11, .regular, .caption2)).foregroundStyle(Palette.muted).lineLimit(1)
-            case .category(let t): Label(t).labelStyle(.iconOnly).scaleEffect(1.6).frame(width: 46, height: 46)
-                Label(t).labelStyle(.titleOnly).font(.p(11, .regular, .caption2)).foregroundStyle(Palette.muted).lineLimit(1)
-            case .web(let t): Label(t).labelStyle(.iconOnly).scaleEffect(1.6).frame(width: 46, height: 46)
-                Label(t).labelStyle(.titleOnly).font(.p(11, .regular, .caption2)).foregroundStyle(Palette.muted).lineLimit(1)
-            case .domain(let d):
-                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.cardHi)
-                    .overlay(Image(systemName: "globe").font(.system(size: 20, weight: .light)).foregroundStyle(Palette.muted))
-                    .frame(width: 46, height: 46)
-                Text(verbatim: d).font(.p(11, .regular, .caption2)).foregroundStyle(Palette.muted).lineLimit(1)
-            #if DEBUG
-            case .demo(let symbol, let hue, let name):
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(hue: hue, saturation: 0.45, brightness: 0.62), Color(hue: hue, saturation: 0.55, brightness: 0.42)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .overlay(Image(systemName: symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(.white.opacity(0.9)))
-                    .frame(width: 46, height: 46)
-                Text(verbatim: name).font(.p(11, .regular, .caption2)).foregroundStyle(Palette.muted).lineLimit(1)
-            #endif
-            }
-        }
-        .frame(width: 64)
-        .accessibilityElement(children: .combine)
-    }
 }
 
 extension Text {
