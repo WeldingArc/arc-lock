@@ -9,6 +9,7 @@
 // - Glass never sits on glass: a surface marks its content `onGlass`, and the controls inside draw plain fills instead.
 // - One light logic: the rings emit light (a soft bloom, a colored glow and a bright core, added to what's behind);
 //   nothing else glows. Text stays crisp, with no glow.
+import Combine
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import SwiftUI
@@ -56,15 +57,29 @@ final class SkyArt: ObservableObject {
     @Published private(set) var shown: SkyMix?
     /// The first sky after none: it fades in (unless Reduce Motion) instead of popping.
     private(set) var fadingIn = false
+    /// The last change was big enough to see (old sky against new): it fades (unless Reduce Motion).
+    private(set) var fades = false
     private(set) var images: [SkyScene: UIImage] = [:]
     private var target: SkyMix?
     private var loading: Set<SkyScene> = []
+    /// Counts the times Arc Lock went to the background: a photo graded across one is thrown away (iOS can stop GPU work
+    /// there, which would leave it ungraded or blank) and read again when Arc Lock is back.
+    private var generation = 0
+    private var bag = Set<AnyCancellable>()
     private let queue = DispatchQueue(label: "io.github.weldingarc.arclock.sky-art", qos: .userInitiated)
 
-    /// Show this sky as soon as its photos are ready (reading any that are missing off the main thread).
+    private init() {
+        NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
+            .receive(on: RunLoop.main)
+            .sink { _ in SkyArt.shared.generation += 1 }
+            .store(in: &bag)
+    }
+
+    /// Show this sky as soon as its photos are ready (reading any that are missing off the main thread; one that
+    /// couldn't be graded is tried again on the next call, which comes at least once a minute).
     func show(_ mix: SkyMix) {
         target = mix
-        let pixels = Self.windowPixels
+        let pixels = Self.windowPixels, started = generation
         for s in mix.scenes where images[s] == nil && !loading.contains(s) {
             loading.insert(s)
             queue.async {
@@ -72,7 +87,7 @@ final class SkyArt: ObservableObject {
                 Task { @MainActor in
                     let art = SkyArt.shared
                     art.loading.remove(s)
-                    if art.target?.scenes.contains(s) == true { art.images[s] = made }
+                    if let made, art.generation == started, art.target?.scenes.contains(s) == true { art.images[s] = made }
                     art.settle()
                 }
             }
@@ -92,6 +107,7 @@ final class SkyArt: ObservableObject {
         for s in images.keys where !target.scenes.contains(s) { images[s] = nil }
         guard shown != target else { return }
         fadingIn = shown == nil
+        fades = shown.map { $0.distance(to: target) > SkyMix.visibleStep } ?? false
         shown = target
     }
 
@@ -103,18 +119,20 @@ final class SkyArt: ObservableObject {
         return Int((max(w.bounds.width, w.bounds.height) * w.traitCollection.displayScale).rounded(.up))
     }
 
-    /// One scene's photo at `maxPixels` (longest side), graded. Runs off the main thread.
-    nonisolated private static func load(_ scene: SkyScene, maxPixels: Int) -> UIImage {
-        guard let data = NSDataAsset(name: scene.asset)?.data,
-              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return fallback }
+    /// One scene's photo at `maxPixels` (longest side), graded; nil if it couldn't be read or graded this time (never
+    /// the photo ungraded: text over it would be unreadable). Runs off the main thread.
+    nonisolated private static func load(_ scene: SkyScene, maxPixels: Int) -> UIImage? {
+        guard let data = NSDataAsset(name: scene.asset)?.data else { return fallback }      // not in the app: a plain sky
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixels,
         ]
-        guard let photo = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return fallback }
-        return UIImage(cgImage: grade(photo) ?? photo)
+        guard let photo = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              let graded = grade(photo) else { return nil }
+        return UIImage(cgImage: graded)
     }
 
     /// A plain dusk gradient, if a photo is missing.
@@ -228,12 +246,12 @@ struct SkyBackground: View {
             .clipped()
             .overlay { if dim > 0 { Color.black.opacity(dim) } }
             // the first sky fades in; a step you could see (opened hours later) fades; a minute's step doesn't
-            .animation(reduceMotion ? nil : art.fadingIn ? .easeOut(duration: 0.35) : time.jumped ? .easeInOut(duration: 0.8) : nil,
+            .animation(reduceMotion ? nil : art.fadingIn ? .easeOut(duration: 0.35) : art.fades ? .easeInOut(duration: 0.8) : nil,
                        value: art.shown)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
-        .onAppear { art.show(time.mix) }
+        .onAppear { time.refresh() }      // back to Sky after another theme: the sky of now, not of then
     }
 
     /// The window the app draws in (the whole screen on an iPhone; on an iPad it can be smaller).

@@ -1,5 +1,5 @@
-// Unit tests for App/SunClock.swift (the Sky theme's sun times and photo mix) that run on the Mac (no simulator):
-//   swiftc -parse-as-library App/SunClock.swift Tests/SunClockTests.swift -o build/sunclocktests && build/sunclocktests
+// Unit tests for App/SunClock.swift and App/SkyMix.swift (the Sky theme's sun times and photo mix) that run on the Mac:
+//   swiftc -parse-as-library App/SunClock.swift App/SkyMix.swift Tests/SunClockTests.swift -o build/sunclocktests && build/sunclocktests
 // Reference times: NOAA's full solar position algorithm at each zone's main city (exact coordinates), 2026.
 import Foundation
 
@@ -91,6 +91,60 @@ struct SunClockTests {
             } else {
                 check(false, "\(id) equinox has a sunrise and a sunset")
             }
+        }
+
+        // 6. The spec's windows, to the minute (Seoul, Dec 4: a long day and a long night, nothing squeezed)
+        if let t = times("Asia/Seoul", "2026-12-04") {
+            let midnight = at("2026-12-04 00:00", seoul)
+            func mixAt(_ m: Double) -> [(scene: SkyScene, weight: Double)] { SunClock.mix(at: midnight.addingTimeInterval(m * 60), in: seoul) }
+            func only(_ m: Double, _ sc: SkyScene, _ what: String) {
+                check(mixAt(m).map(\.scene) == [sc], "\(what): only \(sc.rawValue) at minute \(Int(m)), got \(mixAt(m))")
+            }
+            func half(_ m: Double, _ a: SkyScene, _ b: SkyScene, _ what: String) {
+                let x = mixAt(m)
+                check(x.count == 2 && x[0].scene == a && x[1].scene == b && abs(x[1].weight - 0.5) < 0.02,
+                      "\(what): halfway from \(a.rawValue) to \(b.rawValue) at minute \(Int(m)), got \(x)")
+            }
+            let r = t.rise, st = t.set
+            only(r - 91, .night, "night before sunrise - 90"); half(r - 60, .night, .dawn, "night into dawn"); only(r - 29, .dawn, "dawn from sunrise - 30")
+            only(r + 14, .dawn, "dawn until sunrise + 15"); half(r + 45, .dawn, .day, "dawn into day"); only(r + 76, .day, "day from sunrise + 75")
+            only(st - 76, .day, "day until sunset - 75"); half(st - 45, .day, .dusk, "day into dusk"); only(st - 14, .dusk, "dusk from sunset - 15")
+            only(st + 24, .dusk, "dusk until sunset + 25"); half(st + 55, .dusk, .night, "dusk into night"); only(st + 86, .night, "night from sunset + 85")
+        } else {
+            check(false, "Seoul Dec 4 has a sunrise and a sunset")
+        }
+        // a late sunset's fade into night carries past midnight (Helsinki, Jun 21: sunset 22:50, night by 00:15)
+        let helsinki = zone("Europe/Helsinki")
+        let wrap = SunClock.mix(at: at("2026-06-21 00:05", helsinki), in: helsinki)
+        check(wrap.map(\.scene) == [.dusk, .night], "Helsinki Jun 21 00:05: last night's dusk still fading, got \(wrap)")
+
+        // 7. SkyMix, what the app draws
+        let m = SkyMix([(scene: .night, weight: 0.25), (scene: .dawn, weight: 0.75)])
+        check(m.base == .night && m.top == .dawn && abs(m.amount - 0.75) < 1e-9, "mix from weights: dawn at 75% over night")
+        check(abs(m.weight(.night) - 0.25) < 1e-9 && abs(m.weight(.dawn) - 0.75) < 1e-9 && m.weight(.day) == 0, "mix weights")
+        check(m.layers.map(\.scene) == [.night, .dawn] && m.layers[0].opacity == 1 && abs(m.layers[1].opacity - 0.75) < 1e-9,
+              "layers: the base at full strength, the top at its weight")
+        check(SkyMix([(scene: .day, weight: 1)]) == .only(.day) && SkyMix([]) == .only(.night), "one scene; none is night")
+        check(SkyMix.only(.day).distance(to: .only(.night)) == 1 && SkyMix.only(.day).distance(to: .only(.day)) == 0, "distance")
+        check(abs(SkyMix.only(.day).bloom - 0.7) < 1e-9 && abs(SkyMix.only(.night).bloom - 1) < 1e-9
+              && abs(m.bloom - (0.25 * 1 + 0.75 * 0.85)) < 1e-9, "bloom: 0.7 by day, 1 at night, blended")
+        let a = SkyMix(SunClock.mix(at: at("2026-12-04 06:30", seoul), in: seoul))
+        let b = SkyMix(SunClock.mix(at: at("2026-12-04 06:31", seoul), in: seoul))
+        check(a.distance(to: b) < SkyMix.visibleStep, "a minute of an hour's fade is a quiet step (\(a.distance(to: b)))")
+        check(SkyMix.only(.day).distance(to: .only(.night)) > SkyMix.visibleStep, "a jump after hours is a visible one")
+
+        // 8. Sun or moon on Home's dial
+        check(SkyMix.at(at("2026-12-04 12:00", seoul), in: seoul).sunUp, "Seoul noon: sun")
+        check(!SkyMix.at(at("2026-12-04 22:00", seoul), in: seoul).sunUp, "Seoul 22:00: moon")
+        check(!SkyMix.at(at("2026-12-04 07:25", seoul), in: seoul).sunUp, "Seoul 07:25, before sunrise: moon")
+        check(!SkyMix.at(at("2026-12-21 12:00", svalbard), in: svalbard).sunUp, "polar night: moon at noon")
+        check(SkyMix.at(at("2026-06-21 00:30", svalbard), in: svalbard).sunUp, "midnight sun: sun after midnight")
+        let reykjavik = zone("Atlantic/Reykjavik")
+        if case let .normal(_, late) = SunClock.sunDay(on: at("2026-06-21 12:00", reykjavik), in: reykjavik), late > 1440 {
+            let past = at("2026-06-22 00:00", reykjavik).addingTimeInterval((late - 1440) / 2 * 60)
+            check(SkyMix.at(past, in: reykjavik).sunUp, "Reykjavik Jun 22, before its after-midnight sunset: still sun")
+        } else {
+            check(false, "Reykjavik's Jun 21 sunset falls after midnight")
         }
 
         print("SunClockTests: \(checks) checks, \(failures) failed")

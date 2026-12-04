@@ -96,7 +96,7 @@ struct ScreenTimeDial: View {
 
     private func yesterdayDot(_ fraction: CGFloat) -> some View {
         let angle = Angle.degrees(Double(min(1, fraction)) * 360 - 90)
-        let r = (size - line) / 2
+        let r = c.sky ? size / 2 : (size - line) / 2      // Sky: on the hairline's middle
         return Circle().fill(c.ink).frame(width: line - 1, height: line - 1)
             .offset(x: r * CGFloat(cos(angle.radians)), y: r * CGFloat(sin(angle.radians)))
     }
