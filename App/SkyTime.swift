@@ -171,6 +171,7 @@ final class SkyTime: ObservableObject {
         guard line != lastLog else { return }
         lastLog = line
         print(line)
+        fflush(stdout)      // a redirected stdout is buffered
     }
     #endif
 }
