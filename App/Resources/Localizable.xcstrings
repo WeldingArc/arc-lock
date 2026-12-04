@@ -661,7 +661,7 @@
         }
       }
     },
-    "Add the Google app to the same block (Change, or Add apps & websites while it's locked).": {
+    "Add the Google app to the same block (Change, or Add apps while it's locked).": {
       "localizations": {
         "ko": {
           "stringUnit": {
@@ -1320,7 +1320,7 @@
         }
       }
     },
-    "Blocks › the block with YouTube › Websites by address: type youtube.com, then Add.": {
+    "Blocks › the block with YouTube › Websites: type youtube.com, then Add.": {
       "localizations": {
         "ko": {
           "stringUnit": {
@@ -2284,7 +2284,7 @@
         }
       }
     },
-    "In the block, add the site under Websites by address (youtube.com, for example).": {
+    "In the block, add the site under Websites (youtube.com, for example).": {
       "localizations": {
         "ko": {
           "stringUnit": {
@@ -2294,7 +2294,7 @@
         }
       }
     },
-    "In the block, add the site under Websites by address. A site added by address is blocked in every browser.": {
+    "In the block, add the site under Websites. A site added by address is blocked in every browser.": {
       "localizations": {
         "ko": {
           "stringUnit": {
@@ -4858,7 +4858,7 @@
         }
       }
     },
-    "Under Websites by address, type the address and tap Add. Common ones:": {
+    "Under Websites, type the address and tap Add. Common ones:": {
       "localizations": {
         "ko": {
           "stringUnit": {

@@ -211,25 +211,25 @@ struct GapPage: View {
         switch gap {
         case .googleApp:
             lead("The Google app plays YouTube videos inside its own results and Videos tab, even while the YouTube app is blocked.")
-            step(1, "Add youtube.com by address", "Blocks › the block with YouTube › Websites by address: type youtube.com, then Add.")
+            step(1, "Add youtube.com by address", "Blocks › the block with YouTube › Websites: type youtube.com, then Add.")
             check("Search for a video in the Google app and tap it.")
-            step(2, "Still plays? Add the Google app", "Add the Google app to the same block (Change, or Add apps & websites while it's locked).")
+            step(2, "Still plays? Add the Google app", "Add the Google app to the same block (Change, or Add apps while it's locked).")
             note("Videos embedded in other pages, like Google's search results in a browser, can still play because they belong to that page. If that matters, add google.com to the block too.")
         case .browsers:
             lead("Websites picked from Apple's list are blocked in Safari, and their time counts only in browsers that share it with Screen Time.")
-            step(1, "Type sites by address", "In the block, add the site under Websites by address. A site added by address is blocked in every browser.")
+            step(1, "Type sites by address", "In the block, add the site under Websites. A site added by address is blocked in every browser.")
             step(2, "Brave: share sites with Screen Time", "In Brave, open Settings › Shields & Privacy and turn on Enable Screen Time. Time on sites you picked from Apple's list then counts in Brave too.")
             step(3, "Other browsers: add the app", "Other browsers may not share their sites with Screen Time. For a daily limit or time-out, add the browser app itself.")
             note("Brave reports time in batches, so a limit or a break can start a few minutes late there.")
         case .websites:
             lead("Blocking an app doesn't block its website, and most apps people block also work in Safari.")
             step(1, "Open the block", "Blocks › the block with the app.")
-            step(2, "Add the app's address", "Under Websites by address, type the address and tap Add. Common ones:")
+            step(2, "Add the app's address", "Under Websites, type the address and tap Add. Common ones:")
             addresses(["youtube.com", "instagram.com", "tiktok.com", "x.com", "reddit.com", "facebook.com", "threads.com", "twitch.tv"])
             note("A daily limit blocks these addresses once its time is used up, and a time-out during each break. To count time on a site, also pick it from Apple's list.")
         case .inApps:
             lead("Many apps open links in their own built-in browser, and Messages can play a YouTube link right in the chat. Blocking an app doesn't block links to it.")
-            step(1, "Add the site by address", "In the block, add the site under Websites by address (youtube.com, for example).")
+            step(1, "Add the site by address", "In the block, add the site under Websites (youtube.com, for example).")
             check("Open a link to that site from inside the other app.")
             step(2, "Still opens? Add that app", "If the page still loads there, add that app to the block too. Messages is the exception: no app can block it, so the address is the only step there.")
         case .pip:

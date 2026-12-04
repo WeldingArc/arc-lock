@@ -899,7 +899,7 @@ struct RuleEditor: View {
         case .schedule: String(localized: "Can't be stopped while it runs")
         case .limit: String(localized: "While it counts, a higher limit waits for the reset")
         case .timeout: String(localized: "Breaks can't be skipped")
-        case .place: String(localized: "Can't be stopped while you're there")
+        case .place: String(localized: "Can't be stopped while it runs")       // also after you leave, if it ends after a set time
         }
     }
 

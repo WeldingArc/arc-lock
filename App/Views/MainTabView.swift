@@ -127,6 +127,9 @@ struct SessionSheet: View {
     @State private var showPicker = false
     /// Stopped: the sheet is closing, and its buttons do nothing more.
     @State private var stopped = false
+    /// Opens at full height, so Stop (or why it can't be stopped) is in view; it can still be dragged down to half. At
+    /// half height the Sky look's taller cards left Stop below the screen's edge (release check, 2026-12-05).
+    @State private var detent: PresentationDetent = .large
 
     var body: some View {
         NavigationStack {
@@ -219,7 +222,7 @@ struct SessionSheet: View {
                 Text("The apps open now.")
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $detent)
         .sheetBackground()
         .problemAlert($refusal)
     }
