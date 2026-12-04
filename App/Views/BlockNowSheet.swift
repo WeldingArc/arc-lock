@@ -12,7 +12,15 @@ struct BlockNowSheet: View {
     @State private var refusal: String?
     /// Started: the sheet is closing, and another tap must not start it again.
     @State private var started = false
-    @State private var minutes = 60
+    @State private var minutes = Self.startMinutes
+    /// 1 hour; DEBUG `-blockNowMinutes 120` opens at another length (screenshots of the dial).
+    private static var startMinutes: Int {
+        #if DEBUG
+        let m = UserDefaults.standard.integer(forKey: "blockNowMinutes")
+        if Limits.sessionMinutes.contains(m) { return m }
+        #endif
+        return 60
+    }
     @State private var showPicker = false
     @State private var confirm = false
     @State private var strict = true
