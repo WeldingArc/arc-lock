@@ -625,7 +625,7 @@ struct Annulus: Shape {
     }
 }
 
-/// A place block's circle on the map, drawn as light (Sky): the edge through `edge`, around `pin`.
+/// A place block's circle on the map as its dotted boundary (light in Sky): the edge through `edge`, around `pin`.
 struct PlaceGlow: View {
     let pin: CGPoint
     let edge: CGPoint
@@ -634,9 +634,11 @@ struct PlaceGlow: View {
         Canvas { ctx, _ in
             let r = hypot(edge.x - pin.x, edge.y - pin.y)
             guard r > 2 else { return }
-            // direction A: the place's boundary as dotted light (dots spaced as on a 280-point dial), a point at the pin
-            let p = RingPainter(size: .dial, center: pin, r: r, w: 16, ink: .light, bloom: SkyTime.bloom)
-            p.place(&ctx, there: true, colors: .of(ArcTheme.current.colors.kind(.place), ink: .light),
+            // direction A: the place's dotted boundary (dots spaced as on a 280-point dial) and a point at the pin; light in
+            // Sky, the kind's color in the other themes
+            let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+            let p = RingPainter(size: .dial, center: pin, r: r, w: 16, ink: ink, bloom: SkyTime.bloom)
+            p.place(&ctx, there: true, colors: .of(ArcTheme.current.colors.kind(.place), ink: ink),
                     dots: max(12, Int((2 * .pi * r / 10.8).rounded())))
         }
         .allowsHitTesting(false)

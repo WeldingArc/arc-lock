@@ -81,6 +81,12 @@ struct WidgetLead: View {
     let row: WidgetRow?
     let date: Date
     let c: WidgetPalette
+
+    init(row: WidgetRow?, date: Date, c: WidgetPalette) {
+        self.row = row
+        self.date = date
+        self.c = c
+    }
     private let size: CGFloat = 86
 
     var body: some View {
@@ -118,37 +124,51 @@ struct WidgetLead: View {
         .widgetAccentable()
     }
 
+    /// The face by the row's kind first, so only Block now's own row can get the stopwatch (a place that ends after a
+    /// time, or a running schedule whose start isn't known, used to fall through to it: ring QA 2026-12-05).
     private func draw(_ ctx: inout GraphicsContext, _ p: RingPainter, _ ink: RingPainter.Ink) {
         guard let row else { return }
         let t = c.colors
         func colors(_ hex: UInt32) -> RingPainter.Colors { .of(hex, ink: ink) }
-        switch row.left {
-        case .until(let end) where row.kind == .schedule && row.since != nil:
-            let since = row.since!
-            p.schedule(&ctx, start: minuteOfDay(since), length: Int(end.timeIntervalSince(since) / 60), now: Double(minuteOfDay(date)),
-                       lit: true, day: SkyMix.at(date, in: .current).sunUp, colors: colors(t.kind(.schedule)), overnight: colors(t.accentDark))
-        case .until(let end) where row.kind == .timeout:
-            // on a break: the slot fills with the break still to go
-            let length = row.since.map { end.timeIntervalSince($0) } ?? 600
-            let left = min(1, max(0, end.timeIntervalSince(date) / max(length, 60)))
-            let pause = max(1, Int((length / 60).rounded()))
-            p.timeout(&ctx, use: row.stretch?.use ?? pause * 2, pause: row.stretch?.rest ?? pause, progress: 1, breakLeft: left,
-                      colors: colors(t.kind(.timeout)))
-        case .until where row.kind == .limit:
-            p.limit(&ctx, used: 1, lit: true, colors: colors(t.kind(.limit)))
-        case .until(let end):
-            // Block now (and anything else holding until a set time): a stopwatch running back to 12
+        switch row.kind {
+        case .schedule:
+            // running: its window (from its start, or from now when the start isn't known) and the sun or moon; next up:
+            // no ring
+            guard case .until(let end) = row.left else { return }
+            let since = row.since ?? date
+            p.schedule(&ctx, start: minuteOfDay(since), length: max(1, Int(end.timeIntervalSince(since) / 60)),
+                       now: Double(minuteOfDay(date)), lit: true, day: SkyMix.at(date, in: .current).sunUp,
+                       colors: colors(t.kind(.schedule)), overnight: colors(t.accentDark))
+        case .limit:
+            if case .until = row.left {
+                p.limit(&ctx, used: 1, lit: true, colors: colors(t.kind(.limit)))           // used up
+            } else {
+                p.limit(&ctx, used: Double(row.used) / 10, lit: false, colors: colors(t.kind(.limit)))
+            }
+        case .timeout:
+            if case .until(let end) = row.left {
+                // on a break: the slot fills with the break still to go
+                let length = row.since.map { end.timeIntervalSince($0) } ?? 600
+                let left = min(1, max(0, end.timeIntervalSince(date) / max(length, 60)))
+                let pause = max(1, Int((length / 60).rounded()))
+                p.timeout(&ctx, use: row.stretch?.use ?? pause * 2, pause: row.stretch?.rest ?? pause, progress: 1, breakLeft: left,
+                          colors: colors(t.kind(.timeout)))
+            } else {
+                p.timeout(&ctx, use: row.stretch?.use ?? 20, pause: row.stretch?.rest ?? 10, progress: Double(row.used) / 10,
+                          breakLeft: nil, colors: colors(t.kind(.timeout)))
+            }
+        case .place:
+            // you're there, until you leave or for a set time after arriving
+            switch row.left {
+            case .untilYouLeave: p.place(&ctx, there: true, colors: colors(t.kind(.place)))
+            // a set time: its countdown sits in the middle, so the boundary alone (no middle point under the numbers)
+            case .until: p.place(&ctx, there: true, colors: colors(t.kind(.place)), middle: false)
+            default: p.place(&ctx, there: false, colors: colors(t.kind(.place)))
+            }
+        case .blockNow:
+            guard case .until(let end) = row.left else { return }
             let left = row.since.map { end > $0 ? end.timeIntervalSince(date) / end.timeIntervalSince($0) : 1 } ?? 1
             p.blockNow(&ctx, left: min(1, max(0, left)), colors: colors(t.accent))
-        case .untilYouLeave:
-            p.place(&ctx, there: true, colors: colors(t.kind(.place)))
-        case .minutesLeft:
-            p.limit(&ctx, used: Double(row.used) / 10, lit: false, colors: colors(t.kind(.limit)))
-        case .breakIn:
-            p.timeout(&ctx, use: row.stretch?.use ?? 20, pause: row.stretch?.rest ?? 10, progress: Double(row.used) / 10,
-                      breakLeft: nil, colors: colors(t.kind(.timeout)))
-        case .startsAt:
-            break
         }
     }
 

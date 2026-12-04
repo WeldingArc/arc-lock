@@ -427,21 +427,24 @@ struct TimerDial<Center: View>: View {
         GeometryReader { g in
             let s = min(g.size.width, g.size.height)
             let k = s / 240, c = CGPoint(x: s / 2, y: s / 2), r = 88 * k, w = 16 * k
+            // the canvas reaches past the dial's square: Block now's crown stands beyond the knob, with its light
+            let room = face == .stopwatch ? 16 * k : 0
             ZStack {
                 Canvas { ctx, _ in
+                    let o = CGPoint(x: c.x + room, y: c.y + room)
                     for i in 0..<12 {
-                        let p = Dial.point(Double(i) * 30, radius: 62 * k, around: c)
+                        let p = Dial.point(Double(i) * 30, radius: 62 * k, around: o)
                         let done = i < laps
                         let d = (done ? 4 : 2.5) * k
                         DialInk.dot(&ctx, at: p, radius: d, color: done ? color : Palette.wash(0.14), lit: done)
                     }
                     switch face {
                     case .arc:
-                        DialInk.track(&ctx, center: c, radius: r, width: w)
-                        DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: Double(rest) * 6, color: color, width: w)
+                        DialInk.track(&ctx, center: o, radius: r, width: w)
+                        DialInk.arc(&ctx, center: o, radius: r, from: 0, sweep: Double(rest) * 6, color: color, width: w)
                     case .meter, .stopwatch:
                         let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
-                        var p = RingPainter(size: .dial, center: c, r: r, w: w, ink: ink, bloom: SkyTime.bloom)
+                        var p = RingPainter(size: .dial, center: o, r: r, w: w, ink: ink, bloom: SkyTime.bloom)
                         p.flatTrack = Palette.wash(0.22)
                         let t = ArcTheme.current.colors
                         if face == .meter {
@@ -451,6 +454,8 @@ struct TimerDial<Center: View>: View {
                         }
                     }
                 }
+                .frame(width: s + 2 * room, height: s + 2 * room)
+                .padding(-room)
                 // VoiceOver: the ring is one adjustable element (swipe up or down to change it)
                 .accessibilityElement()
                 .accessibilityLabel(Text(label))

@@ -2,6 +2,7 @@
 //   xcrun simctl launch booted io.github.weldingarc.arclock -demo YES -shot home|editor|editor-gaps|editor-gap|limit|timeout|timeouts|blocknow|settings|lockin|blocks-lockin|guide|gaps|gap-<googleApp…>|onboarding
 //   1.3: newblock|schedule|schedulenew|editor-time|limit-type|limit-row|limit-reset|limit-reset-type|timeout-break|timeout-reset|place|placenew|
 //        session-sheet|home-edit
+//   rings: rings|rings2|rings3 (every kind's ring in every state: rows, widgets, dials; App/RingsPage.swift)
 #if DEBUG
 import FamilyControls
 import Foundation

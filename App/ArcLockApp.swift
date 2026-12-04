@@ -9,7 +9,9 @@ struct ArcLockApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if let page = WidgetGallery.page { WidgetGallery(page: page) } else { root }
+            if let page = WidgetGallery.page { WidgetGallery(page: page) }
+            else if let page = RingsPage.page { RingsPage(page: page) }      // every ring in every state
+            else { root }
             #else
             root
             #endif

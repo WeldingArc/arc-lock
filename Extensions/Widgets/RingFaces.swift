@@ -337,11 +337,13 @@ struct RingPainter {
     }
 
     /// Block now: a stopwatch. The time `left` 0…1 (of its length; the sheet's dial: of a 60-minute turn) as one lit arc
-    /// from 12, running back toward it, and the crown standing on the ring at 12.
+    /// from 12, running back toward it, and the crown standing on the ring at 12. On the sheet's dial the crown stands
+    /// beyond the knob (r + 17 to r + 27): at a whole hour the knob rests at 12 and covered the spec's r + 9 to r + 19,
+    /// leaving a stub (ring QA 2026-12-05).
     func blockNow(_ ctx: inout GraphicsContext, left: Double, colors: Colors) {
         if size == .dial { dialTrack(&ctx) } else { hair(&ctx, circle(r)) }
         light(&ctx, arc(r, 0, min(max(left, 0), 1) * 360), colors, cap: .butt)
-        let crown = ticks(r + pick(1.9, 3.2, 9), r + pick(6.0, 9.2, 19), [0])
+        let crown = ticks(r + pick(1.9, 3.2, 17), r + pick(6.0, 9.2, 27), [0])
         light(&ctx, crown, colors, cap: .round, glowWidth: pick(4.0, 5.6, 9), glowBlur: pick(0.9, 1.5, 2.4),
               lineWidth: pick(3.0, 4.0, 6.5), coreWidth: pick(1.5, 1.9, 2.6))
     }
@@ -349,7 +351,7 @@ struct RingPainter {
     /// How far a Block now crown reaches past the ring (room the canvas needs above it).
     static func crownReach(size: Size, r: CGFloat, w: CGFloat) -> CGFloat {
         let k: CGFloat = size == .row ? r / 13.5 : size == .widget ? r / 40 : w / 16
-        return (size == .row ? 6.0 + 1.5 : size == .widget ? 9.2 + 2 : 19 + 3) * k
+        return (size == .row ? 6.0 + 1.5 : size == .widget ? 9.2 + 2 : 27 + 3.5) * k
     }
 
     static func rgb(_ hex: UInt32) -> Color {

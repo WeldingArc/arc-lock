@@ -287,10 +287,10 @@ struct PlaceRadiusMap: View {
                 ForEach(Array(spots.enumerated()), id: \.offset) { i, s in
                     let c = CLLocationCoordinate2D(latitude: s.latitude, longitude: s.longitude)
                     let on = i == min(max(selected, 0), spots.count - 1)
-                    // Sky: the chosen circle's edge is drawn as light over the map (PlaceGlow)
+                    // the chosen circle's edge is drawn over the map as the place's dotted boundary (PlaceGlow, every theme)
                     MapCircle(center: c, radius: on ? radius : s.radius)
                         .foregroundStyle(color.opacity(on ? (Palette.isSky ? 0.14 : 0.2) : 0.1))
-                        .stroke(color.opacity(on ? (Palette.isSky ? 0.35 : 1) : 0.5), lineWidth: on ? 2 : 1)
+                        .stroke(color.opacity(on ? 0.35 : 0.5), lineWidth: on ? 2 : 1)
                     Marker(s.name, systemImage: "lock.fill", coordinate: c).tint(color)
                 }
             }
@@ -300,7 +300,7 @@ struct PlaceRadiusMap: View {
             .onChange(of: radius) { _, _ in place(proxy) }
             .onAppear { place(proxy) }
             .overlay {
-                if Palette.isSky, let p = points { PlaceGlow(pin: p.pin, edge: p.edge, color: color) }
+                if let p = points { PlaceGlow(pin: p.pin, edge: p.edge, color: color) }
             }
             .overlay {
                 if !readOnly, let p = points {
