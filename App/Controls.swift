@@ -237,6 +237,8 @@ struct SegmentedChoice<Value: Hashable>: View {
     @Binding var value: Value
     var color: Color = Palette.brass
     var disabled = false
+    /// False: no pressed look at all (the AM/PM chips in a typing box on iPad: see TimeEntry).
+    var pressEffect = true
     @Environment(\.onGlass) private var onGlass
 
     var body: some View {
@@ -244,7 +246,7 @@ struct SegmentedChoice<Value: Hashable>: View {
         let choices = HStack(spacing: 2) {
             ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                 let on = option.0 == value
-                Button { value = option.0 } label: {
+                let chip = Button { value = option.0 } label: {
                     Text(option.1)
                         .font(.p(14, on ? (sky ? .semibold : .medium) : (sky ? .medium : .regular), .subheadline))
                         .foregroundStyle(on ? Palette.night : (sky ? Palette.ink : Palette.muted))
@@ -253,7 +255,9 @@ struct SegmentedChoice<Value: Hashable>: View {
                         .background(RoundedRectangle(cornerRadius: sky ? 17 : 10, style: .continuous).fill(on ? color : .clear))
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                Group {
+                    if pressEffect { chip.buttonStyle(.plain) } else { chip.buttonStyle(StillButtonStyle()) }
+                }
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
@@ -266,6 +270,11 @@ struct SegmentedChoice<Value: Hashable>: View {
                 .disabled(disabled)
         }
     }
+}
+
+/// A button with no pressed look (no fade on touch-down, so nothing animates).
+struct StillButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
 
 /// A switch in a card: its name, a short line under it, and the switch (tinted with the accent).

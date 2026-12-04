@@ -72,7 +72,10 @@ struct TimeEntry: View {
                     .onSubmit { apply() }
                     .onChange(of: minute) { old, m in if old != m { error = nil } }
                 if Clock.twelveHour {
-                    SegmentedChoice(options: [(false, LocalizedStringKey(Clock.am)), (true, LocalizedStringKey(Clock.pm))], value: $pm)
+                    // iPad: no press fade on AM/PM. The fade, rendered on SwiftUI's own thread while the iPad
+                    // keyboard's shortcut bar re-laid out, deadlocked the two (the app froze; simulator, 2026-12-05).
+                    SegmentedChoice(options: [(false, LocalizedStringKey(Clock.am)), (true, LocalizedStringKey(Clock.pm))], value: $pm,
+                                    pressEffect: !Device.isPad)
                         .frame(width: 104)
                 }
                 Button("Set") { apply() }.buttonStyle(SetButtonStyle())
