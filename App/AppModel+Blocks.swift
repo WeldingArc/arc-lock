@@ -1,6 +1,7 @@
 // AppModel: changing a block. A save is checked against the lock policy first (a running or used-up block only takes
 // additions, a lock-in only stricter changes, a looser change waits for the block's reset); also delete, stop and
 // the changes left waiting for a reset.
+import Combine
 import FamilyControls
 import Foundation
 
