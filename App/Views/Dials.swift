@@ -100,7 +100,7 @@ private func drawHours(_ ctx: inout GraphicsContext, center c: CGPoint, radius r
     func labels(_ g: inout GraphicsContext) {
         for h in [0, 6, 12, 18] {
             let at = Dial.point(Double(h) * 15, radius: r + 31 * k, around: c)
-            g.draw(Text(verbatim: Dial.hourLabel(h)).font(.system(size: 12 * max(k, 0.9), weight: Palette.isSky ? .medium : .regular))
+            g.draw(Text(verbatim: Dial.hourLabel(h)).font(.system(size: 12 * max(k, 0.9), weight: Palette.isSky ? .semibold : .regular))
                     .foregroundColor(Palette.isSky ? Palette.ink : Palette.faint), at: at)
         }
     }
@@ -108,7 +108,10 @@ private func drawHours(_ ctx: inout GraphicsContext, center c: CGPoint, radius r
         // Sky: white labels on the photo, with the soft shadow other words there have (in a layer of their own, so the
         // rings drawn after them get none)
         ctx.drawLayer { l in
-            l.addFilter(.shadow(color: Color(hex: 0x040A18, alpha: 0.6), radius: 4, x: 0, y: 1))
+            l.addFilter(.shadow(color: SkyShadow.color.opacity(SkyShadow.strongGlow), radius: 12))
+            l.addFilter(.shadow(color: SkyShadow.color.opacity(SkyShadow.strongGlow), radius: 6))
+            l.addFilter(.shadow(color: SkyShadow.color.opacity(SkyShadow.strongGlow), radius: 3))
+            l.addFilter(.shadow(color: SkyShadow.color.opacity(SkyShadow.edge), radius: 1.5, x: 0, y: 0.5))
             labels(&l)
         }
     } else {

@@ -18,25 +18,29 @@ What the app ships, made by Claude from copies (the design thread's session made
 
 1. `art/sky/clean/sky-*.png` (768 × 1376, not in the app bundle, the source for any re-export): each PNG with the
    generator's star mark (about x 624-672, y 1232-1282) filled with nearby clouds from the same picture, feathered edge.
-2. Lanczos 2x to 1536 × 2752, then frosted: Gaussian blur radius 14, contrast 0.93, fine mono grain (sigma 3) against
-   banding, JPEG q88. Josh, 2026-12-04: "The resolution is an issue. How about you just fade it or like put it behind
-   like frosted glass effect, kind of."
+2. Lanczos 2x to 1536 × 2752, then a light frost: Gaussian blur radius 6, contrast 0.97, fine mono grain (sigma 2.2)
+   against banding, JPEG q88. The first frost (blur 14) shipped for an hour on 2026-12-04; Josh, on his iPhone: "rn the
+   background and the sky is too frosted and dark. it looks bad. it should be more transparent so you can actually see
+   the sky background. maybe in detailed menus it is this frosted and darked but not home and default blocks." So the
+   main screens show this light frost, graded only to a ceiling of 0.26, and every sheet blurs it 5 pt more and darkens
+   it (App/Sky.swift, `SkyBackground.sheetDim` / `sheetBlur`). The design thread's session made the change (143ec7a).
 3. `App/Assets.xcassets/SkyDawn|SkyDay|SkyDusk|SkyNight.dataset/sky.jpg`, data sets so the app can read them at the
    screen's size (an image set would decode all 1536 × 2752 pixels).
 
-| Scene | Shipped (sky.jpg) | MD5 | Cleaned original (art/sky/clean) | MD5 |
+| Scene | Shipped (sky.jpg, light frost) | MD5 | Cleaned original (art/sky/clean) | MD5 |
 |---|---|---|---|---|
-| Dawn | 1536 × 2752, 537,440 bytes | 91d2ee2e3980870253eecbb179f909d9 | 1,187,072 bytes | 4824d3fc7b83cc435cbf2b72c24b9529 |
-| Day | 1536 × 2752, 533,796 bytes | 62fce5db749bfb2210674ede508b7be3 | 1,300,006 bytes | c71c11b364a9d4f1492a8a4aa6d108da |
-| Dusk | 1536 × 2752, 543,814 bytes | 0a29d62171f4f5f7460309c1cb505881 | 1,190,096 bytes | 21431f6426ae7ffb0252712c080eb2b1 |
-| Night | 1536 × 2752, 520,772 bytes | 6ae0a6e9f00d62a9bd1ad4d0a1e90302 | 1,243,533 bytes | c2d8b456913597203de56872fd8a274a |
+| Dawn | 1536 × 2752, 463,066 bytes | 8d5530dba51a4c722709081720bf3b4f | 1,187,072 bytes | 4824d3fc7b83cc435cbf2b72c24b9529 |
+| Day | 1536 × 2752, 457,340 bytes | 7611c0b6601d05b054ae447cf75fed7b | 1,300,006 bytes | c71c11b364a9d4f1492a8a4aa6d108da |
+| Dusk | 1536 × 2752, 468,634 bytes | f7eb1767f64d94ebe90f265d057e21ba | 1,190,096 bytes | 21431f6426ae7ffb0252712c080eb2b1 |
+| Night | 1536 × 2752, 442,666 bytes | 81f5bdf3816960cff144dedd9122e6f5 | 1,243,533 bytes | c2d8b456913597203de56872fd8a274a |
 
-- Another frost strength: `python3 -I tools/make_sky_frost.py light|heavy|none` writes the four files straight into the
+- Another frost strength: `python3 -I tools/make_sky_frost.py frosted|light|heavy|none` writes the four files straight into the
   asset catalog from `art/sky/clean` (the grain is random each run; it looks the same).
 - In the app, each photo is read at the window's pixel size (ImageIO) and graded once per read, off the main thread
   (App/Sky.swift, `SkyArt`): a smooth highlight roll-off fitted to the photo's own brightest point, a quarter more
-  color, and a ceiling at relative luminance 0.115, so white and Sky's pale text colors stay at 4.5:1 or more over any
-  part of any scene and any blend of two. Only the scenes on screen are kept in memory.
+  color, and a ceiling at relative luminance 0.26 (it was 0.115 under the first frost). Text keeps 4.5:1 locally: rows
+  on smoked glass, words straight on the photo with a dark halo (`onSky`), the dials' words with a stronger one, and a
+  soft shade along the bottom edge under the tab bar. Only the scenes on screen are kept in memory.
 - Which scene shows when: App/SunClock.swift (the phone's time zone stands for a region with one typical place; the
   season gives sunrise and sunset; never the location) and App/SkyTime.swift.
 - Earlier on 2026-12-04 the app briefly had the unfrosted PNGs (768 × 1376, mark included; commit 9762cd7).

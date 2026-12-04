@@ -208,11 +208,13 @@ private struct DialCenter: View {
                 .font(.display(blocks.isEmpty ? 34 : 40, .extraLight, .largeTitle))
                 .tracking(-0.5)
                 .foregroundStyle(Palette.ink)
-                .onSky()
+                .onSky(strong: true)
                 .lineLimit(1).minimumScaleFactor(0.6)
             Text(verbatim: words[1])
                 .font(.p(13, .regular, .footnote))
-                .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.brass).onSky()
+                // Sky: the paler gold, over the bright day sky
+                .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.isSky ? Palette.accentLight : Palette.brass)
+                .onSky(strong: true)
                 .multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.8)
         }

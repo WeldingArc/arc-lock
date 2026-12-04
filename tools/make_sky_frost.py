@@ -2,9 +2,9 @@
 """Makes the Sky theme's four photos (App/Assets.xcassets/SkyDawn|SkyDay|SkyDusk|SkyNight.dataset/sky.jpg) from the
 cleaned originals in art/sky/clean, at a frost strength.
 
-    python3 -I tools/make_sky_frost.py [frosted|light|heavy|none] [--out DIR]
+    python3 -I tools/make_sky_frost.py [light|frosted|heavy|none] [--out DIR]
 
-Without --out it writes straight into the asset catalog (what the app ships); with --out, into DIR/<level>/.
+Without --out it writes straight into the asset catalog (the app ships "light"); with --out, into DIR/<level>/.
 
 The art (2026-12-04): Josh made the four skies with Nano Banana (Google Gemini) and saved them as ~/Downloads/sky-dawn,
 -day, -dusk, -night.png (768 × 1376). Claude made copies with the generator's star mark (at about x 624-672, y 1232-1282)
@@ -45,7 +45,7 @@ def grain(im, sigma, seed):
 
 def main():
     args = sys.argv[1:]
-    level = next((a for a in args if a in LEVELS), "frosted")
+    level = next((a for a in args if a in LEVELS), "light")      # what ships since 2026-12-04 afternoon
     out = args[args.index("--out") + 1] if "--out" in args else None
     blur, gr, contrast = LEVELS[level]
     for s in SCENES:

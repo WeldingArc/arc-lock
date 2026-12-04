@@ -247,6 +247,18 @@ struct SkyBackground: View {
                     }
                 }
             }
+            .overlay {
+                // main screens: a soft shade along the window's bottom edge, where the tab bar's glass floats, so its
+                // labels read over bright clouds (sheets are darker all over already)
+                if dim == 0 {
+                    LinearGradient(stops: [.init(color: SkyShadow.color.opacity(0), location: 0.8),
+                                           .init(color: SkyShadow.color.opacity(0.42), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(width: window.width, height: window.height)
+                        .offset(x: -at.minX, y: -at.minY)
+                        .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                }
+            }
             .frame(width: g.size.width, height: g.size.height)
             .blur(radius: dim > 0 ? Self.sheetBlur : 0, opaque: true)
             .clipped()
@@ -325,12 +337,32 @@ extension View {
     }
 }
 
+/// The dark halo under words on the photo (`onSky`, and the dials' hour labels drawn in canvases).
+enum SkyShadow {
+    static let color = Color(hex: 0x040A18)
+    static let edge = 0.75
+    static let glow = 0.6
+    static let strongGlow = 0.72
+}
+
 extension View {
-    /// Words straight on the photo (Sky): near-white with a soft dark shadow under them, so they hold over bright clouds
-    /// (research 2026-12-04: no grey 13 pt text bare on a photo). Nothing elsewhere.
+    /// Words straight on the photo (Sky): near-white with a dark halo hugging the letters (a tight edge and a soft glow),
+    /// so they hold at 4.5:1 over the clearer, brighter sky (research 2026-12-04: no grey 13 pt text bare on a photo).
+    /// Local on purpose: the sky itself stays as bright as Josh asked. Nothing elsewhere.
+    /// `strong`: the dials' words, which sit in the brightest band of the day sky: the soft glow is stacked (still shaped
+    /// by the letters; no patch behind the dial, which Josh asked to remove).
     @ViewBuilder
-    func onSky() -> some View {
-        if Palette.isSky { shadow(color: Color(hex: 0x040A18, alpha: 0.6), radius: 4, x: 0, y: 1) } else { self }
+    func onSky(strong: Bool = false) -> some View {
+        if Palette.isSky && strong {
+            shadow(color: SkyShadow.color.opacity(SkyShadow.edge), radius: 1.5, x: 0, y: 0.5)
+                .shadow(color: SkyShadow.color.opacity(SkyShadow.strongGlow), radius: 6)
+                .shadow(color: SkyShadow.color.opacity(SkyShadow.strongGlow), radius: 12)
+        } else if Palette.isSky {
+            shadow(color: SkyShadow.color.opacity(SkyShadow.edge), radius: 1.5, x: 0, y: 0.5)
+                .shadow(color: SkyShadow.color.opacity(SkyShadow.glow), radius: 8)
+        } else {
+            self
+        }
     }
 }
 
