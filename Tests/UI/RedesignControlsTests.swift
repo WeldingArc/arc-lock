@@ -152,6 +152,7 @@ final class RedesignControlsTests: QATestCase {
         XCTAssertTrue(remove.waitForExistence(timeout: 2), "the address is added as a chip")
         remove.tap()
         XCTAssertFalse(app.buttons["Remove example.com"].exists, "and removed")
+        XCTAssertEqual(value(number), "2 hr", "adding and removing a website changed nothing else")
         // Strict lock off, so it can be stopped
         let strict = app.switches["Strict lock"].firstMatch
         for _ in 0..<4 where !strict.isHittable { app.swipeUp() }

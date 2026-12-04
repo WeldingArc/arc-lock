@@ -126,11 +126,43 @@ class QATestCase: XCTestCase {
 
     func addWebsite(_ domain: String) {
         let field = app.textFields["Website"].firstMatch
-        for _ in 0..<4 where !field.isHittable { app.swipeUp() }
         XCTAssertTrue(field.waitForExistence(timeout: 3), "the website field")
+        bringIntoView(field)
         field.tap()
         field.typeText(domain)
         app.buttons["Add"].firstMatch.tap()
+    }
+
+    /// Drags the page until `element` sits wholly between the top bars and the keyboard (or the screen's bottom), in
+    /// whichever direction it lies. Swiping up until it is hittable can't do that: on the iPhone 17e, Block now stays
+    /// scrolled down after its typing box closes, which leaves the Website box under the sheet's top bar, where XCUITest
+    /// still calls it hittable but a tap lands on the bar (no keyboard focus; 2026-12-04). Each drag is short, slow and
+    /// held before letting go, so the page doesn't coast past. It starts in the page's side margin, 6 pt in from the
+    /// frontmost sheet's edge, where no control sits: a first version started on text inside Block now's ring, where the
+    /// ring could take the drag. The drag is vertical, so it's no edge swipe.
+    func bringIntoView(_ element: XCUIElement) {
+        var last = CGRect.null
+        for _ in 0..<6 {
+            let f = element.frame
+            let bars = app.navigationBars.allElementsBoundByIndex.filter { $0.frame.maxY < app.frame.midY }
+            let top = bars.map(\.frame.maxY).max() ?? app.frame.minY
+            let keyboard = app.keyboards.firstMatch
+            let bottom = keyboard.exists ? keyboard.frame.minY : app.frame.maxY - 40
+            let step = (bottom - top) / 4
+            let dy: CGFloat
+            if f.minY < top + 8 { dy = min(top + 60 - f.minY, step) }                   // above: move the page down
+            else if f.maxY > bottom - 8 { dy = -min(f.maxY - (bottom - 60), step) }     // below: move it up
+            else { return }
+            if f == last { return }                                                     // the page can't go further
+            last = f
+            // the frontmost sheet's bar starts lowest; on an iPad its sheet doesn't start at the screen's edge
+            let left = (bars.max(by: { $0.frame.minY < $1.frame.minY })?.frame.minX ?? app.frame.minX) + 6
+            let y = top + (bottom - top) * (dy > 0 ? 0.3 : 0.7)
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: left, dy: y))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+            waitUntilStill(element)
+        }
     }
 
     /// Taps Save twice in quick succession, as a hurried person might, confirms "starts right away" if asked, and
