@@ -334,13 +334,15 @@ final class AppModel: ObservableObject {
         // setting up (onboarding) writes a state that isn't set up yet: only while the iPhone is unlocked, and only if no
         // set-up state is saved on disk — a process that read the shared data before the first unlock after a restart
         // can keep getting it empty after the unlock (shown as onboarding to someone with blocks), and would replace it
-        state = StateStore.update(settingUp: UIApplication.shared.isProtectedDataAvailable && !StateStore.setUpOnDisk) { st in
-            change(&st)
-            st.assignSlots()
+        state = timedStep("store") {
+            StateStore.update(settingUp: UIApplication.shared.isProtectedDataAvailable && !StateStore.setUpOnDisk) { st in
+                change(&st)
+                st.assignSlots()
+            }
         }
-        WidgetSummary.reload()          // the Home Screen widget shows the change
+        timedStep("widgets") { WidgetSummary.reload() }          // the Home Screen widget shows the change
         reportEpoch += 1
-        PlaceWatcher.shared.sync(state)
+        timedStep("places") { PlaceWatcher.shared.sync(state) }
         guard isAuthorized else { return }
         // the change is saved: the sheet that made it closes now; shields follow at once, monitors when iOS gets to them
         let saved = state
@@ -352,5 +354,20 @@ final class AppModel: ObservableObject {
     /// action starts with this.
     func readClock() {
         if !demo { now = Date() }
+    }
+
+    /// Runs one step of `commit`, timed for the release check: is any part of saving a reason Save can hang on the
+    /// main thread (WidgetKit's reload is new in 1.2.0)? Arc Lock QA in the simulator shows the slowest of each step in
+    /// its status line (`steps=`); a Debug build logs a step of 100 ms or more to the diag log; an App Store build
+    /// just runs it.
+    @discardableResult
+    private func timedStep<T>(_ name: String, _ work: () throws -> T) rethrows -> T {
+        #if FAKE_SCREEN_TIME && !HARNESS
+        return try QALive.timed(name, work)
+        #else
+        let start = Date()
+        defer { if Date().timeIntervalSince(start) >= 0.1 { Diag.log("save step \(name) took \(Diag.seconds(since: start))") } }
+        return try work()
+        #endif
     }
 }

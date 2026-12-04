@@ -10,6 +10,19 @@ enum QALive {
     /// Main-thread stalls of 250 ms or more since launch, and the longest one.
     private static var hangs = 0
     private static var worstMs = 0
+    /// The longest each named step of saving took (AppModel.commit's parts), so a hang at Save can be pinned on one.
+    private static var stepMs: [String: Int] = [:]
+
+    static func timed<T>(_ name: String, _ work: () throws -> T) rethrows -> T {
+        let start = DispatchTime.now().uptimeNanoseconds
+        defer {
+            let ms = Int((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
+            lock.lock()
+            stepMs[name] = max(stepMs[name] ?? 0, ms)
+            lock.unlock()
+        }
+        return try work()
+    }
 
     static func start() {
         lock.lock()
@@ -45,9 +58,11 @@ enum QALive {
     static var status: String {
         lock.lock()
         let h = hangs, w = worstMs
+        let steps = stepMs.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
         lock.unlock()
         return "hangs=\(h) worstMs=\(w) stalls=\(SimOS.shared.stallCount) monitors=\(SimOS.shared.activityNames.count) "
             + "shielding=\(FakeShields.shielding.joined(separator: ",")) calls=\(SimOS.shared.calls.filter { $0.contains(" start ") || $0.contains(" stop ") }.count)"
+            + " steps=\(steps)"
     }
 }
 

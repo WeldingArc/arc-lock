@@ -7,7 +7,7 @@ final class BlockFlowTests: QATestCase {
         launch()
         Thread.sleep(forTimeInterval: 3.5)           // the hang meter starts 3 s after launch
         var steps: [String] = []
-        func step(_ what: String) { steps.append("\(what): hangs=\(qa("hangs")) worst=\(qa("worstMs"))") }
+        func step(_ what: String) { steps.append("\(what): hangs=\(qa("hangs")) worst=\(qa("worstMs")) save steps=\(self.field("steps"))") }
         step("launched")
         let hangs = qa("hangs")
         tab("Blocks"); step("Blocks tab")
