@@ -37,32 +37,13 @@ extension AppModel {
         return .saved
     }
 
+    /// Saves a block: a new one (`id` nil), or a change to block `id`, checked against the lock policy (`access`):
+    /// applied now, left waiting for the block's reset, or refused.
     func save(plan: RulePlan, selection: FamilyActivitySelection, id: UUID?) -> Outcome {
         readClock()
         var plan = plan
         plan.name = plan.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if plan.kind == .schedule && plan.isOn {
-            let others = state.rules.filter { $0.id != id }.map(\.plan)
-            guard Coverage.leavesFreeTime(others + [plan]) else {
-                return .refused(String(localized: "Together your schedules would leave less than an hour a day free. Keep a free hour, so you can always open Arc Lock and change them."))
-            }
-        }
-        // a change waiting for its reset counts too, if it needs more of iOS's monitors than the running version; the
-        // widgets' screen time only while it holds a monitor (paused, it gives way: no change is refused for it)
-        let others = Capacity.plans(state.rules.filter { $0.id != id })
-        let reserved = id == nil ? state.unreadRules.count : 0, tracker = UsageTracker.takesRoom(state)
-        guard Capacity.fits(others + [plan], reserved: reserved, tracker: tracker) else {
-            if tracker, Capacity.fits(others + [plan], reserved: reserved) {
-                return .refused(String(localized: "With screen time in widgets on, there can be up to \(Capacity.maxBlocks(tracker: true)) blocks, and a time-out counts as two. Delete one, or turn off screen time in widgets in Settings."))
-            }
-            return .refused(String(localized: "iOS lets one app watch only so many blocks: up to \(Capacity.maxBlocks(tracker: false)), and a time-out counts as two. Delete one first."))
-        }
-        if plan.kind == .place {
-            let elsewhere = state.rules.filter { $0.id != id && $0.plan.kind == .place }.reduce(0) { $0 + $1.plan.places.count }
-            guard elsewhere + plan.places.count <= Limits.maxPlaces else {
-                return .refused(String(localized: "iOS lets one app watch up to \(Limits.maxPlaces) places in all. Remove a place first."))
-            }
-        }
+        if let refusal = saveRefusal(plan, id: id) { return .refused(refusal) }
         guard let id, let existing = state.rules.first(where: { $0.id == id }) else {
             commit { $0.rules.append(Rule(plan: plan, selection: selection)) }
             return .saved
@@ -78,61 +59,100 @@ extension AppModel {
             }
             return apply(plan, selection, to: existing, keepPending: true)
         case .lockedIn(let until):
-            // A lock-in: anything stricter applies now; nothing looser until it ends. Only added apps and websites
-            // also join a change waiting for its reset; any other change replaces it (it was looser than this one).
-            if dir == .looser { return .refused(Self.lockInLooserMessage(until: until)) }
-            let adds = Change.onlyAdds(from: existing.plan, to: plan, selectionLost: lost, selectionGained: gained)
-            // A change an older version left waiting can be stricter than the running block (1.1.1 and earlier queued a
-            // stricter time-out change for its reset). The editor shows the running version during a lock-in, so this
-            // edit doesn't include it: the edit applies now, and the waiting change keeps waiting with the edit in it
-            // too (the stricter of each), instead of the edit dropping it. Landing early could restart a time-out's
-            // count; it lands as it was going to.
-            if dir == .stricter, !adds, let waiting = existing.pending, let waitingPlan = waiting.plan {
-                let waitingSelection = waiting.selection ?? existing.selection
-                if Change.direction(from: existing.plan, to: waitingPlan, selectionLost: waitingSelection.lost(from: existing.selection),
-                                    selectionGained: waitingSelection.gained(over: existing.selection)) != .looser,
-                   let both = Change.strictest(waitingPlan, plan) {
-                    let bothSelection = waitingSelection.adding(selection)
-                    let stillWaiting = both == plan && bothSelection == selection
-                        ? nil : RuleChange(plan: both, selection: bothSelection, effectiveAt: waiting.effectiveAt)
-                    return apply(plan, selection, to: existing, keepPending: false, replacingPending: .some(stillWaiting))
-                }
-            }
-            if dir == .same, existing.pending != nil {
-                // nothing changed but maybe the name: the waiting change stays, under the new name
-                let o = apply(plan, selection, to: existing, keepPending: true)
-                commit { st in
-                    guard let i = st.rules.firstIndex(where: { $0.id == existing.id }), var w = st.rules[i].pending?.plan else { return }
-                    w.name = plan.name
-                    st.rules[i].pending?.plan = w
-                }
-                return o
-            }
-            return apply(plan, selection, to: existing, keepPending: adds)
+            return saveLockedIn(plan, selection, to: existing, until: until, direction: dir, lost: lost, gained: gained)
         case .stricterOnly(let from) where dir == .looser:
-            // The editor shows the change waiting for the reset; if this save only adds apps or websites to it, those
-            // apply to the running version now (and the waiting change keeps them), like any addition.
-            if let waiting = existing.pending, let waitingPlan = waiting.plan {
-                let waitingSelection = waiting.selection ?? existing.selection
-                if Change.onlyAdds(from: waitingPlan, to: plan, selectionLost: selection.lost(from: waitingSelection),
-                                   selectionGained: selection.gained(over: waitingSelection)) {
-                    let added = selection.subtracting(waitingSelection)
-                    let addedDomains = plan.domains.filter { !waitingPlan.domains.contains($0) }
-                    var running = existing.plan
-                    for d in addedDomains where !running.domains.contains(d) { running.domains.append(d) }
-                    // (an app the waiting change takes out and you put back stays in it, too)
-                    return apply(running, existing.selection.adding(added), to: existing, keepPending: true,
-                                 pendingAdditions: (added, addedDomains))
-                }
-            }
-            commit { st in
-                guard let i = st.rules.firstIndex(where: { $0.id == id }) else { return }
-                st.rules[i].pending = RuleChange(plan: plan, selection: selection, effectiveAt: from)
-            }
-            return .scheduled(from)
+            return saveForReset(plan, selection, to: existing, from: from)
         default:
             return apply(plan, selection, to: existing, keepPending: false)
         }
+    }
+
+    /// Why `plan` can't be saved at all, whatever the lock policy says, or nil: schedules must leave a free hour a
+    /// day, and iOS lets one app watch only so many blocks and places. `id`: the block being changed (nil: a new one).
+    private func saveRefusal(_ plan: RulePlan, id: UUID?) -> String? {
+        if plan.kind == .schedule && plan.isOn {
+            let others = state.rules.filter { $0.id != id }.map(\.plan)
+            guard Coverage.leavesFreeTime(others + [plan]) else {
+                return String(localized: "Together your schedules would leave less than an hour a day free. Keep a free hour, so you can always open Arc Lock and change them.")
+            }
+        }
+        // a change waiting for its reset counts too, if it needs more of iOS's monitors than the running version; the
+        // widgets' screen time only while it holds a monitor (paused, it gives way: no change is refused for it)
+        let others = Capacity.plans(state.rules.filter { $0.id != id })
+        let reserved = id == nil ? state.unreadRules.count : 0, tracker = UsageTracker.takesRoom(state)
+        guard Capacity.fits(others + [plan], reserved: reserved, tracker: tracker) else {
+            if tracker, Capacity.fits(others + [plan], reserved: reserved) {
+                return String(localized: "With screen time in widgets on, there can be up to \(Capacity.maxBlocks(tracker: true)) blocks, and a time-out counts as two. Delete one, or turn off screen time in widgets in Settings.")
+            }
+            return String(localized: "iOS lets one app watch only so many blocks: up to \(Capacity.maxBlocks(tracker: false)), and a time-out counts as two. Delete one first.")
+        }
+        if plan.kind == .place {
+            let elsewhere = state.rules.filter { $0.id != id && $0.plan.kind == .place }.reduce(0) { $0 + $1.plan.places.count }
+            guard elsewhere + plan.places.count <= Limits.maxPlaces else {
+                return String(localized: "iOS lets one app watch up to \(Limits.maxPlaces) places in all. Remove a place first.")
+            }
+        }
+        return nil
+    }
+
+    /// A change during a lock-in: anything stricter applies now; nothing looser until it ends. Only added apps and
+    /// websites also join a change waiting for its reset; any other change replaces it (it was looser than this one).
+    private func saveLockedIn(_ plan: RulePlan, _ selection: FamilyActivitySelection, to existing: Rule, until: Date,
+                              direction dir: ChangeDirection, lost: Bool, gained: Bool) -> Outcome {
+        if dir == .looser { return .refused(Self.lockInLooserMessage(until: until)) }
+        let adds = Change.onlyAdds(from: existing.plan, to: plan, selectionLost: lost, selectionGained: gained)
+        // A change an older version left waiting can be stricter than the running block (1.1.1 and earlier queued a
+        // stricter time-out change for its reset). The editor shows the running version during a lock-in, so this
+        // edit doesn't include it: the edit applies now, and the waiting change keeps waiting with the edit in it
+        // too (the stricter of each), instead of the edit dropping it. Landing early could restart a time-out's
+        // count; it lands as it was going to.
+        if dir == .stricter, !adds, let waiting = existing.pending, let waitingPlan = waiting.plan {
+            let waitingSelection = waiting.selection ?? existing.selection
+            if Change.direction(from: existing.plan, to: waitingPlan, selectionLost: waitingSelection.lost(from: existing.selection),
+                                selectionGained: waitingSelection.gained(over: existing.selection)) != .looser,
+               let both = Change.strictest(waitingPlan, plan) {
+                let bothSelection = waitingSelection.adding(selection)
+                let stillWaiting = both == plan && bothSelection == selection
+                    ? nil : RuleChange(plan: both, selection: bothSelection, effectiveAt: waiting.effectiveAt)
+                return apply(plan, selection, to: existing, keepPending: false, replacingPending: .some(stillWaiting))
+            }
+        }
+        if dir == .same, existing.pending != nil {
+            // nothing changed but maybe the name: the waiting change stays, under the new name
+            let o = apply(plan, selection, to: existing, keepPending: true)
+            commit { st in
+                guard let i = st.rules.firstIndex(where: { $0.id == existing.id }), var w = st.rules[i].pending?.plan else { return }
+                w.name = plan.name
+                st.rules[i].pending?.plan = w
+            }
+            return o
+        }
+        return apply(plan, selection, to: existing, keepPending: adds)
+    }
+
+    /// A looser change while a daily limit or time-out counts: it waits for the block's reset, at `from`. The editor
+    /// shows the change waiting for the reset; if this save only adds apps or websites to it, those apply to the
+    /// running version now (and the waiting change keeps them), like any addition.
+    private func saveForReset(_ plan: RulePlan, _ selection: FamilyActivitySelection, to existing: Rule, from: Date) -> Outcome {
+        let id = existing.id
+        if let waiting = existing.pending, let waitingPlan = waiting.plan {
+            let waitingSelection = waiting.selection ?? existing.selection
+            if Change.onlyAdds(from: waitingPlan, to: plan, selectionLost: selection.lost(from: waitingSelection),
+                               selectionGained: selection.gained(over: waitingSelection)) {
+                let added = selection.subtracting(waitingSelection)
+                let addedDomains = plan.domains.filter { !waitingPlan.domains.contains($0) }
+                var running = existing.plan
+                for d in addedDomains where !running.domains.contains(d) { running.domains.append(d) }
+                // (an app the waiting change takes out and you put back stays in it, too)
+                return apply(running, existing.selection.adding(added), to: existing, keepPending: true,
+                             pendingAdditions: (added, addedDomains))
+            }
+        }
+        commit { st in
+            guard let i = st.rules.firstIndex(where: { $0.id == id }) else { return }
+            st.rules[i].pending = RuleChange(plan: plan, selection: selection, effectiveAt: from)
+        }
+        return .scheduled(from)
     }
 
     /// Applies a saved change now. `keepPending` = only apps or websites were added to a locked block: a change
