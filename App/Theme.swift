@@ -526,7 +526,7 @@ struct DurationNumber: View {
         } else {
             VStack(spacing: 0) {
                 NumberUnit(number: "\(h)", unit: String(localized: "hr"), size: size, color: color)
-                Text("\(m) min").font(.display(size == .dial ? 18 : 15, .light, .body)).monospacedDigit().foregroundStyle(color)
+                Text("\(m) min").font(.display(size == .dial ? 18 : 15, .light, .body)).monospacedDigit().foregroundStyle(color).onSky()
             }
         }
     }
@@ -546,9 +546,11 @@ struct NumberUnit: View {
                 .monospacedDigit()
                 .tracking(-0.5)
                 .foregroundStyle(color)
+                .onSky()
             Text(verbatim: unit)
                 .font(.p(size.unit, .regular, .footnote))
                 .foregroundStyle(size == .row ? color : Palette.muted)
+                .onSky()
                 .padding(.trailing, 4)
         }
         .lineLimit(1)

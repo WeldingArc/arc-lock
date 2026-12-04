@@ -49,9 +49,11 @@ extension EnvironmentValues {
 final class SkyArt: ObservableObject {
     static let shared = SkyArt()
 
-    /// The brightest a graded photo gets (relative luminance). White text needs a background of 0.18 or less for 4.5:1;
-    /// Sky's pale text colors (Shared/Themes.swift) need about 0.12. Josh's day photo reaches 0.96 before the grade.
-    nonisolated static let maxLuminance = 0.115
+    /// The brightest a graded photo gets (relative luminance). Josh (2026-12-04): the main screens' sky was "too frosted
+    /// and dark ... it should be more transparent so you can actually see the sky", so the main screens show it this
+    /// bright; text there sits on glass, on a dial's lens or keeps onSky's shadow. Sheets darken and blur it again
+    /// (`SkyBackground.sheetDim`). Josh's day photo reaches 0.96 before the grade.
+    nonisolated static let maxLuminance = 0.26
 
     /// The sky to draw: the newest mix whose photos are all ready, so a change never shows an empty sky.
     @Published private(set) var shown: SkyMix?
@@ -214,8 +216,11 @@ final class SkyArt: ObservableObject {
 /// The sky behind every screen: the scene (or two crossfading) for the time of day. It stays put on screen: a sheet or a
 /// pushed page shows the same sky at the same place (a sheet a little darker, so it reads as a layer on top).
 struct SkyBackground: View {
-    /// A sheet's sky is this much darker, so it reads as a layer on top.
-    static let sheetDim = 0.14
+    /// A sheet's sky is this much darker and softer, so detailed menus keep the frosted, dark look (Josh: "in detailed
+    /// menus it is this frosted and darked but not home and default blocks").
+    static let sheetDim = 0.45
+    /// How much a sheet's sky is blurred on top of the photo's own light frost.
+    static let sheetBlur: CGFloat = 5
     var dim: Double = 0
     @ObservedObject private var time = SkyTime.shared
     @ObservedObject private var art = SkyArt.shared
@@ -243,6 +248,7 @@ struct SkyBackground: View {
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
+            .blur(radius: dim > 0 ? Self.sheetBlur : 0, opaque: true)
             .clipped()
             .overlay { if dim > 0 { Color.black.opacity(dim) } }
             // the first sky fades in; a step you could see (opened hours later) fades; a minute's step doesn't
@@ -534,28 +540,11 @@ enum Holo {
 }
 
 /// The darker patch of sky a main dial floats in (Sky): its light carries, and the words in its middle read.
-struct DialLens: View {
-    var body: some View {
-        let c = Color(hex: 0x08102A)
-        Rectangle()
-            .fill(EllipticalGradient(stops: [.init(color: c.opacity(0.44), location: 0), .init(color: c.opacity(0.22), location: 0.55),
-                                             .init(color: c.opacity(0), location: 1)],
-                                     center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-}
-
 extension View {
-    /// A main dial's lens behind it in Sky (`DialLens`), a little wider than the dial.
-    @ViewBuilder
-    func dialLens(_ size: CGFloat) -> some View {
-        if Palette.isSky {
-            background { DialLens().frame(width: size * 1.22, height: size * 1.22) }
-        } else {
-            self
-        }
-    }
+    /// Was a darker lens of sky behind each main dial. Josh (2026-12-04, with the clearer sky): "I am noticing a
+    /// transparent block for the main wheel at the background. How about just get rid of that. It's especially visible
+    /// during daytime lock." So there's no lens: the dial's words keep onSky's shadow instead.
+    func dialLens(_ size: CGFloat) -> some View { self }
 }
 
 // MARK: - Knob and glass ring
