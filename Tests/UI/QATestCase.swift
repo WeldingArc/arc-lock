@@ -200,8 +200,24 @@ class QATestCase: XCTestCase {
         return Date().timeIntervalSince(started)
     }
 
-    /// Replaces what a text field holds with `text` (tapped at its end, so every old character is deleted).
+    /// Waits up to `timeout` for an element to turn enabled. A tap on the place picker's map reaches it a moment late
+    /// (MapKit holds a single tap back to rule out a double tap), so Done can still be off right after the tap; a tap
+    /// on a disabled button does nothing (release check, 2026-12-05: the picker stayed open).
+    @discardableResult
+    func waitUntilEnabled(_ element: XCUIElement, timeout: TimeInterval = 3) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if element.exists && element.isEnabled { return true }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return element.exists && element.isEnabled
+    }
+
+    /// Replaces what a text field holds with `text` (tapped at its end, so every old character is deleted). Waits for the
+    /// box to stop moving first: on an iPad the typing box's sheet slides up as the keyboard comes, and a tap aimed a
+    /// moment earlier gave no keyboard focus (release check, 2026-12-05).
     func replace(_ field: XCUIElement, with text: String) {
+        waitUntilStill(field)
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         // (a value can look like the placeholder: the hour 9 under the prompt 9; deleting from an empty box is harmless)
         let old = (field.value as? String) ?? ""
@@ -227,8 +243,20 @@ class QATestCase: XCTestCase {
         }
     }
 
-    /// Set in the open typing box.
-    func tapSet() { tapWhenStill(app.buttons["Set"].firstMatch) }
+    /// Set in the open typing box. On the iPad simulator the first tap after typing often doesn't take: the sheet shifts
+    /// down as the tap lands (Set moved from y 535 to 737) and the press is cancelled; a second tap applies it (release
+    /// check, 2026-12-05; whether a real iPad does the same is on the device check list). So when the box is still open
+    /// and Set has moved since the tap, it taps once more, as a person would.
+    func tapSet() {
+        let set = app.buttons["Set"].firstMatch
+        waitUntilStill(set)
+        let before = set.frame
+        set.tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        if set.exists && set.frame != before {
+            tapWhenStill(set)
+        }
+    }
 
     /// The value VoiceOver reads for a control ("9:00 AM", "30 min"), with iOS's narrow spaces made plain.
     func value(_ element: XCUIElement) -> String {

@@ -40,7 +40,7 @@ final class RedesignWalkTests: QATestCase {
         map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
         let done = app.navigationBars["Place"].buttons["Done"]
         XCTAssertTrue(done.waitForExistence(timeout: 3))
-        XCTAssertTrue(done.isEnabled, "a spot was picked")
+        XCTAssertTrue(waitUntilEnabled(done), "a spot was picked")
         done.doubleTap()
         let area = app.buttons["Area"].firstMatch
         XCTAssertTrue(area.waitForExistence(timeout: 5), "the size control under the map")

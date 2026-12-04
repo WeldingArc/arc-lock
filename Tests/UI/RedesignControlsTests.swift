@@ -313,9 +313,15 @@ final class RedesignControlsTests: QATestCase {
         pick(apps: [2])
         app.buttons["From"].firstMatch.tap()
         replace(app.textFields["entry.hour"].firstMatch, with: "8")
-        app.buttons["To"].firstMatch.tap()                         // switches boxes: the start's text is dropped
+        // switches boxes: the start's text is dropped. On an iPad a tap that lands while the sheet shifts (keyboard up)
+        // is cancelled, so it taps again until the end's box is the one open (both boxes' fields share identifiers).
+        let endBox = app.staticTexts["End time. Type it, then press Set."]
+        for _ in 0..<3 where !endBox.exists {
+            tapWhenStill(app.buttons["To"].firstMatch)
+            _ = endBox.waitForExistence(timeout: 1.5)
+        }
+        XCTAssertTrue(endBox.exists, "the end's box")
         let hour = app.textFields["entry.hour"].firstMatch
-        XCTAssertTrue(hour.waitForExistence(timeout: 2), "the end's box")
         replace(hour, with: "10")
         replace(app.textFields["entry.minute"].firstMatch, with: "30")
         tapWhenStill(app.buttons["PM"].firstMatch)
@@ -428,7 +434,9 @@ final class RedesignControlsTests: QATestCase {
         let map = app.maps.firstMatch
         XCTAssertTrue(map.waitForExistence(timeout: 8), "the place picker's map")
         map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
-        app.navigationBars["Place"].buttons["Done"].tap()
+        let done = app.navigationBars["Place"].buttons["Done"]
+        XCTAssertTrue(waitUntilEnabled(done), "a spot was picked")
+        done.tap()
         let area = app.buttons["Area"].firstMatch
         XCTAssertTrue(area.waitForExistence(timeout: 5), "the size control under the map")
         area.tap()
