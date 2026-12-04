@@ -404,6 +404,12 @@ final class AppModel: ObservableObject {
         monitors { ScreenTimeWork.sync(saved, force: force) }
     }
 
+    /// Lock decisions always use the real clock, not the 15-second tick (demo mode keeps its fixed clock): every
+    /// action starts with this.
+    func readClock() {
+        if !demo { now = Date() }
+    }
+
     // MARK: onboarding & permissions
 
     func requestScreenTime() async -> Bool {
@@ -457,7 +463,7 @@ final class AppModel: ObservableObject {
     /// counting: then it waits until each such block has reset or ended (its own time, not midnight). Never during a
     /// lock-in.
     func setDeletionProtection(_ on: Bool) -> Outcome {
-        if !demo { now = Date() }
+        readClock()
         if on {
             commit { $0.deletionProtection = true; $0.deletionProtectionOffAt = nil }
             return .saved
@@ -479,7 +485,7 @@ final class AppModel: ObservableObject {
     /// apply now; switching off keeps each strict block that is running or counting locked until its own reset, or
     /// until its run ends (see `heldRules`). Never switched off during a lock-in.
     func setStrictLock(_ on: Bool) -> Outcome {
-        if !demo { now = Date() }
+        readClock()
         if on {
             commit { $0.strictLock = true; $0.strictLockOffAt = nil; $0.strictUntil = [:] }
             return .saved
@@ -495,7 +501,7 @@ final class AppModel: ObservableObject {
     /// Stops a running block that isn't strict, until it would have ended (a schedule's window, a limit's day, a
     /// time-out's break). It comes back on its own next time.
     func stop(_ id: UUID) -> Outcome {
-        if !demo { now = Date() }
+        readClock()
         guard let rule = state.rules.first(where: { $0.id == id }), status(rule).isBlocking else { return .saved }
         guard access(rule) == .free else {
             if case .locked(let u, let reason) = access(rule) { return .refused(Self.lockedMessage(until: u, reason: reason, now: now)) }
@@ -526,7 +532,7 @@ final class AppModel: ObservableObject {
 
     /// Ends a Block-now session that isn't strict.
     func stopSession() -> Outcome {
-        if !demo { now = Date() }
+        readClock()
         guard canStopSession else { return .refused(String(localized: "This Block now has Strict lock. It can't be stopped early.")) }
         commit { $0.session = nil }
         if !demo { monitors { Monitors.stop([Names.session]); return [] } }
@@ -538,7 +544,7 @@ final class AppModel: ObservableObject {
     enum Outcome: Equatable { case saved, scheduled(Date), refused(String) }
 
     func save(plan: RulePlan, selection: FamilyActivitySelection, id: UUID?) -> Outcome {
-        if !demo { now = Date() }            // lock decisions always use the real clock, not the 15-second tick
+        readClock()
         var plan = plan
         plan.name = plan.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if plan.kind == .schedule && plan.isOn {
@@ -761,7 +767,7 @@ final class AppModel: ObservableObject {
     }
 
     func delete(_ id: UUID) -> Outcome {
-        if !demo { now = Date() }
+        readClock()
         guard let rule = state.rules.first(where: { $0.id == id }) else { return .saved }
         switch access(rule) {
         case .locked(let until, let reason):
@@ -813,7 +819,7 @@ final class AppModel: ObservableObject {
     // MARK: block now
 
     func startSession(selection: FamilyActivitySelection, domains: [String], minutes: Int, strict: Bool = true) -> Outcome {
-        if !demo { now = Date() }
+        readClock()
         // iOS shields nothing at all when a set is over its cap — never show "Locked" for a block that isn't
         if selection.applicationTokens.count > Limits.maxApps || selection.webDomainTokens.count > Limits.maxDomains {
             return .refused(String(localized: "Choose at most \(Limits.maxApps) apps and \(Limits.maxDomains) websites — or pick whole categories instead."))
@@ -840,7 +846,7 @@ final class AppModel: ObservableObject {
     /// Adds apps and websites to the running Block now. Always allowed — even with Strict lock or during a lock-in —
     /// since it only blocks more; nothing can be taken out and its end stays.
     func addToSession(_ more: FamilyActivitySelection) -> Outcome {
-        if !demo { now = Date() }
+        readClock()
         guard let s = activeSession else { return .refused(String(localized: "Block now isn't running.")) }
         let merged = s.selection.adding(more)
         if merged.applicationTokens.count > Limits.maxApps || merged.webDomainTokens.count > Limits.maxDomains {
@@ -885,7 +891,7 @@ final class AppModel: ObservableObject {
     /// through `shownEnd` — the end the confirmation screen showed — if midnight passed while it was open: that's
     /// what the person agreed to (never later than allowed).
     func startLockIn(days: Int, shownEnd: Date? = nil) -> Outcome {
-        if !demo { now = Date() }
+        readClock()
         var end = lockInEnd(days: days)
         if let shownEnd, shownEnd > Date(), shownEnd < end { end = shownEnd }
         if let why = lockInRefusal(days: days, end: end) { return .refused(why) }
