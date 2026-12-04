@@ -532,7 +532,6 @@ struct RuleEditor: View {
                 }
             }
             .frame(width: 180, height: 180)
-            .dialLens(180)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)

@@ -148,7 +148,6 @@ struct SessionSheet: View {
                             }
                         }
                         .frame(width: 230, height: 230)
-                        .dialLens(230)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text("Time left"))
                         .accessibilityValue(Text("\(durationText(left)), ends \(Fmt.moment(s.endsAt, now: model.now))"))

@@ -159,7 +159,6 @@ struct HomeDial<Center: View>: View {
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)      // the middle of a ring has a fixed space
             }
             .frame(width: s, height: s)
-            .dialLens(s)
             .contentShape(Circle())
             .onTapGesture(coordinateSpace: .local) { p in tap(p, size: s) }
             .frame(width: g.size.width, height: g.size.height)
@@ -294,7 +293,6 @@ struct ScheduleDial: View {
                 }
             }
             .frame(width: s, height: s)
-            .dialLens(s)
             .coordinateSpace(.named(space))
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -477,7 +475,6 @@ struct TimerDial<Center: View>: View {
                 }
             }
             .frame(width: s, height: s)
-            .dialLens(s)
             .coordinateSpace(.named(space))
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -554,7 +551,6 @@ struct DaysDial<Center: View>: View {
                     .accessibilityHidden(true)
             }
             .frame(width: s, height: s)
-            .dialLens(s)
             .coordinateSpace(.named(space))
             .frame(width: g.size.width, height: g.size.height)
         }
