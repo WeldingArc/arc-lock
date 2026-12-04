@@ -429,28 +429,7 @@ struct TimerDial<Center: View>: View {
             let room = face == .stopwatch ? 16 * k : 0
             ZStack {
                 Canvas { ctx, _ in
-                    let o = CGPoint(x: c.x + room, y: c.y + room)
-                    for i in 0..<12 {
-                        let p = Dial.point(Double(i) * 30, radius: 62 * k, around: o)
-                        let done = i < laps
-                        let d = (done ? 4 : 2.5) * k
-                        DialInk.dot(&ctx, at: p, radius: d, color: done ? color : Palette.wash(0.14), lit: done)
-                    }
-                    switch face {
-                    case .arc:
-                        DialInk.track(&ctx, center: o, radius: r, width: w)
-                        DialInk.arc(&ctx, center: o, radius: r, from: 0, sweep: Double(rest) * 6, color: color, width: w)
-                    case .meter, .stopwatch:
-                        let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
-                        var p = RingPainter(size: .dial, center: o, r: r, w: w, ink: ink, bloom: SkyTime.bloom)
-                        p.flatTrack = Palette.wash(0.22)
-                        let t = ArcTheme.current.colors
-                        if face == .meter {
-                            p.limit(&ctx, used: Double(rest) / 60, lit: true, colors: .of(t.kind(.limit), ink: ink))
-                        } else {
-                            p.blockNow(&ctx, left: Double(rest) / 60, colors: .of(t.accent, ink: ink))
-                        }
-                    }
+                    drawRing(&ctx, center: CGPoint(x: c.x + room, y: c.y + room), r: r, w: w, k: k)
                 }
                 .frame(width: s + 2 * room, height: s + 2 * room)
                 .padding(-room)
@@ -482,6 +461,32 @@ struct TimerDial<Center: View>: View {
         .frame(maxWidth: 250)
         .frame(maxWidth: .infinity)
         .sensoryFeedback(.selection, trigger: value)
+    }
+
+    /// The ring around `o`: a dot for each hour, lit for the hours past, then this hour's minutes as an arc, a meter
+    /// or Block now's stopwatch.
+    private func drawRing(_ ctx: inout GraphicsContext, center o: CGPoint, r: CGFloat, w: CGFloat, k: CGFloat) {
+        for i in 0..<12 {
+            let p = Dial.point(Double(i) * 30, radius: 62 * k, around: o)
+            let done = i < laps
+            let d = (done ? 4 : 2.5) * k
+            DialInk.dot(&ctx, at: p, radius: d, color: done ? color : Palette.wash(0.14), lit: done)
+        }
+        switch face {
+        case .arc:
+            DialInk.track(&ctx, center: o, radius: r, width: w)
+            DialInk.arc(&ctx, center: o, radius: r, from: 0, sweep: Double(rest) * 6, color: color, width: w)
+        case .meter, .stopwatch:
+            let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+            var p = RingPainter(size: .dial, center: o, r: r, w: w, ink: ink, bloom: SkyTime.bloom)
+            p.flatTrack = Palette.wash(0.22)
+            let t = ArcTheme.current.colors
+            if face == .meter {
+                p.limit(&ctx, used: Double(rest) / 60, lit: true, colors: .of(t.kind(.limit), ink: ink))
+            } else {
+                p.blockNow(&ctx, left: Double(rest) / 60, colors: .of(t.accent, ink: ink))
+            }
+        }
     }
 
     private func dragGesture(center c: CGPoint) -> some Gesture {
