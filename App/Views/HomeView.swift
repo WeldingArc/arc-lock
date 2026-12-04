@@ -45,7 +45,7 @@ struct HomeTab: View {
                     }
                     ForEach(Array(blocking.enumerated()), id: \.offset) { _, b in
                         Button { if let r = b.rule { editing = .edit(r.id) } else { openBlockNow() } } label: {
-                            HomeRow(ring: b.rule.map(ring) ?? .session,
+                            HomeRow(ring: b.rule.map { ring($0, until: b.until) } ?? sessionRing,
                                     name: { if let r = b.rule { BlockName(rule: r) } else { Text("Block now") } },
                                     detail: blockingText(b), trailing: nil, lit: true)
                         }
@@ -160,14 +160,25 @@ struct HomeTab: View {
         return out
     }
 
-    private func ring(_ r: Rule) -> MiniRing.Style {
+    /// A row's ring (direction A). `until`: when a block that's locking now opens (a time-out's break left).
+    private func ring(_ r: Rule, until: Date? = nil) -> MiniRing.Style {
         switch r.plan.kind {
-        case .schedule: .schedule(start: r.plan.start.minutes, length: ScheduleMath.length(r.plan.start, r.plan.end))
+        case .schedule:
+            .schedule(start: r.plan.start.minutes, length: ScheduleMath.length(r.plan.start, r.plan.end), now: minute(of: model.now))
         case .limit:
             if case .reached = model.status(r) { .limit(used: 1) } else { .limit(used: Double(model.usageLevel(r)) / 10) }
-        case .timeout: .timeout(use: r.plan.limitMinutes, pause: r.plan.breakMinutes)
+        case .timeout:
+            .timeout(use: r.plan.limitMinutes, pause: r.plan.breakMinutes, progress: Double(model.usageLevel(r)) / 10,
+                     breakLeft: until.map { min(1, max(0, $0.timeIntervalSince(model.now)) / Double(max(r.plan.breakMinutes, 1) * 60)) })
         case .place: .place
         }
+    }
+
+    /// Block now's row: its stopwatch, with the time left of its length.
+    private var sessionRing: MiniRing.Style {
+        guard let s = model.activeSession else { return .session(left: 1) }
+        let total = s.endsAt.timeIntervalSince(s.startedAt), left = s.endsAt.timeIntervalSince(model.now)
+        return .session(left: total > 0 ? min(1, max(0, left / total)) : 1)
     }
 
     private func blockingText(_ b: (name: String, until: Date, kind: RuleKind?, rule: Rule?)) -> String {

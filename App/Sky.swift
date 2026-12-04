@@ -634,8 +634,10 @@ struct PlaceGlow: View {
         Canvas { ctx, _ in
             let r = hypot(edge.x - pin.x, edge.y - pin.y)
             guard r > 2 else { return }
-            Holo.light(&ctx, Dial.arc(around: pin, radius: r, from: 0, sweep: 360), color: color, width: 7, center: pin)
-            Holo.star(&ctx, at: pin, radius: 4, color: color)
+            // direction A: the place's boundary as dotted light (dots spaced as on a 280-point dial), a point at the pin
+            let p = RingPainter(size: .dial, center: pin, r: r, w: 16, ink: .light, bloom: SkyTime.bloom)
+            p.place(&ctx, there: true, colors: .of(ArcTheme.current.colors.kind(.place), ink: .light),
+                    dots: max(12, Int((2 * .pi * r / 10.8).rounded())))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

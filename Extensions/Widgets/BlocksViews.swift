@@ -82,13 +82,11 @@ struct WidgetLead: View {
     let date: Date
     let c: WidgetPalette
     private let size: CGFloat = 86
-    private let line: CGFloat = 6
 
     var body: some View {
         VStack(spacing: 7) {
             ZStack {
-                WidgetTrack(c: c, line: line)
-                ring
+                face
                 center.padding(12)
             }
             .frame(width: size, height: size)
@@ -101,77 +99,63 @@ struct WidgetLead: View {
         .multilineTextAlignment(.center)
     }
 
-    // MARK: ring
+    // MARK: ring (direction A: one instrument per kind, Extensions/Widgets/RingFaces.swift)
 
-    @ViewBuilder private var ring: some View {
-        if let row {
-            switch row.left {
-            case .until(let end) where row.kind == .schedule && row.since != nil:
-                dayArc(from: row.since!, to: end, color: crossesMidnight(row.since!, end) ? c.accentDark : c.accent)
-                nowDot
-            case .until(let end):
-                if let since = row.since, end > since {
-                    arc(0, CGFloat(min(1, max(0, end.timeIntervalSince(date) / end.timeIntervalSince(since)))),
-                        color: c.kind(row.kind, blocking: true))
-                }
-            case .untilYouLeave:
-                if c.sky {
-                    WidgetLight(shape: Circle(), color: c.sage, line: line - 2, dash: [2, 7])
-                } else {
-                    Circle().stroke(c.sage, style: StrokeStyle(lineWidth: line - 2, lineCap: .round, dash: [2, 7]))
-                        .widgetAccentable()
-                }
-            case .minutesLeft:
-                arc(0, CGFloat(row.used) / 10, color: c.rose)
-            case .breakIn:
-                let split = row.stretch.map { CGFloat($0.use) / CGFloat(max(1, $0.use + $0.rest)) } ?? 1
-                arc(0, split - 0.015, color: c.sage.opacity(0.28), lit: false)
-                arc(0, (split - 0.015) * CGFloat(row.used) / 10, color: c.sage)
-                if split < 1 { arc(split + 0.015, 0.985, color: c.accent.opacity(0.45), lit: false) }
-            case .startsAt:
-                EmptyView()
-            }
+    @Environment(\.widgetRenderingMode) private var mode
+
+    /// The first row's ring. Tinted and clear Home Screens: white lines without glow (the system tints them).
+    private var face: some View {
+        let room: CGFloat = 14      // the light and Block now's crown reach past the 86 points
+        return Canvas { ctx, sz in
+            let ink: RingPainter.Ink = mode != .fullColor ? .mono : c.sky ? .light : .flat
+            var p = RingPainter(size: .widget, center: CGPoint(x: sz.width / 2, y: sz.height / 2), r: 40, w: 6, ink: ink)
+            p.flatTrack = c.track
+            p.flatInk = c.ink
+            draw(&ctx, p, ink)
+        }
+        .frame(width: size + 2 * room, height: size + 2 * room)
+        .padding(-room)
+        .widgetAccentable()
+    }
+
+    private func draw(_ ctx: inout GraphicsContext, _ p: RingPainter, _ ink: RingPainter.Ink) {
+        guard let row else { return }
+        let t = c.colors
+        func colors(_ hex: UInt32) -> RingPainter.Colors { .of(hex, ink: ink) }
+        switch row.left {
+        case .until(let end) where row.kind == .schedule && row.since != nil:
+            let since = row.since!
+            p.schedule(&ctx, start: minuteOfDay(since), length: Int(end.timeIntervalSince(since) / 60), now: Double(minuteOfDay(date)),
+                       lit: true, day: SkyMix.at(date, in: .current).sunUp, colors: colors(t.kind(.schedule)), overnight: colors(t.accentDark))
+        case .until(let end) where row.kind == .timeout:
+            // on a break: the slot fills with the break still to go
+            let length = row.since.map { end.timeIntervalSince($0) } ?? 600
+            let left = min(1, max(0, end.timeIntervalSince(date) / max(length, 60)))
+            let pause = max(1, Int((length / 60).rounded()))
+            p.timeout(&ctx, use: row.stretch?.use ?? pause * 2, pause: row.stretch?.rest ?? pause, progress: 1, breakLeft: left,
+                      colors: colors(t.kind(.timeout)))
+        case .until where row.kind == .limit:
+            p.limit(&ctx, used: 1, lit: true, colors: colors(t.kind(.limit)))
+        case .until(let end):
+            // Block now (and anything else holding until a set time): a stopwatch running back to 12
+            let left = row.since.map { end > $0 ? end.timeIntervalSince(date) / end.timeIntervalSince($0) : 1 } ?? 1
+            p.blockNow(&ctx, left: min(1, max(0, left)), colors: colors(t.accent))
+        case .untilYouLeave:
+            p.place(&ctx, there: true, colors: colors(t.kind(.place)))
+        case .minutesLeft:
+            p.limit(&ctx, used: Double(row.used) / 10, lit: false, colors: colors(t.kind(.limit)))
+        case .breakIn:
+            p.timeout(&ctx, use: row.stretch?.use ?? 20, pause: row.stretch?.rest ?? 10, progress: Double(row.used) / 10,
+                      breakLeft: nil, colors: colors(t.kind(.timeout)))
+        case .startsAt:
+            break
         }
     }
 
-    /// `lit`: false for the faint parts (a time-out's use still to come, its break), etched in Sky rather than lit.
-    @ViewBuilder private func arc(_ from: CGFloat, _ to: CGFloat, color: Color, lit: Bool = true) -> some View {
-        let part = Circle().trim(from: max(0, from), to: max(max(0, from), min(1, to)))
-        if c.sky && lit {
-            WidgetLight(shape: part, color: color, line: line).rotationEffect(.degrees(-90))
-        } else if c.sky {
-            part.stroke(color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round)).rotationEffect(.degrees(-90)).widgetAccentable()
-        } else {
-            part.stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .widgetAccentable()
-        }
-    }
-
-    /// A window on a 24-hour ring, midnight at the top.
-    @ViewBuilder private func dayArc(from start: Date, to end: Date, color: Color) -> some View {
-        let a = dayFraction(start), b = dayFraction(end)
-        if b >= a {
-            arc(a, b, color: color)
-        } else {
-            arc(a, 1, color: color)
-            arc(0, b, color: color)
-        }
-    }
-
-    private var nowDot: some View {
-        let angle = Angle.degrees(dayFraction(date) * 360 - 90)
-        let r = c.sky ? size / 2 : (size - line) / 2      // Sky: on the hairline's middle
-        return Circle().fill(c.ink).frame(width: line + 3, height: line + 3)
-            .offset(x: r * CGFloat(cos(angle.radians)), y: r * CGFloat(sin(angle.radians)))
-    }
-
-    private func dayFraction(_ d: Date) -> Double {
+    private func minuteOfDay(_ d: Date) -> Int {
         let p = Calendar.current.dateComponents([.hour, .minute], from: d)
-        return Double((p.hour ?? 0) * 60 + (p.minute ?? 0)) / 1440
+        return (p.hour ?? 0) * 60 + (p.minute ?? 0)
     }
-
-    private func crossesMidnight(_ a: Date, _ b: Date) -> Bool { !Calendar.current.isDate(a, inSameDayAs: b) }
 
     // MARK: text
 
@@ -188,7 +172,7 @@ struct WidgetLead: View {
             Text(at, style: .time)
                 .font(c.number(17, .light)).foregroundStyle(c.muted).minimumScaleFactor(0.6).lineLimit(1)
         case .untilYouLeave:
-            Image(systemName: "mappin.and.ellipse").font(.system(size: 22, weight: .light)).foregroundStyle(c.sage)
+            EmptyView()     // the ring's middle point is the place (direction A)
         case .minutesLeft(let n):
             number(n, unit: "min left")
         case .breakIn(let n):
@@ -292,7 +276,10 @@ struct WidgetPalette {
     let night, track, ink, muted, accent, accentDark, sage, rose: Color
     /// The Sky look.
     let sky: Bool
+    /// The theme's colors as values (the ring faces look up Sky's light for them).
+    let colors: ThemeColors
     init(_ t: ThemeColors, sky: Bool = false) {
+        colors = t
         night = Color(rgb: t.night); track = Color(rgb: t.cardHi); ink = Color(rgb: t.ink); muted = Color(rgb: t.muted)
         accent = Color(rgb: t.accent); accentDark = Color(rgb: t.accentDark); sage = Color(rgb: t.sage)
         rose = Color(rgb: t.rose)

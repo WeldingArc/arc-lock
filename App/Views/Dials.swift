@@ -400,11 +400,16 @@ extension TimeOfDay {
 /// A length on a timer ring: one turn is 60 minutes, and a dot inside fills for every full hour (up to 12). Drag the
 /// knob or the colored arc; the middle shows the number (the screen around it lets it be typed).
 struct TimerDial<Center: View>: View {
+    /// The ring's instrument (direction A): today's arc (lengths), a daily limit's meter of minute ticks, or Block now's
+    /// stopwatch with its crown at 12.
+    enum Face { case arc, meter, stopwatch }
+
     @Binding var value: Int
     let range: ClosedRange<Int>
     /// Drag steps (typing and −/+ have their own).
     let step: Int
     var color: Color = Palette.brass
+    var face: Face = .arc
     var readOnly = false
     /// What VoiceOver calls it ("Daily time").
     let label: LocalizedStringKey
@@ -430,8 +435,21 @@ struct TimerDial<Center: View>: View {
                         let d = (done ? 4 : 2.5) * k
                         DialInk.dot(&ctx, at: p, radius: d, color: done ? color : Palette.wash(0.14), lit: done)
                     }
-                    DialInk.track(&ctx, center: c, radius: r, width: w)
-                    DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: Double(rest) * 6, color: color, width: w)
+                    switch face {
+                    case .arc:
+                        DialInk.track(&ctx, center: c, radius: r, width: w)
+                        DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: Double(rest) * 6, color: color, width: w)
+                    case .meter, .stopwatch:
+                        let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+                        var p = RingPainter(size: .dial, center: c, r: r, w: w, ink: ink, bloom: SkyTime.bloom)
+                        p.flatTrack = Palette.track
+                        let t = ArcTheme.current.colors
+                        if face == .meter {
+                            p.limit(&ctx, used: Double(rest) / 60, lit: true, colors: .of(t.kind(.limit), ink: ink))
+                        } else {
+                            p.blockNow(&ctx, left: Double(rest) / 60, colors: .of(t.accent, ink: ink))
+                        }
+                    }
                 }
                 // VoiceOver: the ring is one adjustable element (swipe up or down to change it)
                 .accessibilityElement()
@@ -559,60 +577,51 @@ struct DaysDial<Center: View>: View {
 
 // MARK: - Small rings at the start of rows
 
-/// A 40-point ring for a row: a schedule's hours, how much of a limit is used, a time-out's use and break, a place's
-/// circle, or a lock for Block now.
+/// A 40-point ring for a row, one instrument per kind (direction A, Extensions/Widgets/RingFaces.swift): a schedule's
+/// window of hours with the sun or moon for now, a daily limit's meter of ticks, a time-out's use line and break slot,
+/// a place's dotted boundary, Block now's stopwatch with its crown.
 struct MiniRing: View {
     enum Style {
-        case schedule(start: Int, length: Int)
+        /// `now`: minutes since midnight, for the sun or moon on the ring (nil: none).
+        case schedule(start: Int, length: Int, now: Double? = nil)
         /// `used` 0...1 (nil: not known yet).
         case limit(used: Double?)
-        case timeout(use: Int, pause: Int)
+        /// `progress` 0...1 of the use counted; `breakLeft` 0...1 of the break still to go (on a break).
+        case timeout(use: Int, pause: Int, progress: Double = 0, breakLeft: Double? = nil)
         case place
-        case session
+        /// Block now: `left` 0...1 of its length.
+        case session(left: Double)
     }
     let style: Style
     var size: CGFloat = 40
-    /// Sky: the block is locking now, so its ring is lit; otherwise an etched line.
+    /// The block is locking now: its ring is lit; otherwise etched.
     var lit = false
 
     var body: some View {
-        // Sky: the canvas reaches past the ring's 40 points, so the glow fades out instead of stopping at a square edge
-        let room: CGFloat = Palette.isSky ? size * 0.3 : 0
+        // the canvas reaches past the ring's 40 points: Sky's light fades out instead of stopping at a square edge, and
+        // Block now's crown stands above the ring
+        let room: CGFloat = Palette.isSky ? size * 0.3 : size * 0.15
         Canvas { ctx, sz in
-            let k = size / 40, c = CGPoint(x: sz.width / 2, y: sz.height / 2), r = 15 * k, w = 5 * k
-            let circle = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            let k = size / 40, c = CGPoint(x: sz.width / 2, y: sz.height / 2)
+            let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+            var p = RingPainter(size: .row, center: c, r: 15 * k, w: 5 * k, ink: ink)
+            p.flatTrack = Palette.track
+            p.flatInk = Palette.ink
+            let t = ArcTheme.current.colors
+            func colors(_ hex: UInt32) -> RingPainter.Colors { .of(hex, ink: ink) }
             switch style {
-            case .schedule(let start, let length):
-                DialInk.track(&ctx, center: c, radius: r, width: w)
-                let overnight = start + length > 1440
-                DialInk.arc(&ctx, center: c, radius: r, from: Double(start) / 4, sweep: Double(length) / 4,
-                            color: overnight ? Palette.overnight : Palette.kind(.schedule), width: w, bloom: false, etched: !lit)
+            case .schedule(let start, let length, let now):
+                p.schedule(&ctx, start: start, length: length, now: now, lit: lit, day: SkyMix.at(SkyTime.clock, in: .current).sunUp,
+                           colors: colors(t.kind(.schedule)), overnight: colors(t.accentDark))
             case .limit(let used):
-                DialInk.track(&ctx, center: c, radius: r, width: w)
-                if let used { DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: min(max(used, 0), 1) * 360,
-                                          color: Palette.kind(.limit), width: w, bloom: false, etched: !lit) }
-            case .timeout(let use, let pause):
-                let total = Double(max(use + pause, 1))
-                DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: Double(use) / total * 360, color: Palette.kind(.timeout), width: w, bloom: false, etched: !lit)
-                DialInk.arc(&ctx, center: c, radius: r, from: Double(use) / total * 360, sweep: Double(pause) / total * 360,
-                            color: Palette.brass, width: w, bloom: false, etched: !lit)
+                p.limit(&ctx, used: used ?? 0, lit: lit, colors: colors(t.kind(.limit)))
+            case .timeout(let use, let pause, let progress, let breakLeft):
+                p.timeout(&ctx, use: use, pause: pause, progress: progress, breakLeft: lit ? (breakLeft ?? 1) : nil,
+                          colors: colors(t.kind(.timeout)))
             case .place:
-                if Palette.isSky {
-                    DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: 360, color: Palette.kind(.place), width: w * 0.7, bloom: false, etched: !lit)
-                    if lit { Holo.star(&ctx, at: c, radius: 4 * k, color: Palette.kind(.place)) } else {
-                        ctx.fill(Path(ellipseIn: CGRect(x: c.x - 3 * k, y: c.y - 3 * k, width: 6 * k, height: 6 * k)), with: .color(Palette.kind(.place)))
-                    }
-                } else {
-                    ctx.stroke(circle, with: .color(Palette.kind(.place)), style: StrokeStyle(lineWidth: 2 * k, dash: [3 * k, 3 * k]))
-                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - 4 * k, y: c.y - 4 * k, width: 8 * k, height: 8 * k)), with: .color(Palette.kind(.place)))
-                }
-            case .session:
-                break
-            }
-        }
-        .overlay {
-            if case .session = style {
-                Image(systemName: "lock").font(.system(size: size * 0.45, weight: .regular)).foregroundStyle(Palette.brass)
+                p.place(&ctx, there: lit, colors: colors(t.kind(.place)))
+            case .session(let left):
+                p.blockNow(&ctx, left: left, colors: colors(t.accent))
             }
         }
         .frame(width: size + 2 * room, height: size + 2 * room)

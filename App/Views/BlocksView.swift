@@ -236,9 +236,9 @@ struct NewBlockSheet: View {
 
     static func sample(_ kind: RuleKind) -> MiniRing.Style {
         switch kind {
-        case .schedule: .schedule(start: 9 * 60, length: 8 * 60)
+        case .schedule: .schedule(start: 9 * 60, length: 8 * 60, now: 7 * 60)      // the sun at 7 AM, outside its hours
         case .limit: .limit(used: 0.6)
-        case .timeout: .timeout(use: 20, pause: 10)
+        case .timeout: .timeout(use: 20, pause: 10, progress: 0.6)
         case .place: .place
         }
     }

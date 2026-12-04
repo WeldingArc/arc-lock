@@ -53,7 +53,7 @@ struct BlockNowSheet: View {
                         }
                         WebsitesCard(domains: $domains, newDomain: $newDomain, error: $domainError,
                                      note: String(localized: "Blocked in Safari and every other browser while Block now runs."))
-                        TimerDial(value: $minutes, range: Limits.sessionMinutes, step: 15, color: Palette.brass, label: "Block now length") {
+                        TimerDial(value: $minutes, range: Limits.sessionMinutes, step: 15, color: Palette.brass, face: .stopwatch, label: "Block now length") {
                             DialNumberButton(minutes: minutes, sub: "from now", typing: typing, label: "Block now length") { typing.toggle() }
                         }
                         .padding(.top, 4)

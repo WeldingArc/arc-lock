@@ -68,7 +68,7 @@ struct WidgetGallery: View {
     /// Screen time: under yesterday, over it, a first week counting since this afternoon, off, paused; then the first
     /// full week (last week counted from its Friday), the first full day, and 10 hours over (the longest line).
     static var screenTime: [ScreenTimeEntry] {
-        let now = Date()
+        let now = SkyTime.clock      // the demo's clock (-skyTime for a sun or a moon)
         let t = ArcTheme.current
         let days = Calendar.current.veryShortStandaloneWeekdaySymbols
         func snap(_ today: Int, _ before: Int?, yesterday: Int?, since: Date? = nil, week: Int, lastWeek: Int?,
@@ -106,7 +106,7 @@ struct WidgetGallery: View {
     }
 
     static var samples: [BlocksEntry] {
-        let now = Date()
+        let now = SkyTime.clock      // the demo's clock (-skyTime for a sun or a moon)
         func at(_ minutes: Double) -> Date { now.addingTimeInterval(minutes * 60) }
         let t = ArcTheme.current
         let midnight = Calendar.current.startOfDay(for: now).addingTimeInterval(86400)

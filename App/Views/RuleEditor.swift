@@ -447,7 +447,7 @@ struct RuleEditor: View {
     // MARK: daily limit
 
     @ViewBuilder private var limitControls: some View {
-        TimerDial(value: $plan.limitMinutes, range: Limits.limitMinutes, step: 5, color: color, readOnly: readOnly, label: "Daily time") {
+        TimerDial(value: $plan.limitMinutes, range: Limits.limitMinutes, step: 5, color: color, face: .meter, readOnly: readOnly, label: "Daily time") {
             DialNumberButton(minutes: plan.limitMinutes, sub: "a day", typing: typing == .limit, readOnly: readOnly, label: "Daily time") {
                 typing = typing == .limit ? nil : .limit
             }
@@ -515,11 +515,14 @@ struct RuleEditor: View {
                 // Sky: the canvas reaches past the ring, so its glow fades out instead of stopping at a square edge
                 let room: CGFloat = Palette.isSky ? 24 : 0
                 Canvas { ctx, size in
+                    // one round (direction A): the use as an etched line, the break as a slot filled with light (it's
+                    // the locked part)
                     let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2 - 10 - room
-                    let total = Double(max(plan.limitMinutes + plan.breakMinutes, 1))
-                    let use = Double(plan.limitMinutes) / total * 360
-                    DialInk.arc(&ctx, center: c, radius: r, from: 0, sweep: use, color: color, width: 16)
-                    DialInk.arc(&ctx, center: c, radius: r, from: use, sweep: 360 - use, color: Palette.brass, width: 16)
+                    let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+                    var p = RingPainter(size: .dial, center: c, r: r, w: 16, ink: ink, bloom: SkyTime.bloom)
+                    p.flatTrack = Palette.track
+                    p.timeout(&ctx, use: plan.limitMinutes, pause: plan.breakMinutes, progress: 0, breakLeft: nil,
+                              colors: .of(ArcTheme.current.colors.kind(.timeout), ink: ink))
                 }
                 .padding(-room)
                 VStack(spacing: 0) {
@@ -539,7 +542,7 @@ struct RuleEditor: View {
         TappableSentence(template: String(localized: "After %1$@ on %2$@, take a %3$@ break. Resets at %4$@."), tokens: [
             .init(text: minutesText(plan.limitMinutes), color: color, label: "Use time", enabled: !readOnly) { sub = .use },
             .init(text: appsWords, color: Palette.ink, label: "Apps") { showPicker = true },
-            .init(text: minutesText(plan.breakMinutes), color: Palette.brass, label: "Break", enabled: !readOnly) { sub = .pause },
+            .init(text: minutesText(plan.breakMinutes), color: color, label: "Break", enabled: !readOnly) { sub = .pause },
             .init(text: resetText, color: Palette.ink, label: "Resets at", enabled: !readOnly) { sub = .reset },
         ])
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -910,7 +913,7 @@ struct RuleEditor: View {
         case .pause:
             LengthSheet(title: "Break length", sub: "break", range: Limits.breakMinutes, dragStep: 1,
                         stepUp: { $0 >= 60 ? 15 : ($0 >= 10 ? 5 : 1) }, stepDown: { $0 > 60 ? 15 : ($0 > 10 ? 5 : 1) },
-                        presets: [5, 10, 15, 20, 30], color: Palette.brass, initial: plan.breakMinutes) { plan.breakMinutes = $0 }
+                        presets: [5, 10, 15, 20, 30], color: Palette.kind(.timeout), initial: plan.breakMinutes) { plan.breakMinutes = $0 }
         case .lasts:
             LengthSheet(title: "Lasts", sub: "after you arrive", range: Limits.placeMinutes, dragStep: 15,
                         stepUp: { _ in 15 }, stepDown: { _ in 15 },
