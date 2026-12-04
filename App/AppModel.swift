@@ -214,7 +214,7 @@ final class AppModel: ObservableObject {
     /// Every block keeps a monitor and a store slot; iOS allows an app 20 monitors, so Arc Lock keeps up to 18 blocks.
     var canAddRule: Bool { canAdd(.limit) }
     func canAdd(_ kind: RuleKind) -> Bool {
-        Capacity.fits(state.rules.map(\.plan) + [RulePlan(kind: kind)], reserved: state.unreadRules.count)
+        Capacity.fits(state.rules.map(\.plan) + [RulePlan(kind: kind)], reserved: state.unreadRules.count, tracker: UsageTracker.takesRoom(state))
     }
 
     /// Blocks holding something right now, soonest end first. A place block running until you leave has no end:
@@ -337,11 +337,19 @@ final class AppModel: ObservableObject {
             if let sess = st.session { st.session?.selection = fresh(sess.selection) }
             if let last = st.lastSessionSelection { st.lastSessionSelection = fresh(last) }
         }
+        // the widgets' screen time too, registered again with them
+        if UsageTracker.isOn {
+            ScreenTimeWork.monitors({
+                do { try UsageTracker.renew(fresh) } catch { return [error] }
+                return []
+            })
+        }
     }
 
     /// Coming back to the app: re-check everything and ask iOS for fresh usage minutes.
     func didBecomeActive() {
         reportEpoch += 1
+        if !demo { UsageTracker.prune() }       // also without Screen Time access, when no monitor callback runs
         refresh()
         if !demo { PlaceWatcher.shared.recheck() }
     }
@@ -539,13 +547,15 @@ final class AppModel: ObservableObject {
                 return .refused(String(localized: "Together your schedules would leave less than an hour a day free. Keep a free hour, so you can always open Arc Lock and change them."))
             }
         }
-        // a change waiting for its reset counts too, if it needs more of iOS's monitors than the running version
-        let others = state.rules.filter { $0.id != id }.map { r -> RulePlan in
-            guard let p = r.pending?.plan, Capacity.activities(for: [p]) > Capacity.activities(for: [r.plan]) else { return r.plan }
-            return p
-        }
-        guard Capacity.fits(others + [plan], reserved: id == nil ? state.unreadRules.count : 0) else {
-            return .refused(String(localized: "iOS lets one app watch only so many blocks: up to \(Capacity.maxRules), and a time-out counts as two. Delete one first."))
+        // a change waiting for its reset counts too, if it needs more of iOS's monitors than the running version; the
+        // widgets' screen time only while it holds a monitor (paused, it gives way: no change is refused for it)
+        let others = Capacity.plans(state.rules.filter { $0.id != id })
+        let reserved = id == nil ? state.unreadRules.count : 0, tracker = UsageTracker.takesRoom(state)
+        guard Capacity.fits(others + [plan], reserved: reserved, tracker: tracker) else {
+            if tracker, Capacity.fits(others + [plan], reserved: reserved) {
+                return .refused(String(localized: "With screen time in widgets on, there can be up to \(Capacity.maxBlocks(tracker: true)) blocks, and a time-out counts as two. Delete one, or turn off screen time in widgets in Settings."))
+            }
+            return .refused(String(localized: "iOS lets one app watch only so many blocks: up to \(Capacity.maxBlocks(tracker: false)), and a time-out counts as two. Delete one first."))
         }
         if plan.kind == .place {
             let elsewhere = state.rules.filter { $0.id != id && $0.plan.kind == .place }.reduce(0) { $0 + $1.plan.places.count }

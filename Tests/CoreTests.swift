@@ -816,6 +816,92 @@ struct CoreTests {
 
         UpgradeFixtureTests.run()
 
+        // MARK: screen time for the widgets (UsageSteps, UsageLog, the tracker's monitor)
+        check(UsageSteps.all.count == 192 && UsageSteps.all.first == 5 && UsageSteps.all.last == 960, "192 steps of 5 min, up to 16 h")
+        check(UsageSteps.parse(UsageSteps.eventName(135, registration: 3)).map { [$0.registration, $0.minutes] } == [3, 135]
+              && UsageSteps.parse("limit") == nil && UsageSteps.parse("u.135") == nil && UsageSteps.parse("u3.x") == nil,
+              "step names carry their registration and round-trip; a rule's events (and unnumbered names) aren't steps")
+        var usage = UsageLog()
+        let registered = date("2026-10-13 14:00", seoul)                                  // a Tuesday
+        usage.begin(since: registered)
+        check(!usage.record(minutes: 60, since: registered, now: registered.addingTimeInterval(5)),
+              "an hour of use 5 s after registering is refused (iOS reports thresholds early)")
+        check(usage.record(minutes: 5, since: registered, now: registered.addingTimeInterval(6 * 60)), "5 min of use 6 min in: kept")
+        check(usage.record(minutes: 10, since: registered, now: registered.addingTimeInterval(20 * 60)), "10 min 20 min in: kept")
+        check(!usage.record(minutes: 30, since: registered, now: registered.addingTimeInterval(25 * 60)), "30 min of use 25 min in: refused")
+        check(usage.countingNowSince == registered, "counting now since 14:00")
+        let registeredAgain = date("2026-10-13 16:00", seoul)                                     // registered again: counts afresh
+        usage.begin(since: registeredAgain)
+        check(usage.spans.count == 1 && usage.countingNowSince == registered, "registered again while counting: one span goes on")
+        usage.record(minutes: 5, since: registeredAgain, now: registeredAgain.addingTimeInterval(10 * 60))
+        check(usage.minutes(on: registered, calendar: seoul) == 15, "a day is the sum of its segments (10 + 5)")
+        check(usage.minutes(on: registered, by: date("2026-10-13 15:00", seoul), calendar: seoul) == 10, "by 15:00: only the first segment's 10")
+        check(usage.countingSince(registered, calendar: seoul) == registered, "Tuesday counted from 14:00")
+        check(usage.today(date("2026-10-13 15:00", seoul), calendar: seoul).before == nil, "Monday wasn't counted: nothing to compare")
+        usage.record(minutes: 5, since: date("2026-10-14 00:00", seoul), now: date("2026-10-14 09:00", seoul))
+        let wednesday = usage.today(date("2026-10-14 15:30", seoul), calendar: seoul)
+        check(wednesday.now == 5 && wednesday.before == nil,
+              "Wednesday against a Tuesday counted only from 14:00: no comparison (uncounted isn't no use): \(wednesday)")
+        let thursday = usage.today(date("2026-10-15 15:30", seoul), calendar: seoul)
+        check(thursday.now == 0 && thursday.before == 5, "Thursday, nothing used yet, against Wednesday by 15:30 (5): \(thursday)")
+        check(usage.countingSince(date("2026-10-15 12:00", seoul), calendar: seoul) == date("2026-10-15 00:00", seoul),
+              "a day with no use at all is still counted from midnight")
+        let friday = usage.today(date("2026-10-16 10:00", seoul), calendar: seoul)
+        check(friday.now == 0 && friday.before == 0, "Friday against Thursday, counted all day with no use: 0 against 0: \(friday)")
+        usage.end(at: date("2026-10-16 12:00", seoul))                                    // paused Friday noon
+        check(usage.today(date("2026-10-16 15:00", seoul), calendar: seoul).before == nil && usage.countingNowSince == nil,
+              "paused today: no comparison, not counting now")
+        check(usage.countingSince(date("2026-10-17 12:00", seoul), calendar: seoul) == nil, "paused all Saturday: not counted")
+        usage.begin(since: date("2026-10-18 09:00", seoul))                               // room again Sunday 9:00
+        check(usage.spans.count == 2 && usage.countingSince(date("2026-10-18 12:00", seoul), calendar: seoul) == date("2026-10-18 09:00", seoul)
+              && usage.countingNowSince == date("2026-10-18 09:00", seoul),
+              "counting again from Sunday 9:00: \(usage.spans.count) spans")
+        check(usage.segments.allSatisfy { !$0.steps.isEmpty }, "a registration alone makes no segment (only steps do)")
+        usage.end(at: date("2026-10-18 09:00", seoul).addingTimeInterval(-60))            // an end before the start is clamped
+        check(usage.spans.last?.end == date("2026-10-18 09:00", seoul), "an end is never before its span's start")
+        usage.prune(before: date("2026-10-14 00:00", seoul))
+        check(usage.countingSince(registered, calendar: seoul) == nil && usage.minutes(on: date("2026-10-14 10:00", seoul), calendar: seoul) == 5
+              && usage.countingSince(date("2026-10-14 10:00", seoul), calendar: seoul) == date("2026-10-14 00:00", seoul),
+              "pruning forgets earlier days only")
+        let unspanned = try? JSONDecoder().decode(UsageLog.self, from: Data(#"{"segments":[]}"#.utf8))
+        check(unspanned != nil && unspanned?.spans.isEmpty == true, "a log saved without spans still reads")
+
+        // weeks: turned on mid-week (Wednesday 10:00), 30 min every day after
+        var weeks = UsageLog()
+        let on = date("2026-10-14 10:00", seoul)
+        weeks.begin(since: on)
+        for d in 14...31 {
+            let midnight = date("2026-10-\(d) 00:00", seoul)
+            weeks.record(minutes: 30, since: d == 14 ? on : midnight, now: date("2026-10-\(d) 10:41", seoul))
+        }
+        let second = date("2026-10-20 15:00", seoul), third = date("2026-10-27 15:00", seoul)
+        let secondIndex = seoul.dateComponents([.day], from: seoul.dateInterval(of: .weekOfYear, for: second)!.start, to: seoul.startOfDay(for: second)).day!
+        let w2 = weeks.week(second, calendar: seoul)
+        check(w2.total.now == 30 * (secondIndex + 1) && w2.total.before == nil,
+              "the second week against one counted only from Wednesday: no comparison: \(w2.total)")
+        check(w2.lastDays.compactMap { $0 }.count >= 4 && w2.lastDays.compactMap { $0 }.allSatisfy { $0 == 30 },
+              "last week's counted days still show: \(w2.lastDays)")
+        let w3 = weeks.week(third, calendar: seoul)
+        check(w3.total.before == w3.total.now && w3.total.now == 30 * (secondIndex + 1),
+              "the third week against the second, both counted from their start, by the same point: \(w3.total)")
+        check(w3.days.compactMap { $0 }.count == secondIndex + 1 && w3.lastDays.allSatisfy { $0 == 30 }, "per day: \(w3.days) / \(w3.lastDays)")
+        let firstWeek = weeks.week(date("2026-10-15 15:00", seoul), calendar: seoul)
+        check(firstWeek.total.before == nil && firstWeek.lastDays.allSatisfy { $0 == nil }, "the first week: nothing before it")
+
+        let seventeen = Array(repeating: RulePlan(kind: .schedule), count: 17)
+        check(Capacity.fits(seventeen + [RulePlan(kind: .schedule)]) && !Capacity.fits(seventeen + [RulePlan(kind: .schedule)], tracker: true),
+              "18 blocks fit, but only 17 while the screen-time tracker keeps a monitor")
+        check(Capacity.maxBlocks(tracker: true) == 17 && Capacity.maxBlocks(tracker: false) == 18, "max blocks 17 with the tracker, 18 without")
+        var tighter = RuleRecord<CoreJSON>(plan: RulePlan(kind: .limit), selection: .null)
+        tighter.pending = PendingChange(plan: RulePlan(kind: .timeout), selection: nil, effectiveAt: date("2026-10-15 00:00", seoul))
+        var looser = RuleRecord<CoreJSON>(plan: RulePlan(kind: .timeout), selection: .null)
+        looser.pending = PendingChange(plan: RulePlan(kind: .schedule), selection: nil, effectiveAt: date("2026-10-15 00:00", seoul))
+        check(Capacity.plans([tighter, looser]).map(\.kind) == [.timeout, .timeout],
+              "a change waiting for its reset counts if it needs more monitors, never if it needs fewer")
+        check(!Capacity.fits(Capacity.plans(Array(repeating: tighter, count: 1)) + Array(repeating: RulePlan(kind: .schedule), count: 16), tracker: true)
+              && Capacity.fits(Array(repeating: RulePlan(kind: .schedule), count: 17), tracker: true),
+              "16 schedules and a limit turning into a time-out leave no room for the tracker")
+
         print(failures == 0 ? "OK — \(checks) checks passed" : "\(failures) of \(checks) checks FAILED")
         exit(failures == 0 ? 0 : 1)
     }
