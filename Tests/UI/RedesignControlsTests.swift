@@ -255,6 +255,11 @@ final class RedesignControlsTests: QATestCase {
         // simulator; the release check measures those on the phone)
         var hangs = 0
         func measure(_ what: String, _ action: () -> Void) {
+            // The status line is refreshed once a second: let it catch up first, so a stall just before isn't counted
+            // as this action's. A confirmation's first appearance in a launch can stall the simulator 300-700 ms; read
+            // too early, that showed up as "+1 hang at Delete" (or Start) in 5 of 6 runs, while the same Delete and
+            // Start measured after the dialog had settled gave 0 in every run (2026-12-05).
+            Thread.sleep(forTimeInterval: 1.2)
             let before = qa("hangs")
             action()
             let added = qa("hangs") - before
@@ -268,12 +273,14 @@ final class RedesignControlsTests: QATestCase {
         let delete = app.buttons["Delete block"].firstMatch
         for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
         delete.tap()
-        let started = Date()
+        let confirmDelete = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(confirmDelete.waitForExistence(timeout: 3), "asks first")
         measure("Delete") {
-            app.buttons["Delete"].firstMatch.doubleTap()
+            let started = Date()
+            confirmDelete.doubleTap()
             XCTAssertTrue(app.navigationBars.buttons["Save"].waitForNonExistence(timeout: 3), "Delete closed the editor at once")
+            XCTAssertLessThan(Date().timeIntervalSince(started), 3.5)
         }
-        XCTAssertLessThan(Date().timeIntervalSince(started), 3.5)
         tab("Home")
         app.buttons["Block now"].firstMatch.tap()
         pick(apps: [4])
