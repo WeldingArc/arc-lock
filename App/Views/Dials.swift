@@ -193,7 +193,7 @@ struct HomeDial<Center: View>: View {
         }
         let p = Dial.point(now / 4, radius: r, around: c)
         if Palette.isSky {
-            Holo.now(&ctx, at: p, radius: 8 * k, minute: now)
+            Holo.now(&ctx, at: p, radius: 8 * k, day: SkyTime.shared.sunUp)
         } else {
             let dot = CGRect(x: p.x - 8 * k - 1.5, y: p.y - 8 * k - 1.5, width: 16 * k + 3, height: 16 * k + 3)
             ctx.fill(Path(ellipseIn: dot), with: .color(Palette.night))

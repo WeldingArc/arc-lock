@@ -37,22 +37,30 @@ extension EnvironmentValues {
     }
 }
 
-// MARK: - The photo
+// MARK: - The photos
 
-/// The sky photo, graded for legibility once and kept.
+/// The four sky photos (App/SkyTime.swift picks the mix), each graded for legibility once; the last three used are kept.
 @MainActor
 enum SkyArt {
-    /// The brightest the graded photo gets (relative luminance). White text needs a background of 0.18 or less for
-    /// 4.5:1; Sky's pale text colors (Shared/Themes.swift) need about 0.12. Measured on the first photo: its horizon
-    /// band reached 0.52, so without the grade white text failed over a third of the screen.
+    /// The brightest a graded photo gets (relative luminance). White text needs a background of 0.18 or less for 4.5:1;
+    /// Sky's pale text colors (Shared/Themes.swift) need about 0.12. Josh's day photo reaches 0.96 before the grade.
     static let maxLuminance = 0.115
 
-    static let image: UIImage = {
-        guard let photo = UIImage(named: "SkyBackground") else { return fallback }
-        return grade(photo) ?? photo
-    }()
+    private static var cache: [SkyScene: UIImage] = [:]
+    private static var recent: [SkyScene] = []
 
-    /// A plain dusk gradient, if the photo is missing.
+    static func image(_ scene: SkyScene) -> UIImage {
+        recent.removeAll { $0 == scene }
+        recent.append(scene)
+        if let made = cache[scene] { return made }
+        let made = UIImage(named: scene.asset).flatMap(grade) ?? fallback
+        cache[scene] = made
+        // at most two photos show at once: keep three, so the next fade doesn't wait for a grade
+        while recent.count > 3 { cache[recent.removeFirst()] = nil }
+        return made
+    }
+
+    /// A plain dusk gradient, if a photo is missing.
     private static var fallback: UIImage {
         let r = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 30))
         return r.image { c in
@@ -64,26 +72,40 @@ enum SkyArt {
         }
     }
 
-    /// Highlights compressed toward `maxLuminance` with a soft knee; hue and saturation kept (every channel of a pixel
-    /// is scaled by the same amount in linear light). Done with a 3D color lookup table on the GPU, once.
+    /// The grade: a smooth roll-off of the highlights fitted to this photo's own brightest point (Reinhard: L / (1 + bL),
+    /// so its brightest lands on `maxLuminance` and the shadows barely change), a little more color to make up for the
+    /// darker light, and a hard ceiling at `maxLuminance`. Hue is kept (each pixel's channels scale together in linear
+    /// light). The first grade, a hard knee, turned Josh's bright day and dawn photos into flat grey; this keeps their
+    /// clouds and color. Done with a 3D color lookup table on the GPU.
     private static func grade(_ photo: UIImage) -> UIImage? {
         guard let cg = photo.cgImage, let srgb = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let context = CIContext()
+        let input = CIImage(cgImage: cg)
+        let top = brightest(input, context)
+        let cap = maxLuminance
+        let b = top > cap ? (top / cap - 1) / top : 0
         let n = 33
         var cube = [Float](repeating: 0, count: n * n * n * 4)
         func lin(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
         func enc(_ v: Double) -> Double { v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - 0.055 }
-        let cap = maxLuminance, knee = maxLuminance * 0.45
+        func luma(_ r: Double, _ g: Double, _ bl: Double) -> Double { 0.2126 * r + 0.7152 * g + 0.0722 * bl }
         var i = 0
-        for b in 0..<n {
-            for g in 0..<n {
-                for r in 0..<n {
-                    let rl = lin(Double(r) / Double(n - 1)), gl = lin(Double(g) / Double(n - 1)), bl = lin(Double(b) / Double(n - 1))
-                    let l = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
-                    let lp = l <= knee ? l : knee + (cap - knee) * (1 - exp(-(l - knee) / (cap - knee)))
+        for bi in 0..<n {
+            for gi in 0..<n {
+                for ri in 0..<n {
+                    var r = lin(Double(ri) / Double(n - 1)), g = lin(Double(gi) / Double(n - 1)), bl = lin(Double(bi) / Double(n - 1))
+                    let l = luma(r, g, bl)
+                    let lp = min(l / (1 + b * l), cap)
                     let s = l > 1e-6 ? lp / l : 1
-                    cube[i] = Float(enc(min(rl * s, 1)))
-                    cube[i + 1] = Float(enc(min(gl * s, 1)))
-                    cube[i + 2] = Float(enc(min(bl * s, 1)))
+                    r *= s; g *= s; bl *= s
+                    // a quarter more color, then back under the ceiling
+                    let l2 = luma(r, g, bl)
+                    r = max(0, l2 + (r - l2) * 1.25); g = max(0, l2 + (g - l2) * 1.25); bl = max(0, l2 + (bl - l2) * 1.25)
+                    let l3 = luma(r, g, bl)
+                    if l3 > cap { let k = cap / l3; r *= k; g *= k; bl *= k }
+                    cube[i] = Float(enc(min(r, 1)))
+                    cube[i + 1] = Float(enc(min(g, 1)))
+                    cube[i + 2] = Float(enc(min(bl, 1)))
                     cube[i + 3] = 1
                     i += 4
                 }
@@ -93,32 +115,60 @@ enum SkyArt {
         f.cubeDimension = Float(n)
         f.cubeData = cube.withUnsafeBufferPointer { Data(buffer: $0) }
         f.colorSpace = srgb
-        f.inputImage = CIImage(cgImage: cg)
+        f.inputImage = input
         guard let out = f.outputImage,
-              let made = CIContext().createCGImage(out, from: out.extent, format: .RGBA8, colorSpace: srgb) else { return nil }
+              let made = context.createCGImage(out, from: out.extent, format: .RGBA8, colorSpace: srgb) else { return nil }
         return UIImage(cgImage: made, scale: photo.scale, orientation: photo.imageOrientation)
+    }
+
+    /// The photo's brightest relative luminance (read from a quarter-size copy; the grade's ceiling catches anything a
+    /// little brighter).
+    private static func brightest(_ image: CIImage, _ context: CIContext) -> Double {
+        let small = image.transformed(by: CGAffineTransform(scaleX: 0.25, y: 0.25))
+        let w = Int(small.extent.width), h = Int(small.extent.height)
+        guard w > 0, h > 0, let srgb = CGColorSpace(name: CGColorSpace.sRGB) else { return 1 }
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        context.render(small, toBitmap: &px, rowBytes: w * 4, bounds: small.extent, format: .RGBA8, colorSpace: srgb)
+        func lin(_ v: UInt8) -> Double { let x = Double(v) / 255; return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        var top = 0.0
+        for j in stride(from: 0, to: px.count, by: 4) {
+            top = max(top, 0.2126 * lin(px[j]) + 0.7152 * lin(px[j + 1]) + 0.0722 * lin(px[j + 2]))
+        }
+        return top
     }
 }
 
-/// The sky behind every screen. It stays put on screen: a sheet or a pushed page shows the same sky at the same place
-/// (a sheet a little darker, so it reads as a layer on top).
+/// The sky behind every screen: the scene (or two crossfading) for the time of day. It stays put on screen: a sheet or a
+/// pushed page shows the same sky at the same place (a sheet a little darker, so it reads as a layer on top).
 struct SkyBackground: View {
     /// A sheet's sky is this much darker, so it reads as a layer on top.
     static let sheetDim = 0.14
     var dim: Double = 0
+    @ObservedObject private var time = SkyTime.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { g in
             let at = g.frame(in: .global)
             let window = Self.windowSize ?? g.size
-            Image(uiImage: SkyArt.image)
-                .resizable()
-                .scaledToFill()
-                .frame(width: window.width, height: window.height)
-                .offset(x: -at.minX, y: -at.minY)
-                .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
-                .clipped()
-                .overlay { if dim > 0 { Color.black.opacity(dim) } }
+            ZStack {
+                Color(hex: 0x081426)      // under a fade
+                ForEach(time.mix.layers, id: \.scene) { layer in
+                    Image(uiImage: SkyArt.image(layer.scene))
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: window.width, height: window.height)
+                        .offset(x: -at.minX, y: -at.minY)
+                        .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                        .opacity(layer.opacity)
+                        .transition(.opacity)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height)
+            .clipped()
+            .overlay { if dim > 0 { Color.black.opacity(dim) } }
+            // a step you could see (opened hours later) fades; a minute's step during a crossfade doesn't
+            .animation(time.jumped && !reduceMotion ? .easeInOut(duration: 0.8) : nil, value: time.mix)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -323,7 +373,7 @@ enum Holo {
                 // bloom: the light spilling around the line
                 if bloom {
                     l.drawLayer { b in
-                        b.opacity = 0.42 * strength
+                        b.opacity = 0.42 * strength * SkyTime.bloom      // softer by day
                         b.addFilter(.blur(radius: w * 0.65))
                         b.stroke(path, with: .color(glow), style: StrokeStyle(lineWidth: w * 0.95, lineCap: cap))
                     }
@@ -353,9 +403,8 @@ enum Holo {
         }
     }
 
-    /// "Now" on the Home dial: a small sun by day, a crescent moon by night, travelling the ring.
-    static func now(_ ctx: inout GraphicsContext, at p: CGPoint, radius d: CGFloat, minute: Double) {
-        let day = minute >= 6 * 60 && minute < 18 * 60
+    /// "Now" on the Home dial: a small sun while the sun is up (SkyTime), a crescent moon otherwise, travelling the ring.
+    static func now(_ ctx: inout GraphicsContext, at p: CGPoint, radius d: CGFloat, day: Bool) {
         ctx.drawLayer { l in
             l.blendMode = .plusLighter
             l.drawLayer { b in
