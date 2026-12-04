@@ -2124,16 +2124,6 @@
         }
       }
     },
-    "Forest": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "포레스트"
-          }
-        }
-      }
-    },
     "Free, no account, no ads. Everything stays on this iPad.": {
       "localizations": {
         "ko": {
@@ -3441,16 +3431,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "장소"
-          }
-        }
-      }
-    },
-    "Plum": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "플럼"
           }
         }
       }

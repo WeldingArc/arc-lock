@@ -1,11 +1,12 @@
 // The looks (Settings › Appearance). The choice lives in the App Group so the block screen and the usage line
 // match the app. tools/make_phone_icon.swift draws the app icons and block-screen marks in the same colors.
-// Sky (sky-glass draft, 2026-12-04): a photo of the sky above the clouds behind every screen, Liquid Glass surfaces and
-// glowing dials (App/Theme.swift, App/Sky.swift). It has no app icon of its own.
+// Sky (2026-12-04): the sky above the clouds behind every screen, Liquid Glass surfaces and glowing dials (App/Theme.swift,
+// App/Sky.swift). It has no app icon of its own. 1.2.0 removed Forest and Plum (Josh, 2026-12-04: "Get rid of 2"): a
+// saved "forest" or "plum" no longer matches a case, so it loads as `standard` (Sky).
 import Foundation
 
 enum ArcTheme: String, CaseIterable, Identifiable, Sendable {
-    case sky, navy, graphite, forest, plum, paper
+    case sky, navy, graphite, paper
 
     static let key = "theme"
     var id: String { rawValue }
@@ -24,8 +25,6 @@ enum ArcTheme: String, CaseIterable, Identifiable, Sendable {
         case .sky: String(localized: "Sky")
         case .navy: String(localized: "Navy")
         case .graphite: String(localized: "Graphite")
-        case .forest: String(localized: "Forest")
-        case .plum: String(localized: "Plum")
         case .paper: String(localized: "Paper")
         }
     }
@@ -55,12 +54,6 @@ enum ArcTheme: String, CaseIterable, Identifiable, Sendable {
         case .graphite:
             ThemeColors(night: 0x111214, deep: 0x0B0C0D, card: 0x1A1C1F, cardHi: 0x222529, ink: 0xEDEDEB, muted: 0xA3A6AB,
                         faint: 0x898D92, accent: 0xC9CDD3, accentLight: 0xF2F4F7, accentDark: 0x8D939B, sage: 0x9DB8A8, rose: 0xD6A097)
-        case .forest:
-            ThemeColors(night: 0x0D1813, deep: 0x08110C, card: 0x14241C, cardHi: 0x1B2F25, ink: 0xE7ECE4, muted: 0x9EAEA3,
-                        faint: 0x87978C, accent: 0xA8CBA0, accentLight: 0xD3E8C9, accentDark: 0x6F9468, sage: 0x9FC3B5, rose: 0xD9A08F)
-        case .plum:
-            ThemeColors(night: 0x170F1C, deep: 0x100A14, card: 0x21162A, cardHi: 0x2A1D35, ink: 0xEFE6EA, muted: 0xAE9FB0,
-                        faint: 0x948697, accent: 0xE0A9A0, accentLight: 0xF4CFC8, accentDark: 0xA9726B, sage: 0x9FBFAE, rose: 0xE88C84)
         case .paper:
             ThemeColors(night: 0xF4F1EA, deep: 0xEAE6DC, card: 0xFFFFFF, cardHi: 0xFBF8F1, ink: 0x1E2433, muted: 0x5E6573,
                         faint: 0x666D7A, accent: 0x2F4A7A, accentLight: 0x4D6799, accentDark: 0x1D2F52, sage: 0x41775E, rose: 0xAC5244)

@@ -123,12 +123,12 @@ final class RedesignWalkTests: QATestCase {
     func testSettingsThemeAboutAndGuides() {
         launch()
         tab("Settings")
-        let forest = app.buttons["Forest"].firstMatch
-        XCTAssertTrue(forest.waitForExistence(timeout: 3))
-        forest.tap()
-        XCTAssertTrue(app.buttons["Forest"].firstMatch.waitForExistence(timeout: 3) && app.buttons["Forest"].firstMatch.isSelected,
-                      "Forest chosen, still on Settings")
-        attach("forest")
+        let graphite = app.buttons["Graphite"].firstMatch
+        XCTAssertTrue(graphite.waitForExistence(timeout: 3))
+        graphite.tap()
+        XCTAssertTrue(app.buttons["Graphite"].firstMatch.waitForExistence(timeout: 3) && app.buttons["Graphite"].firstMatch.isSelected,
+                      "Graphite chosen, still on Settings")
+        attach("graphite")
         app.buttons["Navy"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Navy"].firstMatch.waitForExistence(timeout: 3) && app.buttons["Navy"].firstMatch.isSelected, "Navy again")
         let heads = app.switches["Heads-up notifications"].firstMatch

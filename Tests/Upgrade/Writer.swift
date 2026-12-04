@@ -250,7 +250,7 @@ enum Worlds {
     /// Every kind of block in the middle of something, Wednesday 14:10.
     static let mixed = WorldSpec(name: "mixed", about: "schedules running, waiting, stopped and off; limits counting, used up, stopped and resting; time-outs mid-stretch, on a break and after End break; a strict Block now; theme Plum") { w in
         w.start(at: 9, 0)
-        ArcTheme.current = .plum
+        AppGroup.defaults.set("plum", forKey: ArcTheme.key)      // by name: 1.2.0 removed Plum (it loads as Sky there)
         w.save("schedule running strict", plan(.schedule, name: "Deep work", from: (14, 0), to: (16, 0), domains: ["example.com"]), apps: [1], webs: [1])
         w.save("schedule overnight weekdays", plan(.schedule, name: "Night", from: (22, 0), to: (7, 0), days: weekdays, strict: false), apps: [2])
         w.save("schedule stopped by hand", plan(.schedule, name: "Lunch", from: (13, 0), to: (15, 0), strict: false), apps: [3], cats: [1])

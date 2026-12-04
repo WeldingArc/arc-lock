@@ -22,6 +22,41 @@ struct ArcLockApp: App {
             .onChange(of: phase) { _, p in
                 if p == .active { model.didBecomeActive(); Task { await model.checkAccess() } }
             }
+            .task { await AppIcons.resetRemoved() }
+    }
+}
+
+/// The app icons this version has (Settings › Appearance › App icon). 1.2.0 removed the Forest and Plum looks with
+/// their icons (Josh, 2026-12-04).
+enum AppIcons {
+    /// Someone whose icon was removed by the update gets the main icon back, once, so iOS and Settings agree. (Never ask
+    /// for the primary icon by its name: on iOS 26.1 that stopped setAlternateIconName working until a restart, forum
+    /// 809474. nil means the primary icon.)
+    @MainActor static func resetRemoved() async {
+        // iOS cancels an icon change asked for while the app is still launching ("The operation was cancelled"): wait
+        // until it's active
+        for _ in 0..<40 where UIApplication.shared.applicationState != .active {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        try? await Task.sleep(for: .milliseconds(600))
+        let name = UIApplication.shared.alternateIconName
+        #if DEBUG
+        print("ARCLOCK icon at launch:", name ?? "primary")
+        if let wanted = UserDefaults.standard.string(forKey: "debugIcon") {
+            // `-debugIcon AppIcon-Graphite` (or `primary`): set an icon without the Settings screen, for update tests
+            UIApplication.shared.setAlternateIconName(wanted == "primary" ? nil : wanted) { error in
+                print("ARCLOCK set icon", wanted, error.map { "failed: \($0.localizedDescription)" } ?? "ok")
+            }
+            return
+        }
+        #endif
+        guard let name, UIApplication.shared.supportsAlternateIcons,
+              !ArcTheme.iconThemes.contains(where: { $0.iconName == name }) else { return }
+        UIApplication.shared.setAlternateIconName(nil) { error in
+            #if DEBUG
+            print("ARCLOCK reset removed icon", name, error.map { "failed: \($0.localizedDescription)" } ?? "ok")
+            #endif
+        }
     }
 }
 
