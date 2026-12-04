@@ -307,7 +307,6 @@ enum Monitoring {
         let center = DeviceActivityCenter()
         var errors: [Error] = []
         var wanted: [DeviceActivityName: (Rule, Plan)] = [:]
-        var rearmAfter: [Rule] = []
         for rule in state.rules where rule.plan.isOn && rule.plan.kind != .place {
             wanted[Names.activity(rule.id)] = (rule, plan(for: rule, now: now))
         }
@@ -321,9 +320,29 @@ enum Monitoring {
             $0.plan.isOn && $0.plan.kind == .place && PlaceRules.isRunning(PlaceVisits.get($0.id), now: now)
         }
         let livePlaces = Set(runningPlaces.map { Names.placeActivity($0.id) })
-        // stale monitors go first: at iOS's 20-monitor cap a missing one couldn't start before they're gone
-        // the widgets' screen time keeps its monitor only while it fits next to every block: a block always comes first,
-        // so when the blocks need all of iOS's 20 (an update, a block back from an older version) it goes, before them
+        stopStale(have, wanted: wanted, liveBreaks: liveBreaks, livePlaces: livePlaces, state: state, now: now)
+        if UsageTracker.isOn, !have.contains(Names.usage), !UsageTracker.busy, !center.activities.contains(Names.usage) {
+            // on but without its monitor (iOS dropped it, or registering it failed): not counting until it's back
+            UsageTracker.stopped(at: now)
+        }
+        restoreEndMonitors(state, runningPlaces: runningPlaces, have: have, now: now)
+
+        let (failed, rearmAfter) = registerChanged(wanted, have: have, force: force, now: now)
+        errors += failed
+        // a limit iOS reported (too early) while its registration was under way: re-armed now it's done
+        for rule in rearmAfter { settleRearm(rule, state: state, now: Date()) }     // now: the calls can take a while
+        errors += startDailyIfMissing(have)
+        UsageTracker.prune(now: now)
+        if usage { errors += resumeUsage(state) }
+        return errors
+    }
+
+    /// Stale monitors go first: at iOS's 20-monitor cap a missing one couldn't start before they're gone. The
+    /// widgets' screen time keeps its monitor only while it fits next to every block: a block always comes first, so
+    /// when the blocks need all of iOS's 20 (an update, a block back from an older version) it goes, before them.
+    private static func stopStale(_ have: Set<DeviceActivityName>, wanted: [DeviceActivityName: (Rule, Plan)],
+                                  liveBreaks: Set<DeviceActivityName>, livePlaces: Set<DeviceActivityName>,
+                                  state: ArcState, now: Date) {
         let usageFits = UsageTracker.isOn && UsageTracker.hasRoom(state)
         let stale = have.filter { $0 != Names.session && $0 != Names.daily && wanted[$0] == nil && !liveBreaks.contains($0)
             && !livePlaces.contains($0) && !Diag.probeNames.contains($0) && !($0 == Names.usage && usageFits) }
@@ -335,10 +354,11 @@ enum Monitoring {
                 ScreenTimeSummary.reload()
             }
         }
-        if UsageTracker.isOn, !have.contains(Names.usage), !UsageTracker.busy, !center.activities.contains(Names.usage) {
-            // on but without its monitor (iOS dropped it, or registering it failed): not counting until it's back
-            UsageTracker.stopped(at: now)
-        }
+    }
+
+    /// A running place block keeps its one-off end monitor, and a running Block now its end monitor: each gets it back
+    /// if it's missing.
+    private static func restoreEndMonitors(_ state: ArcState, runningPlaces: [Rule], have: Set<DeviceActivityName>, now: Date) {
         for rule in runningPlaces where !have.contains(Names.placeActivity(rule.id)) {
             let visit = PlaceVisits.get(rule.id)
             if let started = visit?.started, let latest = PlaceRules.latestEnd(visit, now: now) {
@@ -357,7 +377,14 @@ enum Monitoring {
                 Diag.log("session end monitor FAILED again: \(error)")      // the app lifts it when opened, too
             }
         }
+    }
 
+    /// Registers each wanted monitor that iOS doesn't hold as wanted (`force`: registered again anyway). Returns the
+    /// problems, and the blocks registered (a limit iOS reported meanwhile is re-armed once all are done).
+    private static func registerChanged(_ wanted: [DeviceActivityName: (Rule, Plan)], have: Set<DeviceActivityName>,
+                                        force: Set<UUID>, now: Date) -> (errors: [Error], registered: [Rule]) {
+        var errors: [Error] = []
+        var rearmAfter: [Rule] = []
         for (name, (rule, wantedPlan)) in wanted {
             if have.contains(name), !force.contains(rule.id), registration(rule.id)?.serves(wantedPlan.registration, now: now) == true { continue }
             // a count that starts at registration keeps the use its marks prove (credit(for:))
@@ -382,18 +409,18 @@ enum Monitoring {
                 errors.append(error)
             }
         }
-        // a limit iOS reported (too early) while its registration was under way: re-armed now it's done
-        for rule in rearmAfter { settleRearm(rule, state: state, now: Date()) }     // now: the calls can take a while
+        return (errors, rearmAfter)
+    }
 
-        // Housekeeping at midnight too (a lock-in ends then), even if the app stays closed. Each block's own reset
-        // is its monitor's interval start, so pending changes land on time without this.
+    /// Housekeeping at midnight too (a lock-in ends then), even if the app stays closed. Each block's own reset
+    /// is its monitor's interval start, so pending changes land on time without this.
+    private static func startDailyIfMissing(_ have: Set<DeviceActivityName>) -> [Error] {
+        var errors: [Error] = []
         if !have.contains(Names.daily) {
             let daily = DeviceActivitySchedule(intervalStart: DateComponents(hour: 0, minute: 0),
                                                intervalEnd: DateComponents(hour: 23, minute: 59), repeats: true)
             do { try Monitors.start(Names.daily, daily) } catch { errors.append(error) }
         }
-        UsageTracker.prune(now: now)
-        if usage { errors += resumeUsage(state) }
         return errors
     }
 
