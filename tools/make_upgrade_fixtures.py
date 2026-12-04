@@ -38,6 +38,9 @@ RELEASES = [
 OLD_FILES = [
     "Core/ArcCore.swift", "Shared/ArcShared.swift", "Shared/Diag.swift", "Shared/Engine.swift", "Shared/Themes.swift",
     "Extensions/Monitor/ActivityMonitor.swift", "App/AppModel.swift", "App/PlaceWatcher.swift",
+    # the app model's other files since 1.2.0 (releases before it don't have them: skipped)
+    "App/AppModel+Status.swift", "App/AppModel+Blocks.swift", "App/AppModel+BlockNow.swift", "App/AppModel+LockIn.swift",
+    "App/AppModel+Settings.swift", "App/AppModel+Messages.swift",
 ]
 
 

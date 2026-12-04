@@ -307,7 +307,6 @@ enum Monitoring {
         let center = DeviceActivityCenter()
         var errors: [Error] = []
         var wanted: [DeviceActivityName: (Rule, Plan)] = [:]
-        var rearmAfter: [Rule] = []
         for rule in state.rules where rule.plan.isOn && rule.plan.kind != .place {
             wanted[Names.activity(rule.id)] = (rule, plan(for: rule, now: now))
         }
@@ -321,9 +320,29 @@ enum Monitoring {
             $0.plan.isOn && $0.plan.kind == .place && PlaceRules.isRunning(PlaceVisits.get($0.id), now: now)
         }
         let livePlaces = Set(runningPlaces.map { Names.placeActivity($0.id) })
-        // stale monitors go first: at iOS's 20-monitor cap a missing one couldn't start before they're gone
-        // the widgets' screen time keeps its monitor only while it fits next to every block: a block always comes first,
-        // so when the blocks need all of iOS's 20 (an update, a block back from an older version) it goes, before them
+        stopStale(have, wanted: wanted, liveBreaks: liveBreaks, livePlaces: livePlaces, state: state, now: now)
+        if UsageTracker.isOn, !have.contains(Names.usage), !UsageTracker.busy, !center.activities.contains(Names.usage) {
+            // on but without its monitor (iOS dropped it, or registering it failed): not counting until it's back
+            UsageTracker.stopped(at: now)
+        }
+        restoreEndMonitors(state, runningPlaces: runningPlaces, have: have, now: now)
+
+        let (failed, rearmAfter) = registerChanged(wanted, have: have, force: force, now: now)
+        errors += failed
+        // a limit iOS reported (too early) while its registration was under way: re-armed now it's done
+        for rule in rearmAfter { settleRearm(rule, state: state, now: Date()) }     // now: the calls can take a while
+        errors += startDailyIfMissing(have)
+        UsageTracker.prune(now: now)
+        if usage { errors += resumeUsage(state) }
+        return errors
+    }
+
+    /// Stale monitors go first: at iOS's 20-monitor cap a missing one couldn't start before they're gone. The
+    /// widgets' screen time keeps its monitor only while it fits next to every block: a block always comes first, so
+    /// when the blocks need all of iOS's 20 (an update, a block back from an older version) it goes, before them.
+    private static func stopStale(_ have: Set<DeviceActivityName>, wanted: [DeviceActivityName: (Rule, Plan)],
+                                  liveBreaks: Set<DeviceActivityName>, livePlaces: Set<DeviceActivityName>,
+                                  state: ArcState, now: Date) {
         let usageFits = UsageTracker.isOn && UsageTracker.hasRoom(state)
         let stale = have.filter { $0 != Names.session && $0 != Names.daily && wanted[$0] == nil && !liveBreaks.contains($0)
             && !livePlaces.contains($0) && !Diag.probeNames.contains($0) && !($0 == Names.usage && usageFits) }
@@ -335,10 +354,11 @@ enum Monitoring {
                 ScreenTimeSummary.reload()
             }
         }
-        if UsageTracker.isOn, !have.contains(Names.usage), !UsageTracker.busy, !center.activities.contains(Names.usage) {
-            // on but without its monitor (iOS dropped it, or registering it failed): not counting until it's back
-            UsageTracker.stopped(at: now)
-        }
+    }
+
+    /// A running place block keeps its one-off end monitor, and a running Block now its end monitor: each gets it back
+    /// if it's missing.
+    private static func restoreEndMonitors(_ state: ArcState, runningPlaces: [Rule], have: Set<DeviceActivityName>, now: Date) {
         for rule in runningPlaces where !have.contains(Names.placeActivity(rule.id)) {
             let visit = PlaceVisits.get(rule.id)
             if let started = visit?.started, let latest = PlaceRules.latestEnd(visit, now: now) {
@@ -357,7 +377,14 @@ enum Monitoring {
                 Diag.log("session end monitor FAILED again: \(error)")      // the app lifts it when opened, too
             }
         }
+    }
 
+    /// Registers each wanted monitor that iOS doesn't hold as wanted (`force`: registered again anyway). Returns the
+    /// problems, and the blocks registered (a limit iOS reported meanwhile is re-armed once all are done).
+    private static func registerChanged(_ wanted: [DeviceActivityName: (Rule, Plan)], have: Set<DeviceActivityName>,
+                                        force: Set<UUID>, now: Date) -> (errors: [Error], registered: [Rule]) {
+        var errors: [Error] = []
+        var rearmAfter: [Rule] = []
         for (name, (rule, wantedPlan)) in wanted {
             if have.contains(name), !force.contains(rule.id), registration(rule.id)?.serves(wantedPlan.registration, now: now) == true { continue }
             // a count that starts at registration keeps the use its marks prove (credit(for:))
@@ -382,18 +409,18 @@ enum Monitoring {
                 errors.append(error)
             }
         }
-        // a limit iOS reported (too early) while its registration was under way: re-armed now it's done
-        for rule in rearmAfter { settleRearm(rule, state: state, now: Date()) }     // now: the calls can take a while
+        return (errors, rearmAfter)
+    }
 
-        // Housekeeping at midnight too (a lock-in ends then), even if the app stays closed. Each block's own reset
-        // is its monitor's interval start, so pending changes land on time without this.
+    /// Housekeeping at midnight too (a lock-in ends then), even if the app stays closed. Each block's own reset
+    /// is its monitor's interval start, so pending changes land on time without this.
+    private static func startDailyIfMissing(_ have: Set<DeviceActivityName>) -> [Error] {
+        var errors: [Error] = []
         if !have.contains(Names.daily) {
             let daily = DeviceActivitySchedule(intervalStart: DateComponents(hour: 0, minute: 0),
                                                intervalEnd: DateComponents(hour: 23, minute: 59), repeats: true)
             do { try Monitors.start(Names.daily, daily) } catch { errors.append(error) }
         }
-        UsageTracker.prune(now: now)
-        if usage { errors += resumeUsage(state) }
         return errors
     }
 
@@ -641,66 +668,77 @@ enum Engine {
         var st = StateStore.load()
         // nothing to tidy in a state that isn't set up — and one that couldn't be read must not be written back
         guard st.isSetUp else { return (st, false) }
-        func tidy(_ s: inout ArcState) -> (Set<UUID>, Bool) {
-            // a lock-in holds queued changes; a limit's or time-out's change still lands on its own reset (checked
-            // before an ended lock-in is cleared, so the moment it ends can't apply one mid-period)
-            let moved = Pending.holdForLockIn(&s.rules, lockInUntil: s.lockInUntil, calendar: .autoupdatingCurrent)
-            if let l = s.lockInUntil, l <= now { s.lockInUntil = nil }
-            // the time the strict blocks needed (their own resets or ends); a callback a moment early still counts
-            if let off = s.deletionProtectionOffAt, off.timeIntervalSince(now) <= edge, (s.lockInUntil ?? .distantPast) <= now {
-                s.deletionProtection = false
-                s.deletionProtectionOffAt = nil
-            }
-            // a switch-off saved by an older version (it waited for midnight) applies the new way: each strict block
-            // keeps its lock until its own reset or the end of its run
-            if s.strictLock, s.strictLockOffAt != nil, (s.lockInUntil ?? .distantPast) <= now {
-                s.switchStrictOff(now: now, calendar: .autoupdatingCurrent) { Engine.status($0, now: now, calendar: .autoupdatingCurrent) }
-            }
-            // a hold ending this close counts as over (see `edge`), so a callback a moment early still frees the clock
-            if s.strictUntil.contains(where: { $0.value.timeIntervalSince(now) <= edge }) {
-                s.strictUntil = s.strictUntil.filter { $0.value.timeIntervalSince(now) > edge }
-            }
-            // a place block's hold lasts as long as its visit's block: gone once that's over (left, or its time is up)
-            let idlePlaces = Set(s.rules.filter { $0.plan.kind == .place && !PlaceRules.isRunning(PlaceVisits.get($0.id), now: now) }
-                .map(\.id.uuidString))
-            if s.strictUntil.keys.contains(where: idlePlaces.contains) { s.strictUntil = s.strictUntil.filter { !idlePlaces.contains($0.key) } }
-            if let sess = s.session, sess.endsAt <= now { s.session = nil }
-            return (Pending.applyDue(&s.rules, now: now, frozenUntil: s.lockInUntil), moved)
-        }
         var probe = st
-        let (due, moved) = tidy(&probe)
+        let (due, moved) = tidy(&probe, now: now)
         guard !due.isEmpty || moved || probe.session != st.session || probe.lockInUntil != st.lockInUntil
               || probe.deletionProtection != st.deletionProtection || probe.strictLock != st.strictLock
               || probe.strictUntil != st.strictUntil else { return (st, false) }
         // deleted blocks: their slot's shield, place monitor and registration go once the state is saved
         var gone: [DeletedBlock] = []
         st = StateStore.update { fresh in
-            gone = []
             let before = fresh.rules
-            let (ids, _) = tidy(&fresh)
-            for id in ids {
-                // the change restarts the count; old marks or credit would mean a different limit (e.g. after a
-                // time-zone change applied it mid-day, or a new reset time) — start clean rather than risk a false lock
-                Marks.clear(id)
-                Credits.clear(id)
-                // a new reset time: its new day may have begun before now, with use the old day already counted —
-                // count from now until its first reset under the new time
-                if let old = before.first(where: { $0.id == id }), let new = fresh.rules.first(where: { $0.id == id }),
-                   new.plan.kind == .limit, old.plan.resetAt != new.plan.resetAt {
-                    FreshCounts.set(id, until: Period.end(after: now, resetAt: new.plan.resetAt, calendar: .autoupdatingCurrent))
-                }
-                guard !fresh.rules.contains(where: { $0.id == id }) else { continue }
-                FreshCounts.clear(id)
-                gone.append(DeletedBlock(id: id, slot: fresh.slot(of: id)))
-                Restarts.clear(id)
-                Breaks.clear(id)
-                Stops.clear(id)
-                PlaceVisits.clear(id)
-            }
+            let (ids, _) = tidy(&fresh, now: now)
+            gone = settleLanded(ids, before: before, fresh: fresh, now: now)
             fresh.assignSlots()
         }
         if !gone.isEmpty { cleanUp(gone) }
         return (st, st.isSetUp)          // not set up: the fresh read failed and nothing was written
+    }
+
+    /// The housekeeping itself, run on a copy first (to see whether anything changes) and then on the state being
+    /// saved. Returns the blocks whose waiting change (or deletion) landed, and whether a lock-in moved a waiting change.
+    private static func tidy(_ s: inout ArcState, now: Date) -> (Set<UUID>, Bool) {
+        // a lock-in holds queued changes; a limit's or time-out's change still lands on its own reset (checked
+        // before an ended lock-in is cleared, so the moment it ends can't apply one mid-period)
+        let moved = Pending.holdForLockIn(&s.rules, lockInUntil: s.lockInUntil, calendar: .autoupdatingCurrent)
+        if let l = s.lockInUntil, l <= now { s.lockInUntil = nil }
+        // the time the strict blocks needed (their own resets or ends); a callback a moment early still counts
+        if let off = s.deletionProtectionOffAt, off.timeIntervalSince(now) <= edge, (s.lockInUntil ?? .distantPast) <= now {
+            s.deletionProtection = false
+            s.deletionProtectionOffAt = nil
+        }
+        // a switch-off saved by an older version (it waited for midnight) applies the new way: each strict block
+        // keeps its lock until its own reset or the end of its run
+        if s.strictLock, s.strictLockOffAt != nil, (s.lockInUntil ?? .distantPast) <= now {
+            s.switchStrictOff(now: now, calendar: .autoupdatingCurrent) { Engine.status($0, now: now, calendar: .autoupdatingCurrent) }
+        }
+        // a hold ending this close counts as over (see `edge`), so a callback a moment early still frees the clock
+        if s.strictUntil.contains(where: { $0.value.timeIntervalSince(now) <= edge }) {
+            s.strictUntil = s.strictUntil.filter { $0.value.timeIntervalSince(now) > edge }
+        }
+        // a place block's hold lasts as long as its visit's block: gone once that's over (left, or its time is up)
+        let idlePlaces = Set(s.rules.filter { $0.plan.kind == .place && !PlaceRules.isRunning(PlaceVisits.get($0.id), now: now) }
+            .map(\.id.uuidString))
+        if s.strictUntil.keys.contains(where: idlePlaces.contains) { s.strictUntil = s.strictUntil.filter { !idlePlaces.contains($0.key) } }
+        if let sess = s.session, sess.endsAt <= now { s.session = nil }
+        return (Pending.applyDue(&s.rules, now: now, frozenUntil: s.lockInUntil), moved)
+    }
+
+    /// Waiting changes just landed (`ids`; `before`: the rules until then, `fresh`: the state they landed in): each
+    /// block starts its count clean, and one a waiting deletion removed loses its records too. Returns those deleted
+    /// blocks, with the slot their shield was in.
+    private static func settleLanded(_ ids: Set<UUID>, before: [Rule], fresh: ArcState, now: Date) -> [DeletedBlock] {
+        var gone: [DeletedBlock] = []
+        for id in ids {
+            // the change restarts the count; old marks or credit would mean a different limit (e.g. after a
+            // time-zone change applied it mid-day, or a new reset time) — start clean rather than risk a false lock
+            Marks.clear(id)
+            Credits.clear(id)
+            // a new reset time: its new day may have begun before now, with use the old day already counted —
+            // count from now until its first reset under the new time
+            if let old = before.first(where: { $0.id == id }), let new = fresh.rules.first(where: { $0.id == id }),
+               new.plan.kind == .limit, old.plan.resetAt != new.plan.resetAt {
+                FreshCounts.set(id, until: Period.end(after: now, resetAt: new.plan.resetAt, calendar: .autoupdatingCurrent))
+            }
+            guard !fresh.rules.contains(where: { $0.id == id }) else { continue }
+            FreshCounts.clear(id)
+            gone.append(DeletedBlock(id: id, slot: fresh.slot(of: id)))
+            Restarts.clear(id)
+            Breaks.clear(id)
+            Stops.clear(id)
+            PlaceVisits.clear(id)
+        }
+        return gone
     }
 
     /// Whether `now` falls in a period (day, from the block's reset time) this limit or time-out counts.

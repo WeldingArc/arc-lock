@@ -25,13 +25,30 @@ UNDER_TEST = [
     "Core/ArcCore.swift",
     "Shared/ArcShared.swift", "Shared/Diag.swift", "Shared/Engine.swift", "Shared/Themes.swift", "Shared/WidgetSummary.swift", "Shared/UsageTracker.swift",
     "Extensions/Monitor/ActivityMonitor.swift",
-    "App/AppModel.swift", "App/ScreenTimeWork.swift", "App/PlaceWatcher.swift",
+    "App/AppModel.swift", "App/AppModel+Status.swift", "App/AppModel+Blocks.swift", "App/AppModel+BlockNow.swift",
+    "App/AppModel+LockIn.swift", "App/AppModel+Settings.swift", "App/AppModel+Messages.swift",
+    "App/ScreenTimeWork.swift", "App/PlaceWatcher.swift",
 ]
 # (file, pattern, replacement, expected count) — the only edits besides the clock
 OPEN_UP = [
     ("App/ScreenTimeWork.swift", r"private static let (shieldQueue|monitorQueue)", r"static let \1", 2),
     ("App/AppModel.swift", r"private func tick\(\)", "func tick()", 1),
 ]
+
+
+def tripwires():
+    """AppModel.commit and .monitors are internal since the 1.2.0 cleanup (its extension files need them), but only
+    AppModel's own files may call them: save/apply hold the Strict lock and Lock in checks that a direct commit skips."""
+    bad = []
+    for p in sorted((root / "App").rglob("*.swift")):
+        if re.fullmatch(r"AppModel(\+\w+)?\.swift", p.name):
+            continue
+        for i, line in enumerate(p.read_text().splitlines(), 1):
+            if re.search(r"\bmodel\??\.(commit|monitors)\b", line):
+                bad.append(f"  {p.relative_to(root)}:{i}: {line.strip()}")
+    if bad:
+        sys.exit("run_scenarios: AppModel.commit/monitors used outside App/AppModel*.swift (that skips the lock checks"
+                 " in save/apply):\n" + "\n".join(bad))
 
 
 def prepare():
@@ -106,6 +123,7 @@ def main():
     if "--tz" in sys.argv:
         tz = sys.argv[sys.argv.index("--tz") + 1]
         args = [a for a in args if a != tz]
+    tripwires()
     exe = build(prepare())
     udid, booted_here = simulator()
     fixtures = str(out / "fixtures")
