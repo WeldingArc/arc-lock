@@ -571,14 +571,6 @@ enum Holo {
     }
 }
 
-/// The darker patch of sky a main dial floats in (Sky): its light carries, and the words in its middle read.
-extension View {
-    /// Was a darker lens of sky behind each main dial. Josh (2026-12-04, with the clearer sky): "I am noticing a
-    /// transparent block for the main wheel at the background. How about just get rid of that. It's especially visible
-    /// during daytime lock." So there's no lens: the dial's words keep onSky's shadow instead.
-    func dialLens(_ size: CGFloat) -> some View { self }
-}
-
 // MARK: - Knob and glass ring
 
 /// Sky's knob on a ring: a small glass bead with a point of the ring's light in it.
