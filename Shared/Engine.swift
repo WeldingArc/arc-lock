@@ -668,66 +668,77 @@ enum Engine {
         var st = StateStore.load()
         // nothing to tidy in a state that isn't set up — and one that couldn't be read must not be written back
         guard st.isSetUp else { return (st, false) }
-        func tidy(_ s: inout ArcState) -> (Set<UUID>, Bool) {
-            // a lock-in holds queued changes; a limit's or time-out's change still lands on its own reset (checked
-            // before an ended lock-in is cleared, so the moment it ends can't apply one mid-period)
-            let moved = Pending.holdForLockIn(&s.rules, lockInUntil: s.lockInUntil, calendar: .autoupdatingCurrent)
-            if let l = s.lockInUntil, l <= now { s.lockInUntil = nil }
-            // the time the strict blocks needed (their own resets or ends); a callback a moment early still counts
-            if let off = s.deletionProtectionOffAt, off.timeIntervalSince(now) <= edge, (s.lockInUntil ?? .distantPast) <= now {
-                s.deletionProtection = false
-                s.deletionProtectionOffAt = nil
-            }
-            // a switch-off saved by an older version (it waited for midnight) applies the new way: each strict block
-            // keeps its lock until its own reset or the end of its run
-            if s.strictLock, s.strictLockOffAt != nil, (s.lockInUntil ?? .distantPast) <= now {
-                s.switchStrictOff(now: now, calendar: .autoupdatingCurrent) { Engine.status($0, now: now, calendar: .autoupdatingCurrent) }
-            }
-            // a hold ending this close counts as over (see `edge`), so a callback a moment early still frees the clock
-            if s.strictUntil.contains(where: { $0.value.timeIntervalSince(now) <= edge }) {
-                s.strictUntil = s.strictUntil.filter { $0.value.timeIntervalSince(now) > edge }
-            }
-            // a place block's hold lasts as long as its visit's block: gone once that's over (left, or its time is up)
-            let idlePlaces = Set(s.rules.filter { $0.plan.kind == .place && !PlaceRules.isRunning(PlaceVisits.get($0.id), now: now) }
-                .map(\.id.uuidString))
-            if s.strictUntil.keys.contains(where: idlePlaces.contains) { s.strictUntil = s.strictUntil.filter { !idlePlaces.contains($0.key) } }
-            if let sess = s.session, sess.endsAt <= now { s.session = nil }
-            return (Pending.applyDue(&s.rules, now: now, frozenUntil: s.lockInUntil), moved)
-        }
         var probe = st
-        let (due, moved) = tidy(&probe)
+        let (due, moved) = tidy(&probe, now: now)
         guard !due.isEmpty || moved || probe.session != st.session || probe.lockInUntil != st.lockInUntil
               || probe.deletionProtection != st.deletionProtection || probe.strictLock != st.strictLock
               || probe.strictUntil != st.strictUntil else { return (st, false) }
         // deleted blocks: their slot's shield, place monitor and registration go once the state is saved
         var gone: [DeletedBlock] = []
         st = StateStore.update { fresh in
-            gone = []
             let before = fresh.rules
-            let (ids, _) = tidy(&fresh)
-            for id in ids {
-                // the change restarts the count; old marks or credit would mean a different limit (e.g. after a
-                // time-zone change applied it mid-day, or a new reset time) — start clean rather than risk a false lock
-                Marks.clear(id)
-                Credits.clear(id)
-                // a new reset time: its new day may have begun before now, with use the old day already counted —
-                // count from now until its first reset under the new time
-                if let old = before.first(where: { $0.id == id }), let new = fresh.rules.first(where: { $0.id == id }),
-                   new.plan.kind == .limit, old.plan.resetAt != new.plan.resetAt {
-                    FreshCounts.set(id, until: Period.end(after: now, resetAt: new.plan.resetAt, calendar: .autoupdatingCurrent))
-                }
-                guard !fresh.rules.contains(where: { $0.id == id }) else { continue }
-                FreshCounts.clear(id)
-                gone.append(DeletedBlock(id: id, slot: fresh.slot(of: id)))
-                Restarts.clear(id)
-                Breaks.clear(id)
-                Stops.clear(id)
-                PlaceVisits.clear(id)
-            }
+            let (ids, _) = tidy(&fresh, now: now)
+            gone = settleLanded(ids, before: before, fresh: fresh, now: now)
             fresh.assignSlots()
         }
         if !gone.isEmpty { cleanUp(gone) }
         return (st, st.isSetUp)          // not set up: the fresh read failed and nothing was written
+    }
+
+    /// The housekeeping itself, run on a copy first (to see whether anything changes) and then on the state being
+    /// saved. Returns the blocks whose waiting change (or deletion) landed, and whether a lock-in moved a waiting change.
+    private static func tidy(_ s: inout ArcState, now: Date) -> (Set<UUID>, Bool) {
+        // a lock-in holds queued changes; a limit's or time-out's change still lands on its own reset (checked
+        // before an ended lock-in is cleared, so the moment it ends can't apply one mid-period)
+        let moved = Pending.holdForLockIn(&s.rules, lockInUntil: s.lockInUntil, calendar: .autoupdatingCurrent)
+        if let l = s.lockInUntil, l <= now { s.lockInUntil = nil }
+        // the time the strict blocks needed (their own resets or ends); a callback a moment early still counts
+        if let off = s.deletionProtectionOffAt, off.timeIntervalSince(now) <= edge, (s.lockInUntil ?? .distantPast) <= now {
+            s.deletionProtection = false
+            s.deletionProtectionOffAt = nil
+        }
+        // a switch-off saved by an older version (it waited for midnight) applies the new way: each strict block
+        // keeps its lock until its own reset or the end of its run
+        if s.strictLock, s.strictLockOffAt != nil, (s.lockInUntil ?? .distantPast) <= now {
+            s.switchStrictOff(now: now, calendar: .autoupdatingCurrent) { Engine.status($0, now: now, calendar: .autoupdatingCurrent) }
+        }
+        // a hold ending this close counts as over (see `edge`), so a callback a moment early still frees the clock
+        if s.strictUntil.contains(where: { $0.value.timeIntervalSince(now) <= edge }) {
+            s.strictUntil = s.strictUntil.filter { $0.value.timeIntervalSince(now) > edge }
+        }
+        // a place block's hold lasts as long as its visit's block: gone once that's over (left, or its time is up)
+        let idlePlaces = Set(s.rules.filter { $0.plan.kind == .place && !PlaceRules.isRunning(PlaceVisits.get($0.id), now: now) }
+            .map(\.id.uuidString))
+        if s.strictUntil.keys.contains(where: idlePlaces.contains) { s.strictUntil = s.strictUntil.filter { !idlePlaces.contains($0.key) } }
+        if let sess = s.session, sess.endsAt <= now { s.session = nil }
+        return (Pending.applyDue(&s.rules, now: now, frozenUntil: s.lockInUntil), moved)
+    }
+
+    /// Waiting changes just landed (`ids`; `before`: the rules until then, `fresh`: the state they landed in): each
+    /// block starts its count clean, and one a waiting deletion removed loses its records too. Returns those deleted
+    /// blocks, with the slot their shield was in.
+    private static func settleLanded(_ ids: Set<UUID>, before: [Rule], fresh: ArcState, now: Date) -> [DeletedBlock] {
+        var gone: [DeletedBlock] = []
+        for id in ids {
+            // the change restarts the count; old marks or credit would mean a different limit (e.g. after a
+            // time-zone change applied it mid-day, or a new reset time) — start clean rather than risk a false lock
+            Marks.clear(id)
+            Credits.clear(id)
+            // a new reset time: its new day may have begun before now, with use the old day already counted —
+            // count from now until its first reset under the new time
+            if let old = before.first(where: { $0.id == id }), let new = fresh.rules.first(where: { $0.id == id }),
+               new.plan.kind == .limit, old.plan.resetAt != new.plan.resetAt {
+                FreshCounts.set(id, until: Period.end(after: now, resetAt: new.plan.resetAt, calendar: .autoupdatingCurrent))
+            }
+            guard !fresh.rules.contains(where: { $0.id == id }) else { continue }
+            FreshCounts.clear(id)
+            gone.append(DeletedBlock(id: id, slot: fresh.slot(of: id)))
+            Restarts.clear(id)
+            Breaks.clear(id)
+            Stops.clear(id)
+            PlaceVisits.clear(id)
+        }
+        return gone
     }
 
     /// Whether `now` falls in a period (day, from the block's reset time) this limit or time-out counts.
