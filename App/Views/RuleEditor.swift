@@ -524,7 +524,7 @@ struct RuleEditor: View {
                 .padding(-room)
                 VStack(spacing: 0) {
                     Text(verbatim: "\(plan.limitMinutes)+\(plan.breakMinutes)").font(.display(32, NumberSize.dial.weight, .largeTitle)).monospacedDigit()
-                        .foregroundStyle(Palette.ink)
+                        .foregroundStyle(Palette.ink).onSky()
                     Text("min").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky()
                 }
             }

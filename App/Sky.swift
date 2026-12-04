@@ -522,28 +522,11 @@ enum Holo {
 }
 
 /// The darker patch of sky a main dial floats in (Sky): its light carries, and the words in its middle read.
-struct DialLens: View {
-    var body: some View {
-        let c = Color(hex: 0x08102A)
-        Rectangle()
-            .fill(EllipticalGradient(stops: [.init(color: c.opacity(0.44), location: 0), .init(color: c.opacity(0.22), location: 0.55),
-                                             .init(color: c.opacity(0), location: 1)],
-                                     center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-}
-
 extension View {
-    /// A main dial's lens behind it in Sky (`DialLens`), a little wider than the dial.
-    @ViewBuilder
-    func dialLens(_ size: CGFloat) -> some View {
-        if Palette.isSky {
-            background { DialLens().frame(width: size * 1.22, height: size * 1.22) }
-        } else {
-            self
-        }
-    }
+    /// Was a darker lens of sky behind each main dial. Josh (2026-12-04, with the clearer sky): "I am noticing a
+    /// transparent block for the main wheel at the background. How about just get rid of that. It's especially visible
+    /// during daytime lock." So there's no lens: the dial's words keep onSky's shadow instead.
+    func dialLens(_ size: CGFloat) -> some View { self }
 }
 
 // MARK: - Knob and glass ring
