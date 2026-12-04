@@ -189,7 +189,7 @@ struct SettingsTab: View {
                 Text("Theme").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
                 HStack(spacing: 2) {
                     ForEach(ArcTheme.allCases) { t in
-                        let on = t.rawValue == themeRaw
+                        let on = t == (ArcTheme(rawValue: themeRaw) ?? .standard)      // a removed theme (Forest, Plum) shows as Sky
                         Button { themeRaw = t.rawValue } label: {
                             VStack(spacing: 7) {
                                 ThemeSwatch(theme: t, selected: on)

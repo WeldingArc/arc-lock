@@ -18,6 +18,12 @@ struct WidgetGallery: View {
         }
     }
 
+    /// `-widgetMode accented`: draw as on a tinted or clear Home Screen (lines without their glow). The system's own
+    /// tint only shows on a real Home Screen.
+    static var renderingMode: WidgetRenderingMode {
+        UserDefaults.standard.string(forKey: "widgetMode") == "accented" ? .accented : .fullColor
+    }
+
     var body: some View {
         let s = Self.samples
         ZStack {
@@ -45,6 +51,7 @@ struct WidgetGallery: View {
                     HStack(spacing: 18) { small(s[4]); small(s[5]) }
                 }
             }
+            .environment(\.widgetRenderingMode, Self.renderingMode)
         }
     }
 
@@ -55,7 +62,7 @@ struct WidgetGallery: View {
         ScreenTimeWidgetView(entry: e, family: family)
             .padding(16)
             .frame(width: family == .systemMedium ? 364 : 170, height: 170)
-            .background(WidgetPalette(e.theme.colors).night, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background { WidgetBackground(c: WidgetPalette(e.theme)).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)) }
     }
 
     /// Screen time: under yesterday, over it, a first week counting since this afternoon, off, paused; then the first
@@ -95,7 +102,7 @@ struct WidgetGallery: View {
         BlocksWidgetView(entry: e, family: family)
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(WidgetPalette(e.theme.colors).night, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background { WidgetBackground(c: WidgetPalette(e.theme)).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)) }
     }
 
     static var samples: [BlocksEntry] {

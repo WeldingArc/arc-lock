@@ -110,7 +110,7 @@ final class SkyTime: ObservableObject {
     private static func now() -> (SkyMix, Bool) {
         let date = clock, zone = TimeZone.current
         let mix = SkyMix(SunClock.mix(at: date, in: zone))
-        let up: Bool
+        var up = false
         switch SunClock.sunDay(on: date, in: zone) {
         case .midnightSun: up = true
         case .polarNight: up = false
@@ -120,6 +120,10 @@ final class SkyTime: ObservableObject {
             let c = cal.dateComponents([.hour, .minute, .second], from: date)
             let minute = Double((c.hour ?? 0) * 60 + (c.minute ?? 0)) + Double(c.second ?? 0) / 60
             up = minute >= rise && minute < set
+            // far north in summer the sun can set after midnight: still up from yesterday
+            if !up, case let .normal(_, before) = SunClock.sunDay(on: date.addingTimeInterval(-86400), in: zone), before > 1440 {
+                up = minute < before - 1440
+            }
         }
         #if DEBUG
         log(date, zone, mix, up)

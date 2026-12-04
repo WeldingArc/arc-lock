@@ -29,7 +29,7 @@ struct ScreenTimeWidgetView: View {
     let entry: ScreenTimeEntry
     /// Set by the app's gallery (outside WidgetKit the environment always says small).
     var family: WidgetFamily? = nil
-    private var c: WidgetPalette { WidgetPalette(entry.theme.colors) }
+    private var c: WidgetPalette { WidgetPalette(entry.theme) }
 
     var body: some View {
         Group {
@@ -49,7 +49,7 @@ struct ScreenTimeWidgetView: View {
                 ScreenTimeDial(s: entry.snapshot, c: c)
             }
         }
-        .containerBackground(for: .widget) { c.night }
+        .containerBackground(for: .widget) { WidgetBackground(c: c) }
     }
 }
 
@@ -67,14 +67,19 @@ struct ScreenTimeDial: View {
     var body: some View {
         VStack(spacing: 7) {
             ZStack {
-                Circle().stroke(c.track, lineWidth: line)
-                Circle().trim(from: 0, to: CGFloat(s.today.now) / CGFloat(scale))
-                    .stroke(over ? c.rose : c.sage, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .widgetAccentable()
+                WidgetTrack(c: c, line: line)
+                if c.sky {
+                    WidgetLight(shape: Circle().trim(from: 0, to: CGFloat(s.today.now) / CGFloat(scale)), color: over ? c.rose : c.sage, line: line)
+                        .rotationEffect(.degrees(-90))
+                } else {
+                    Circle().trim(from: 0, to: CGFloat(s.today.now) / CGFloat(scale))
+                        .stroke(over ? c.rose : c.sage, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .widgetAccentable()
+                }
                 if let before = s.today.before, before > 0 { yesterdayDot(CGFloat(before) / CGFloat(scale)) }
                 VStack(spacing: 0) {
-                    Text(widgetClock(s.today.now)).font(.system(size: 24, weight: .thin)).monospacedDigit().foregroundStyle(c.ink)
+                    Text(widgetClock(s.today.now)).font(c.number(24, .thin)).monospacedDigit().foregroundStyle(c.ink)
                         .minimumScaleFactor(0.6).lineLimit(1)
                     widgetText("today").font(.system(size: 9)).foregroundStyle(c.muted)
                 }
@@ -129,7 +134,7 @@ struct ScreenTimeWeek: View {
         VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 1) {
                 widgetText("This week").font(.system(size: 11)).foregroundStyle(c.muted)
-                Text(widgetHours(s.week.now)).font(.system(size: 19, weight: .light)).monospacedDigit().foregroundStyle(c.ink)
+                Text(widgetHours(s.week.now)).font(c.number(19, .light)).monospacedDigit().foregroundStyle(c.ink)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 comparison.font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.7)
             }

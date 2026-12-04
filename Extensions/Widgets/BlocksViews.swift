@@ -36,7 +36,7 @@ struct BlocksWidgetView: View {
     let entry: BlocksEntry
     /// Set by the app's gallery (outside WidgetKit the environment always says small).
     var family: WidgetFamily? = nil
-    private var c: WidgetPalette { WidgetPalette(entry.theme.colors) }
+    private var c: WidgetPalette { WidgetPalette(entry.theme) }
 
     var body: some View {
         Group {
@@ -51,7 +51,7 @@ struct BlocksWidgetView: View {
                 WidgetLead(row: entry.rows.first, date: entry.date, c: c)
             }
         }
-        .containerBackground(for: .widget) { c.night }
+        .containerBackground(for: .widget) { WidgetBackground(c: c) }
     }
 
     private var medium: some View {
@@ -87,7 +87,7 @@ struct WidgetLead: View {
     var body: some View {
         VStack(spacing: 7) {
             ZStack {
-                Circle().stroke(c.track, lineWidth: line)
+                WidgetTrack(c: c, line: line)
                 ring
                 center.padding(12)
             }
@@ -115,26 +115,37 @@ struct WidgetLead: View {
                         color: c.kind(row.kind, blocking: true))
                 }
             case .untilYouLeave:
-                Circle().stroke(c.sage, style: StrokeStyle(lineWidth: line - 2, lineCap: .round, dash: [2, 7]))
-                    .widgetAccentable()
+                if c.sky {
+                    WidgetLight(shape: Circle(), color: c.sage, line: line - 2, dash: [2, 7])
+                } else {
+                    Circle().stroke(c.sage, style: StrokeStyle(lineWidth: line - 2, lineCap: .round, dash: [2, 7]))
+                        .widgetAccentable()
+                }
             case .minutesLeft:
                 arc(0, CGFloat(row.used) / 10, color: c.rose)
             case .breakIn:
                 let split = row.stretch.map { CGFloat($0.use) / CGFloat(max(1, $0.use + $0.rest)) } ?? 1
-                arc(0, split - 0.015, color: c.sage.opacity(0.28))
+                arc(0, split - 0.015, color: c.sage.opacity(0.28), lit: false)
                 arc(0, (split - 0.015) * CGFloat(row.used) / 10, color: c.sage)
-                if split < 1 { arc(split + 0.015, 0.985, color: c.accent.opacity(0.45)) }
+                if split < 1 { arc(split + 0.015, 0.985, color: c.accent.opacity(0.45), lit: false) }
             case .startsAt:
                 EmptyView()
             }
         }
     }
 
-    private func arc(_ from: CGFloat, _ to: CGFloat, color: Color) -> some View {
-        Circle().trim(from: max(0, from), to: max(max(0, from), min(1, to)))
-            .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
-            .rotationEffect(.degrees(-90))
-            .widgetAccentable()
+    /// `lit`: false for the faint parts (a time-out's use still to come, its break), etched in Sky rather than lit.
+    @ViewBuilder private func arc(_ from: CGFloat, _ to: CGFloat, color: Color, lit: Bool = true) -> some View {
+        let part = Circle().trim(from: max(0, from), to: max(max(0, from), min(1, to)))
+        if c.sky && lit {
+            WidgetLight(shape: part, color: color, line: line).rotationEffect(.degrees(-90))
+        } else if c.sky {
+            part.stroke(color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round)).rotationEffect(.degrees(-90)).widgetAccentable()
+        } else {
+            part.stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .widgetAccentable()
+        }
     }
 
     /// A window on a 24-hour ring, midnight at the top.
@@ -168,14 +179,14 @@ struct WidgetLead: View {
         switch row?.left {
         case .until(let end) where end.timeIntervalSince(date) <= WidgetSummary.countdownWindow:
             Text(timerInterval: date...end, countsDown: true)
-                .font(.system(size: 22, weight: .thin)).monospacedDigit()
+                .font(c.number(22, .thin)).monospacedDigit()
                 .foregroundStyle(c.ink).minimumScaleFactor(0.6).lineLimit(1)
         case .until(let end):
             Text(end, style: .time)
-                .font(.system(size: 17, weight: .light)).foregroundStyle(c.ink).minimumScaleFactor(0.6).lineLimit(1)
+                .font(c.number(17, .light)).foregroundStyle(c.ink).minimumScaleFactor(0.6).lineLimit(1)
         case .startsAt(let at):
             Text(at, style: .time)
-                .font(.system(size: 17, weight: .light)).foregroundStyle(c.muted).minimumScaleFactor(0.6).lineLimit(1)
+                .font(c.number(17, .light)).foregroundStyle(c.muted).minimumScaleFactor(0.6).lineLimit(1)
         case .untilYouLeave:
             Image(systemName: "mappin.and.ellipse").font(.system(size: 22, weight: .light)).foregroundStyle(c.sage)
         case .minutesLeft(let n):
@@ -189,7 +200,7 @@ struct WidgetLead: View {
 
     private func number(_ n: Int, unit: LocalizedStringKey) -> some View {
         VStack(spacing: 0) {
-            Text(n, format: .number).font(.system(size: 30, weight: .thin)).monospacedDigit().foregroundStyle(c.ink)
+            Text(n, format: .number).font(c.number(30, .thin)).monospacedDigit().foregroundStyle(c.ink)
             widgetText(unit).font(.system(size: 9)).foregroundStyle(c.muted).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
@@ -274,13 +285,26 @@ func widgetMinutes(_ minutes: Int) -> String {
 func widgetText(_ key: LocalizedStringKey) -> Text { Text(key, tableName: "Widgets") }
 
 /// The chosen theme's colors, with one color per kind of block (as in the app: brass schedules and Block now, rose
-/// daily limits, sage time-outs and places).
+/// daily limits, sage time-outs and places). Sky (Josh, 2026-12-04: "the widge doesnt have to be sky themed too. just
+/// font or vibe match should be fine. dark frosted glass also fine"): no photo, but a dark frosted-glass background,
+/// rings drawn as light and serif numbers, as in the app. Navy, Graphite and Paper draw exactly as before.
 struct WidgetPalette {
     let night, track, ink, muted, accent, accentDark, sage, rose: Color
-    init(_ t: ThemeColors) {
+    /// The Sky look.
+    let sky: Bool
+    init(_ t: ThemeColors, sky: Bool = false) {
         night = Color(rgb: t.night); track = Color(rgb: t.cardHi); ink = Color(rgb: t.ink); muted = Color(rgb: t.muted)
         accent = Color(rgb: t.accent); accentDark = Color(rgb: t.accentDark); sage = Color(rgb: t.sage)
         rose = Color(rgb: t.rose)
+        self.sky = sky
+    }
+
+    init(_ theme: ArcTheme) { self.init(theme.colors, sky: theme.isSky) }
+
+    /// A big number (a ring's middle, a countdown, minutes left, screen time): in Sky the app's serif (New York), light
+    /// or regular, never thin; otherwise the system font at `weight`, as before.
+    func number(_ size: CGFloat, _ weight: Font.Weight) -> Font {
+        sky ? .system(size: size, weight: size >= 22 ? .light : .regular, design: .serif) : .system(size: size, weight: weight)
     }
 
     func kind(_ kind: WidgetRow.Kind, blocking: Bool) -> Color {
@@ -290,6 +314,56 @@ struct WidgetPalette {
         case .timeout: blocking ? accent : sage
         case .place: sage
         }
+    }
+}
+
+/// The widget's background: the theme's night color; in Sky dark frosted glass (a deep navy gradient, a faint soft
+/// highlight, a thin light edge along the top). No images.
+struct WidgetBackground: View {
+    let c: WidgetPalette
+
+    var body: some View {
+        if c.sky {
+            ZStack {
+                LinearGradient(colors: [Color(rgb: 0x0B1B31), Color(rgb: 0x16304F)], startPoint: .top, endPoint: .bottom)
+                RadialGradient(colors: [Color.white.opacity(0.07), Color.white.opacity(0)], center: UnitPoint(x: 0.2, y: 0),
+                               startRadius: 0, endRadius: 220)
+                LinearGradient(stops: [.init(color: Color.white.opacity(0.12), location: 0), .init(color: Color.white.opacity(0), location: 0.016)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+        } else {
+            c.night
+        }
+    }
+}
+
+/// A ring's unfilled track: in Sky an etched hairline, otherwise the theme's track color at the ring's width.
+struct WidgetTrack: View {
+    let c: WidgetPalette
+    let line: CGFloat
+
+    var body: some View {
+        if c.sky { Circle().stroke(Color.white.opacity(0.18), lineWidth: 1) } else { Circle().stroke(c.track, lineWidth: line) }
+    }
+}
+
+/// A line of light (Sky): the block's color with a soft glow in the same color and a thin white core. The glow only in
+/// full color; the tinted and clear Home Screen modes draw the line alone (the system drops the background there).
+struct WidgetLight<S: Shape>: View {
+    let shape: S
+    let color: Color
+    let line: CGFloat
+    var dash: [CGFloat] = []
+    @Environment(\.widgetRenderingMode) private var mode
+
+    var body: some View {
+        let glow = mode == .fullColor
+        ZStack {
+            shape.stroke(color, style: StrokeStyle(lineWidth: line * 0.75, lineCap: .round, dash: dash))
+                .shadow(color: glow ? color.opacity(0.85) : .clear, radius: glow ? 4 : 0)
+            shape.stroke(Color.white.opacity(0.9), style: StrokeStyle(lineWidth: max(1, line * 0.18), lineCap: .round, dash: dash))
+        }
+        .widgetAccentable()
     }
 }
 

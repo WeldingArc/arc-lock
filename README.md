@@ -130,9 +130,10 @@ Core logic tests run on the Mac:
 ```bash
 mkdir -p build
 swiftc -parse-as-library Core/ArcCore.swift Tests/CoreTests.swift -o build/coretests && build/coretests
+swiftc -parse-as-library App/SunClock.swift Tests/SunClockTests.swift -o build/sunclocktests && build/sunclocktests
 ```
 
-Debug builds have a screenshot mode with sample data (no Screen Time calls): launch with `-demo YES -shot home` (or `editor`, `limit`, `timeout`, `timeouts`, `blocknow`, `settings`, `appearance`, `lockin`, `guide`, `onboarding`); add `-theme graphite` (or `forest`, `plum`, `paper`) for another theme.
+Debug builds have a screenshot mode with sample data (no Screen Time calls): launch with `-demo YES -shot home` (or `editor`, `limit`, `timeout`, `timeouts`, `blocknow`, `settings`, `appearance`, `lockin`, `guide`, `onboarding`); add `-theme navy` (or `graphite`, `paper`; Sky is the default) for another theme. In Sky, `-demoHour 22` moves the demo clock and the sky with it, and `-skyTime HH:MM` / `-skyDate yyyy-MM-dd` set just the sky's time and day.
 
 ### Layout
 
