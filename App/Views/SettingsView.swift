@@ -351,7 +351,7 @@ struct LockInSheet: View {
                         }
                     }
                     Text("Through \(Fmt.lastDay(endingAt: end)). Rules can only get stricter: nothing can be loosened or deleted, and no app can be deleted. There is no early exit.")
-                        .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted).onSky()
+                        .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted).onSky(strong: true)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                     if !model.state.strictLock {
@@ -422,7 +422,7 @@ struct HarderGuide: View {
                         Text("Extra protection").font(.p(30, .extraLight, .largeTitle)).foregroundStyle(Palette.ink)
                             .frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 8)
                         Text("Put iOS's own Screen Time settings behind a passcode that only a friend knows.")
-                            .font(.p(15, .regular)).foregroundStyle(Palette.muted).onSky()
+                            .font(.p(15, .regular)).foregroundStyle(Palette.muted).onSky(strong: true)
                         step(1, "Ask a friend to hold a passcode", "Pick someone you trust. They'll type a 4-digit code you don't see.")
                         step(2, "Open Settings › Screen Time", Device.isPad ? "Tap “Lock Screen Time Settings” (or “Use Screen Time Passcode”) and hand your friend the iPad."
                                                                               : "Tap “Lock Screen Time Settings” (or “Use Screen Time Passcode”) and hand your friend the phone.")

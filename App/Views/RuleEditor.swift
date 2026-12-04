@@ -294,7 +294,7 @@ struct RuleEditor: View {
             }
         }
         .font(.p(13, .regular, .footnote))
-        .foregroundStyle(Palette.muted).onSky()
+        .foregroundStyle(Palette.muted).onSky(strong: true)
         .multilineTextAlignment(.center)
     }
 
@@ -473,7 +473,7 @@ struct RuleEditor: View {
         daysPicker
         // a limit set after the day's use is already past it locks at once (Core counts the whole day)
         Text("When the time is used up, these apps lock until \(resetText). Today's use so far counts too, so a limit that's already used up locks as soon as you save it.")
-            .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky()
+            .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky(strong: true)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
@@ -525,7 +525,7 @@ struct RuleEditor: View {
                 VStack(spacing: 0) {
                     Text(verbatim: "\(plan.limitMinutes)+\(plan.breakMinutes)").font(.display(32, NumberSize.dial.weight, .largeTitle)).monospacedDigit()
                         .foregroundStyle(Palette.ink).onSky()
-                    Text("min").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky()
+                    Text("min").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky(strong: true)
                 }
             }
             .frame(width: 180, height: 180)
@@ -546,7 +546,7 @@ struct RuleEditor: View {
         .disabled(done)
 
         VStack(alignment: .leading, spacing: 8) {
-            Text("Blocked during each break").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky()
+            Text("Blocked during each break").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky(strong: true)
             AppStrip(selection: selection, domains: plan.domains, demoName: plan.name, addOnly: locked != nil) { showPicker = true }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -631,7 +631,7 @@ struct RuleEditor: View {
                         Button { typing = .radius } label: {
                             VStack(spacing: 0) {
                                 NumberUnit(number: "\(Int(plan.places[i].radius))", unit: "m", size: .sheet)
-                                Text("around the pin, tap to type").font(.p(12, .regular, .caption)).foregroundStyle(Palette.muted).onSky()
+                                Text("around the pin, tap to type").font(.p(12, .regular, .caption)).foregroundStyle(Palette.muted).onSky(strong: true)
                             }
                         }
                         .buttonStyle(.plain)
@@ -648,7 +648,7 @@ struct RuleEditor: View {
             placeList
         }
         VStack(alignment: .leading, spacing: 8) {
-            Text("Ends").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky()
+            Text("Ends").font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky(strong: true)
             SegmentedChoice(options: [(true, "When I leave"), (false, "After a set time")], value: $plan.untilLeave, color: color,
                             disabled: readOnly)
         }
@@ -1084,6 +1084,6 @@ struct AppStrip: View {
 extension Text {
     /// The small centered hint under a control ("Drag the ring, or tap the number to type.").
     func hint() -> some View {
-        font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky().multilineTextAlignment(.center)
+        font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky(strong: true).multilineTextAlignment(.center)
     }
 }

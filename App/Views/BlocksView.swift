@@ -41,7 +41,7 @@ struct BlocksTab: View {
                     Text(model.strictLockActive
                          ? "Blocks with Strict lock can't be stopped or loosened while they run, but you can always add apps and websites to them. With deletion protection on, no app can be deleted."
                          : "Strict lock is off: blocks can be stopped. One that was running or counting when you turned it off stays strict until its own reset, or until it ends.")
-                        .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky()
+                        .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky(strong: true)
                 }
             }
             .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
@@ -130,7 +130,7 @@ struct BlocksTab: View {
             Text(title).sectionHeader()
         } footer: {
             if rules.isEmpty {
-                Text(empty).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky()
+                Text(empty).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).onSky(strong: true)
             } else if kind == .place, let note = placesNote {
                 Text(note).font(.p(13, .regular, .footnote)).foregroundStyle(Palette.rose)
             }

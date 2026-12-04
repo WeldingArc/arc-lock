@@ -40,7 +40,7 @@ struct HomeTab: View {
                 let blocking = model.blockingNow
                 Section {
                     if blocking.isEmpty {
-                        Text("Nothing is blocked right now.").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted).onSky()
+                        Text("Nothing is blocked right now.").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted).onSky(strong: true)
                             .listRowBackground(Color.clear)
                     }
                     ForEach(Array(blocking.enumerated()), id: \.offset) { _, b in
@@ -97,7 +97,7 @@ struct HomeTab: View {
             Text(verbatim: "\(Self.day(model.now)) · \(Fmt.time(model.now))")
         }
         .font(.p(14, .regular, .subheadline))
-        .foregroundStyle(Palette.muted).onSky()
+        .foregroundStyle(Palette.muted).onSky(strong: true)
         .padding(.horizontal, 4)
         .padding(.top, 6)
         .accessibilityElement(children: .combine)

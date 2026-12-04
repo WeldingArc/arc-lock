@@ -122,7 +122,7 @@ struct OnboardingView: View {
             Text("Arc Lock").font(.p(46, .extraLight, .largeTitle)).foregroundStyle(Palette.ink).onSky()
             Text("Blocks you can't break.").font(.p(20, .light, .title3)).foregroundStyle(Palette.brass).onSky()
             Text(Device.isPad ? "Free, no account, no ads. Everything stays on this iPad." : "Free, no account, no ads. Everything stays on this iPhone.")
-                .font(.p(15, .regular)).foregroundStyle(Palette.muted).onSky()
+                .font(.p(15, .regular)).foregroundStyle(Palette.muted).onSky(strong: true)
         }, button: "Continue", action: { page = 1 })
     }
 
@@ -143,7 +143,7 @@ struct OnboardingView: View {
         VStack(spacing: 6) {
             Image(systemName: icon).font(.system(size: 24, weight: .light)).foregroundStyle(Palette.brass)
             Text(title).font(.p(19, .regular, .title3)).foregroundStyle(Palette.ink).onSky()
-            Text(text).font(.p(15, .regular)).foregroundStyle(Palette.muted).onSky()
+            Text(text).font(.p(15, .regular)).foregroundStyle(Palette.muted).onSky(strong: true)
         }
     }
 
@@ -152,7 +152,7 @@ struct OnboardingView: View {
             Image(systemName: "hourglass.circle").font(.system(size: 64, weight: .ultraLight)).foregroundStyle(Palette.brass)
             Text("Screen Time access").font(.p(30, .light, .title)).foregroundStyle(Palette.ink).onSky()
             Text("Arc Lock blocks apps through Apple's Screen Time. iOS will ask for your Face ID or passcode.")
-                .font(.p(16, .regular)).foregroundStyle(Palette.muted).onSky()
+                .font(.p(16, .regular)).foregroundStyle(Palette.muted).onSky(strong: true)
             Text(Device.isPad ? "Apple keeps what you use on this iPad — Arc Lock never sees app names or your browsing, and sends nothing anywhere."
                               : "Apple keeps what you use on this iPhone — Arc Lock never sees app names or your browsing, and sends nothing anywhere.")
                 .font(.p(14, .regular)).foregroundStyle(Palette.faint).onSky()
@@ -191,7 +191,7 @@ struct OnboardingView: View {
             Image(systemName: "bell.badge").font(.system(size: 58, weight: .ultraLight)).foregroundStyle(Palette.brass)
             Text("Get a heads-up").font(.p(30, .light, .title)).foregroundStyle(Palette.ink).onSky()
             Text("A quiet notice before a block starts, a daily limit runs out, or a break begins.")
-                .font(.p(16, .regular)).foregroundStyle(Palette.muted).onSky()
+                .font(.p(16, .regular)).foregroundStyle(Palette.muted).onSky(strong: true)
         }, button: "Continue", action: {
             // iOS's prompt stays on screen while setup finishes: its answer is handled whenever it comes (on iPad it
             // may never be reported back, which left setup waiting here — App Review 2.1, 1.1.0)
