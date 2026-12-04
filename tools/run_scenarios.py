@@ -68,11 +68,11 @@ def prepare():
         dest = src / rel.replace("/", "__")
         dest.write_text(text)
         files.append(str(dest))
-    # two text helpers the app model uses, from the theme file (the rest of it is SwiftUI styling)
-    theme = (root / "App/Theme.swift").read_text()
-    m = re.search(r"^func durationText\(.*?^func minutesText\(.*?$", theme, flags=re.S | re.M)
+    # two text helpers the app model uses, from the formatting file (App/Theme.swift before 1.2.0's cleanup)
+    formats = (root / "App/Formatting.swift").read_text()
+    m = re.search(r"^func durationText\(.*?^func minutesText\(.*?$", formats, flags=re.S | re.M)
     if not m:
-        sys.exit("run_scenarios: durationText/minutesText not found in App/Theme.swift")
+        sys.exit("run_scenarios: durationText/minutesText not found in App/Formatting.swift")
     helpers = src / "App__Theme_helpers.swift"
     helpers.write_text("import Foundation\n\n" + m.group(0) + "\n")
     files.append(str(helpers))

@@ -1036,10 +1036,3 @@ struct PlaceTarget: Identifiable {
     let index: Int?
     var id: Int { index ?? -1 }
 }
-
-extension Text {
-    /// The small centered hint under a control ("Drag the ring, or tap the number to type.").
-    func hint() -> some View {
-        font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true).multilineTextAlignment(.center)
-    }
-}

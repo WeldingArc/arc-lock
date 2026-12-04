@@ -49,15 +49,19 @@ def export(version, commit):
     if tree.exists():
         shutil.rmtree(tree)
     (tree / "src").mkdir(parents=True)
-    paths = [p for p in OLD_FILES + ["App/Theme.swift"]
+    # the two text helpers live in App/Formatting.swift since 1.2.0's cleanup, in App/Theme.swift before it
+    helper_files = ["App/Formatting.swift", "App/Theme.swift"]
+    paths = [p for p in OLD_FILES + helper_files
              if subprocess.run(["git", "-C", str(root), "cat-file", "-e", f"{commit}:{p}"], capture_output=True).returncode == 0]
     files = []
+    helpers_found = False
     for rel in paths:
         text = subprocess.check_output(["git", "-C", str(root), "show", f"{commit}:{rel}"], text=True)
-        if rel == "App/Theme.swift":
+        if rel in helper_files:
             m = re.search(r"^func durationText\(.*?^func minutesText\(.*?$", text, flags=re.S | re.M)
-            if not m:
-                sys.exit(f"{version}: durationText/minutesText not found")
+            if helpers_found or not m:
+                continue
+            helpers_found = True
             text = "import Foundation\n\n" + m.group(0) + "\n"
             dest = tree / "src" / "App__Theme_helpers.swift"
         else:
@@ -66,6 +70,8 @@ def export(version, commit):
             dest = tree / "src" / rel.replace("/", "__")
         dest.write_text(text)
         files.append(str(dest))
+    if not helpers_found:
+        sys.exit(f"{version}: durationText/minutesText not found")
     return tree, files
 
 

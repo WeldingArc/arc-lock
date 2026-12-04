@@ -1,6 +1,6 @@
 // The looks (Settings › Appearance). The choice lives in the App Group so the block screen and the usage line
 // match the app. tools/make_phone_icon.swift draws the app icons and block-screen marks in the same colors.
-// Sky (2026-12-04): the sky above the clouds behind every screen, Liquid Glass surfaces and glowing dials (App/Theme.swift,
+// Sky (2026-12-04): the sky above the clouds behind every screen, Liquid Glass surfaces and glowing dials (App/Surfaces.swift,
 // App/Sky.swift). It has no app icon of its own. 1.2.0 removed Forest and Plum (Josh, 2026-12-04: "Get rid of 2"): a
 // saved "forest" or "plum" no longer matches a case, so it loads as `standard` (Sky).
 import Foundation
