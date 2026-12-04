@@ -1,8 +1,9 @@
 {
-  "images" : [
+  "data" : [
     {
       "filename" : "sky.jpg",
-      "idiom" : "universal"
+      "idiom" : "universal",
+      "universal-type-identifier" : "public.jpeg"
     }
   ],
   "info" : {

@@ -3,8 +3,8 @@
 ## The four time-of-day skies (in the app since 2026-12-04)
 
 Josh made these with Nano Banana (Google Gemini) on 2026-12-04: the same sea of clouds at dawn, day, dusk and night,
-portrait. He left them in ~/Downloads; this record was written as they were taken into the app (13:54 KST), before
-conversion.
+portrait. His files in ~/Downloads stay as they are; the table was written when they were first taken into the app
+(13:54 KST).
 
 | Scene | Josh's file (~/Downloads) | Saved | Size | MD5 |
 |---|---|---|---|---|
@@ -13,22 +13,33 @@ conversion.
 | Dusk | sky-dusk.png | 2026-12-04 13:35 | 768 × 1376 PNG, 1,276,097 bytes | 392ee091f89323c562cb03c802c23f3c |
 | Night | sky-night.png | 2026-12-04 13:36 | 768 × 1376 PNG, 1,341,611 bytes | 196c3564d1898c69fecbca887f0ab802 |
 
-(He also saved .jpg copies of each next to them; the app uses the PNGs.)
+What the app ships, made by Claude from copies (the design thread's session made them; this session copied them in at
+14:20 KST and recorded them here):
 
-- In the app: `App/Assets.xcassets/SkyDawn`, `SkyDay`, `SkyDusk`, `SkyNight` (`.imageset`, `sky.jpg` in each): the PNG
-  converted with `sips -s format jpeg -s formatOptions 92`, same 768 × 1376 pixels.
-- Each image carries Gemini's small visible ✦ mark in the bottom-right corner. It was left as it is; on the iPhone it
-  sits near the bottom edge (mostly behind the tab bar). An export without it would replace these files one for one.
-- 768 × 1376 is about half the iPhone's pixel height, so the sky is upscaled about 1.9 times (soft, which suits sky and
-  clouds). A larger export (same scene, same 9:16 framing, horizon a little below the middle) would be sharper.
-- The app grades each photo once when it first shows it (App/Sky.swift, `SkyArt`): a smooth highlight roll-off fitted
-  to the photo's own brightest point, a quarter more color, and a ceiling at relative luminance 0.115, so white and
-  Sky's pale text colors stay at 4.5:1 or more over any part of any scene. Before the grade, the day photo reached
-  0.96 and dawn 0.90.
-- Which scene shows when: App/SkyTime.swift (sunrise and sunset from the time zone, NOAA's formula).
+1. `art/sky/clean/sky-*.png` (768 × 1376, not in the app bundle, the source for any re-export): each PNG with the
+   generator's star mark (about x 624-672, y 1232-1282) filled with nearby clouds from the same picture, feathered edge.
+2. Lanczos 2x to 1536 × 2752, then frosted: Gaussian blur radius 14, contrast 0.93, fine mono grain (sigma 3) against
+   banding, JPEG q88. Josh, 2026-12-04: "The resolution is an issue. How about you just fade it or like put it behind
+   like frosted glass effect, kind of."
+3. `App/Assets.xcassets/SkyDawn|SkyDay|SkyDusk|SkyNight.dataset/sky.jpg`, data sets so the app can read them at the
+   screen's size (an image set would decode all 1536 × 2752 pixels).
 
-To swap one: replace the `sky.jpg` in its image set with another portrait JPEG (or PNG renamed in Contents.json) of the
-same scene; keep the horizon a little below the middle and calm sky where the dial sits.
+| Scene | Shipped (sky.jpg) | MD5 | Cleaned original (art/sky/clean) | MD5 |
+|---|---|---|---|---|
+| Dawn | 1536 × 2752, 537,440 bytes | 91d2ee2e3980870253eecbb179f909d9 | 1,187,072 bytes | 4824d3fc7b83cc435cbf2b72c24b9529 |
+| Day | 1536 × 2752, 533,796 bytes | 62fce5db749bfb2210674ede508b7be3 | 1,300,006 bytes | c71c11b364a9d4f1492a8a4aa6d108da |
+| Dusk | 1536 × 2752, 543,814 bytes | 0a29d62171f4f5f7460309c1cb505881 | 1,190,096 bytes | 21431f6426ae7ffb0252712c080eb2b1 |
+| Night | 1536 × 2752, 520,772 bytes | 6ae0a6e9f00d62a9bd1ad4d0a1e90302 | 1,243,533 bytes | c2d8b456913597203de56872fd8a274a |
+
+- Another frost strength: `python3 -I tools/make_sky_frost.py light|heavy|none` writes the four files straight into the
+  asset catalog from `art/sky/clean` (the grain is random each run; it looks the same).
+- In the app, each photo is read at the window's pixel size (ImageIO) and graded once per read, off the main thread
+  (App/Sky.swift, `SkyArt`): a smooth highlight roll-off fitted to the photo's own brightest point, a quarter more
+  color, and a ceiling at relative luminance 0.115, so white and Sky's pale text colors stay at 4.5:1 or more over any
+  part of any scene and any blend of two. Only the scenes on screen are kept in memory.
+- Which scene shows when: App/SunClock.swift (the phone's time zone stands for a region with one typical place; the
+  season gives sunrise and sunset; never the location) and App/SkyTime.swift.
+- Earlier on 2026-12-04 the app briefly had the unfrosted PNGs (768 × 1376, mark included; commit 9762cd7).
 
 ## The first photo (2026-12-04, morning; no longer in the app)
 

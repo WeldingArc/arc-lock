@@ -1,10 +1,11 @@
 // The Sky theme (sky-glass draft, 2026-12-04, Josh: "the background should be like a sky, high up in the sky ... every
-// block is like liquid glass ... wheels ... like this ethereal glow hologram"): one photo of the sky above the clouds
-// behind every screen, real Liquid Glass surfaces on it, and rings drawn as light.
+// block is like liquid glass ... wheels ... like this ethereal glow hologram"): the sky above the clouds behind every
+// screen (four frosted photos through the day, App/SkyTime.swift), real Liquid Glass surfaces on it, and rings drawn
+// as light.
 //
 // Rules this file keeps:
 // - Legibility first: the photo is graded once (`SkyArt`) so its brightest part stays dark enough for white and
-//   near-white text at 4.5:1 or more, whatever image is dropped in (App/Assets.xcassets/SkyBackground.imageset).
+//   near-white text at 4.5:1 or more, whatever image is dropped in (App/Assets.xcassets/Sky*.dataset).
 // - Glass never sits on glass: a surface marks its content `onGlass`, and the controls inside draw plain fills instead.
 // - One light logic: the rings emit light (a soft bloom, a colored glow and a bright core, added to what's behind);
 //   nothing else glows. Text stays crisp, with no glow.
@@ -39,48 +40,103 @@ extension EnvironmentValues {
 
 // MARK: - The photos
 
-/// The four sky photos (App/SkyTime.swift picks the mix), each graded for legibility once; the last three used are kept.
+/// The four sky photos (App/Assets.xcassets/SkyDawn, SkyDay, SkyDusk, SkyNight: data sets, 1536 × 2752 frosted JPEG).
+/// Each is read at the window's pixel size (ImageIO: the full photo is never decoded) and graded for legibility off the
+/// main thread. Only the scenes on screen are kept: two at most, about 15 MB each on an iPhone. The widgets never load
+/// them (this file isn't in the widget extension).
 @MainActor
-enum SkyArt {
+final class SkyArt: ObservableObject {
+    static let shared = SkyArt()
+
     /// The brightest a graded photo gets (relative luminance). White text needs a background of 0.18 or less for 4.5:1;
     /// Sky's pale text colors (Shared/Themes.swift) need about 0.12. Josh's day photo reaches 0.96 before the grade.
-    static let maxLuminance = 0.115
+    nonisolated static let maxLuminance = 0.115
 
-    private static var cache: [SkyScene: UIImage] = [:]
-    private static var recent: [SkyScene] = []
+    /// The sky to draw: the newest mix whose photos are all ready, so a change never shows an empty sky.
+    @Published private(set) var shown: SkyMix?
+    /// The first sky after none: it fades in (unless Reduce Motion) instead of popping.
+    private(set) var fadingIn = false
+    private(set) var images: [SkyScene: UIImage] = [:]
+    private var target: SkyMix?
+    private var loading: Set<SkyScene> = []
+    private let queue = DispatchQueue(label: "io.github.weldingarc.arclock.sky-art", qos: .userInitiated)
 
-    static func image(_ scene: SkyScene) -> UIImage {
-        recent.removeAll { $0 == scene }
-        recent.append(scene)
-        if let made = cache[scene] { return made }
-        let made = UIImage(named: scene.asset).flatMap(grade) ?? fallback
-        cache[scene] = made
-        // at most two photos show at once: keep three, so the next fade doesn't wait for a grade
-        while recent.count > 3 { cache[recent.removeFirst()] = nil }
-        return made
+    /// Show this sky as soon as its photos are ready (reading any that are missing off the main thread).
+    func show(_ mix: SkyMix) {
+        target = mix
+        let pixels = Self.windowPixels
+        for s in mix.scenes where images[s] == nil && !loading.contains(s) {
+            loading.insert(s)
+            queue.async {
+                let made = Self.load(s, maxPixels: pixels)
+                Task { @MainActor in
+                    let art = SkyArt.shared
+                    art.loading.remove(s)
+                    if art.target?.scenes.contains(s) == true { art.images[s] = made }
+                    art.settle()
+                }
+            }
+        }
+        settle()
+    }
+
+    /// Another theme: let every photo go.
+    func release() {
+        target = nil
+        shown = nil
+        images = [:]
+    }
+
+    private func settle() {
+        guard let target, target.scenes.allSatisfy({ images[$0] != nil }) else { return }
+        for s in images.keys where !target.scenes.contains(s) { images[s] = nil }
+        guard shown != target else { return }
+        fadingIn = shown == nil
+        shown = target
+    }
+
+    /// The window's longest side in pixels (the photo is read at this size, never larger than it is).
+    private static var windowPixels: Int {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        guard let w = scene?.windows.first(where: \.isKeyWindow) ?? scene?.windows.first else { return 2868 }
+        return Int((max(w.bounds.width, w.bounds.height) * w.traitCollection.displayScale).rounded(.up))
+    }
+
+    /// One scene's photo at `maxPixels` (longest side), graded. Runs off the main thread.
+    nonisolated private static func load(_ scene: SkyScene, maxPixels: Int) -> UIImage {
+        guard let data = NSDataAsset(name: scene.asset)?.data,
+              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return fallback }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+        ]
+        guard let photo = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return fallback }
+        return UIImage(cgImage: grade(photo) ?? photo)
     }
 
     /// A plain dusk gradient, if a photo is missing.
-    private static var fallback: UIImage {
+    nonisolated private static var fallback: UIImage {
         let r = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 30))
         return r.image { c in
-            let colors = [UIColor(red: 0.07, green: 0.22, blue: 0.36, alpha: 1).cgColor,
-                          UIColor(red: 0.30, green: 0.32, blue: 0.40, alpha: 1).cgColor,
-                          UIColor(red: 0.11, green: 0.18, blue: 0.30, alpha: 1).cgColor]
-            let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors as CFArray, locations: [0, 0.5, 1])!
-            c.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 30), options: [])
+            let colors = [UIColor(red: 0.04, green: 0.08, blue: 0.16, alpha: 1).cgColor,
+                          UIColor(red: 0.10, green: 0.12, blue: 0.22, alpha: 1).cgColor]
+            if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) {
+                c.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 30), options: [])
+            }
         }
     }
 
     /// The grade: a smooth roll-off of the highlights fitted to this photo's own brightest point (Reinhard: L / (1 + bL),
     /// so its brightest lands on `maxLuminance` and the shadows barely change), a little more color to make up for the
     /// darker light, and a hard ceiling at `maxLuminance`. Hue is kept (each pixel's channels scale together in linear
-    /// light). The first grade, a hard knee, turned Josh's bright day and dawn photos into flat grey; this keeps their
-    /// clouds and color. Done with a 3D color lookup table on the GPU.
-    private static func grade(_ photo: UIImage) -> UIImage? {
-        guard let cg = photo.cgImage, let srgb = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+    /// light). Done with a 3D color lookup table, once per photo read.
+    nonisolated private static func grade(_ photo: CGImage) -> CGImage? {
+        guard let srgb = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let context = CIContext()
-        let input = CIImage(cgImage: cg)
+        let input = CIImage(cgImage: photo)
         let top = brightest(input, context)
         let cap = maxLuminance
         let b = top > cap ? (top / cap - 1) / top : 0
@@ -116,14 +172,13 @@ enum SkyArt {
         f.cubeData = cube.withUnsafeBufferPointer { Data(buffer: $0) }
         f.colorSpace = srgb
         f.inputImage = input
-        guard let out = f.outputImage,
-              let made = context.createCGImage(out, from: out.extent, format: .RGBA8, colorSpace: srgb) else { return nil }
-        return UIImage(cgImage: made, scale: photo.scale, orientation: photo.imageOrientation)
+        guard let out = f.outputImage else { return nil }
+        return context.createCGImage(out, from: out.extent, format: .RGBA8, colorSpace: srgb)
     }
 
     /// The photo's brightest relative luminance (read from a quarter-size copy; the grade's ceiling catches anything a
     /// little brighter).
-    private static func brightest(_ image: CIImage, _ context: CIContext) -> Double {
+    nonisolated private static func brightest(_ image: CIImage, _ context: CIContext) -> Double {
         let small = image.transformed(by: CGAffineTransform(scaleX: 0.25, y: 0.25))
         let w = Int(small.extent.width), h = Int(small.extent.height)
         guard w > 0, h > 0, let srgb = CGColorSpace(name: CGColorSpace.sRGB) else { return 1 }
@@ -145,6 +200,7 @@ struct SkyBackground: View {
     static let sheetDim = 0.14
     var dim: Double = 0
     @ObservedObject private var time = SkyTime.shared
+    @ObservedObject private var art = SkyArt.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -152,26 +208,32 @@ struct SkyBackground: View {
             let at = g.frame(in: .global)
             let window = Self.windowSize ?? g.size
             ZStack {
-                Color(hex: 0x081426)      // under a fade
-                ForEach(time.mix.layers, id: \.scene) { layer in
-                    Image(uiImage: SkyArt.image(layer.scene))
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: window.width, height: window.height)
-                        .offset(x: -at.minX, y: -at.minY)
-                        .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
-                        .opacity(layer.opacity)
-                        .transition(.opacity)
+                Color(hex: 0x081426)      // before the first photo is ready, and under a fade
+                if let mix = art.shown {
+                    ForEach(mix.layers, id: \.scene) { layer in
+                        if let photo = art.images[layer.scene] {
+                            Image(uiImage: photo)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: window.width, height: window.height)
+                                .offset(x: -at.minX, y: -at.minY)
+                                .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                                .opacity(layer.opacity)
+                                .transition(.opacity)
+                        }
+                    }
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
             .clipped()
             .overlay { if dim > 0 { Color.black.opacity(dim) } }
-            // a step you could see (opened hours later) fades; a minute's step during a crossfade doesn't
-            .animation(time.jumped && !reduceMotion ? .easeInOut(duration: 0.8) : nil, value: time.mix)
+            // the first sky fades in; a step you could see (opened hours later) fades; a minute's step doesn't
+            .animation(reduceMotion ? nil : art.fadingIn ? .easeOut(duration: 0.35) : time.jumped ? .easeInOut(duration: 0.8) : nil,
+                       value: art.shown)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
+        .onAppear { art.show(time.mix) }
     }
 
     /// The window the app draws in (the whole screen on an iPhone; on an iPad it can be smaller).

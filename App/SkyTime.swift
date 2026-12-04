@@ -1,6 +1,7 @@
-// The sky follows the real sun (Josh, 2026-12-04: "throughout different time of the day you see the background"): four
-// photos (dawn, day, dusk, night) crossfade by today's sunrise and sunset where the iPhone is. No location access: the
-// place is the time zone's principal city (App/SkyZones.swift), the sun times come from NOAA's solar formula.
+// The sky follows the sun (Josh, 2026-12-04: "throughout different time of the day you see the background"): four
+// photos (dawn, day, dusk, night) crossfade by today's sunrise and sunset where the iPhone is. Only the phone's time
+// zone is used, never its location (Josh: "keep the time zone way, thats really smart actually, no location"): the sun
+// times and the mix come from App/SunClock.swift.
 //
 // Nothing moves while you look: the mix is worked out when Arc Lock becomes active and once a minute. A change big
 // enough to see (Arc Lock opened hours later) fades in about 0.8 s, or cuts with Reduce Motion.
@@ -8,10 +9,8 @@ import Combine
 import SwiftUI
 import UIKit
 
-enum SkyScene: String, CaseIterable, Sendable {
-    case dawn, day, dusk, night
-
-    /// The photo: App/Assets.xcassets/SkyDawn, SkyDay, SkyDusk, SkyNight.
+extension SkyScene {
+    /// The photo: App/Assets.xcassets/SkyDawn, SkyDay, SkyDusk, SkyNight (data sets, read by `SkyArt`).
     var asset: String { "Sky" + rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 
     /// How strong the rings' bloom is in this light: softer by day (the light colors stay the same).
@@ -51,56 +50,18 @@ struct SkyMix: Equatable, Sendable {
         guard let top, amount > 0.001 else { return [(base, 1)] }
         return amount > 0.999 ? [(top, 1)] : [(base, 1), (top, amount)]
     }
+
+    /// The photos this sky needs.
+    var scenes: [SkyScene] { layers.map(\.scene) }
 }
 
-/// Sunrise and sunset, NOAA's "General Solar Position Calculations" (accurate to a minute or two).
-enum SunTimes {
-    /// Minutes after local midnight on `date`, or nil when the sun doesn't rise or set (polar day or night).
-    static func minutes(on date: Date, latitude: Double, longitude: Double, timeZone: TimeZone) -> (rise: Double, set: Double)? {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = timeZone
-        let doy = Double(cal.ordinality(of: .day, in: .year, for: date) ?? 1)
-        let daysInYear = Double(cal.range(of: .day, in: .year, for: date)?.count ?? 365)
-        let g = 2 * Double.pi / daysInYear * (doy - 1)          // the fractional year at noon
-        let eqTime = 229.18 * (0.000075 + 0.001868 * cos(g) - 0.032077 * sin(g) - 0.014615 * cos(2 * g) - 0.040849 * sin(2 * g))
-        let decl = 0.006918 - 0.399912 * cos(g) + 0.070257 * sin(g) - 0.006758 * cos(2 * g) + 0.000907 * sin(2 * g)
-            - 0.002697 * cos(3 * g) + 0.00148 * sin(3 * g)
-        let lat = latitude * .pi / 180
-        let cosHA = cos(90.833 * .pi / 180) / (cos(lat) * cos(decl)) - tan(lat) * tan(decl)
-        guard (-1...1).contains(cosHA) else { return nil }
-        let ha = acos(cosHA) * 180 / .pi
-        let noon = cal.date(bySettingHour: 12, minute: 0, second: 0, of: date) ?? date
-        let offset = Double(timeZone.secondsFromGMT(for: noon)) / 60
-        return (720 - 4 * (longitude + ha) - eqTime + offset, 720 - 4 * (longitude - ha) - eqTime + offset)
-    }
-
-    /// Today's sunrise and sunset where the iPhone is (from its time zone); 06:00 and 18:00 when there are none.
-    static func today(_ date: Date, in zone: TimeZone = .current) -> (rise: Double, set: Double) {
-        let place = SkyZones.coordinates[zone.identifier]
-            // a zone not in the table: on its own meridian, at the equator
-            ?? (latitude: 0, longitude: Double(zone.secondsFromGMT(for: date)) / 3600 * 15)
-        return minutes(on: date, latitude: place.latitude, longitude: place.longitude, timeZone: zone) ?? (6 * 60, 18 * 60)
-    }
-}
-
-enum SkySchedule {
-    /// The mix at `minute` after midnight: Night until sunrise − 90 min, Dawn by sunrise − 30; Dawn until sunrise + 15,
-    /// Day by + 75; Day until sunset − 75, Dusk by − 15; Dusk until sunset + 25, Night by + 85 (the design thread's spec,
-    /// 2026-12-04). On a very short day the windows squeeze together in order.
-    static func mix(at minute: Double, rise: Double, set: Double) -> SkyMix {
-        var keys: [(t: Double, s: SkyScene)] = [(rise - 90, .night), (rise - 30, .dawn), (rise + 15, .dawn), (rise + 75, .day),
-                                                (set - 75, .day), (set - 15, .dusk), (set + 25, .dusk), (set + 85, .night)]
-        for i in 1..<keys.count where keys[i].t < keys[i - 1].t { keys[i].t = keys[i - 1].t }
-        var t = minute
-        // just after midnight, still in last night's fade (sunset late on a long summer day)
-        if t < keys[0].t, t + 1440 < keys[keys.count - 1].t { t += 1440 }
-        guard t > keys[0].t, t < keys[keys.count - 1].t else { return .only(.night) }
-        for i in 0..<(keys.count - 1) where t >= keys[i].t && t < keys[i + 1].t {
-            let a = keys[i], b = keys[i + 1]
-            if a.s == b.s || b.t - a.t < 0.01 { return .only(a.s == b.s ? a.s : b.s) }
-            return SkyMix(base: a.s, top: b.s, amount: (t - a.t) / (b.t - a.t))
-        }
-        return .only(.night)
+extension SkyMix {
+    /// From SunClock's weights (at most two, adding up to 1: the one going first, the one coming second).
+    init(_ weights: [(scene: SkyScene, weight: Double)]) {
+        guard let first = weights.first else { self = .only(.night); return }
+        guard weights.count > 1 else { self = .only(first.scene); return }
+        let second = weights[1], total = first.weight + second.weight
+        self.init(base: first.scene, top: second.scene, amount: total > 0 ? second.weight / total : 0)
     }
 }
 
@@ -123,6 +84,7 @@ final class SkyTime: ObservableObject {
         mix = m
         sunUp = up
         Self.bloom = m.bloom
+        if Palette.isSky { SkyArt.shared.show(m) }
         Timer.publish(every: 60, on: .main, in: .common).autoconnect()
             .sink { [weak self] _ in self?.refresh() }
             .store(in: &bag)
@@ -133,32 +95,78 @@ final class SkyTime: ObservableObject {
     }
 
     func refresh() {
+        // another theme: let the photos go (they come back when Sky draws again)
+        guard Palette.isSky else { SkyArt.shared.release(); return }
         let (m, up) = Self.now()
         sunUp = up
-        guard m != mix else { return }
-        jumped = m.distance(to: mix) > 0.08
-        Self.bloom = m.bloom
-        mix = m
+        if m != mix {
+            jumped = m.distance(to: mix) > 0.08
+            Self.bloom = m.bloom
+            mix = m
+        }
+        SkyArt.shared.show(mix)
     }
 
     private static func now() -> (SkyMix, Bool) {
-        let date = clock
-        let c = Calendar.current.dateComponents([.hour, .minute, .second], from: date)
-        let minute = Double((c.hour ?? 0) * 60 + (c.minute ?? 0)) + Double(c.second ?? 0) / 60
-        let sun = SunTimes.today(date)
-        return (SkySchedule.mix(at: minute, rise: sun.rise, set: sun.set), minute >= sun.rise && minute < sun.set)
+        let date = clock, zone = TimeZone.current
+        let mix = SkyMix(SunClock.mix(at: date, in: zone))
+        let up: Bool
+        switch SunClock.sunDay(on: date, in: zone) {
+        case .midnightSun: up = true
+        case .polarNight: up = false
+        case let .normal(rise, set):
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = zone
+            let c = cal.dateComponents([.hour, .minute, .second], from: date)
+            let minute = Double((c.hour ?? 0) * 60 + (c.minute ?? 0)) + Double(c.second ?? 0) / 60
+            up = minute >= rise && minute < set
+        }
+        #if DEBUG
+        log(date, zone, mix, up)
+        #endif
+        return (mix, up)
     }
 
-    /// The time the sky shows: now; in DEBUG screenshots the demo's clock, and `-skyTime HH:MM` sets just the sky's.
+    /// The time the sky shows: now. In DEBUG, demo screenshots use the demo's clock; `-skyDate yyyy-MM-dd` and
+    /// `-skyTime HH:MM` set just the sky's (a season, an hour).
     static var clock: Date {
         #if DEBUG
-        if let s = UserDefaults.standard.string(forKey: "skyTime") {
-            let p = s.split(separator: ":").compactMap { Int($0) }
-            let base = Demo.isOn ? Demo.now : Date()
-            if p.count == 2, let d = Calendar.current.date(bySettingHour: p[0], minute: p[1], second: 0, of: base) { return d }
+        let d = UserDefaults.standard
+        let day = d.string(forKey: "skyDate"), time = d.string(forKey: "skyTime")
+        if day != nil || time != nil {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = .current
+            var base = Demo.isOn ? Demo.now : Date()
+            if let p = day?.split(separator: "-").compactMap({ Int($0) }), p.count == 3,
+               let noon = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: 12)) { base = noon }
+            if let p = time?.split(separator: ":").compactMap({ Int($0) }), p.count == 2,
+               let at = cal.date(bySettingHour: p[0], minute: p[1], second: 0, of: base) { return at }
+            return base
         }
         if Demo.isOn { return Demo.now }
         #endif
         return Date()
     }
+
+    #if DEBUG
+    private static var lastLog = ""
+    /// One line per change, for checks in other time zones (`SIMCTL_CHILD_TZ=… simctl launch --stdout=…`).
+    private static func log(_ date: Date, _ zone: TimeZone, _ mix: SkyMix, _ up: Bool) {
+        let f = DateFormatter()
+        f.timeZone = zone
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        let sun: String
+        switch SunClock.sunDay(on: date, in: zone) {
+        case let .normal(rise, set): sun = String(format: "rise %02d:%02d set %02d:%02d", Int(rise) / 60, Int(rise) % 60, Int(set) / 60, Int(set) % 60)
+        case .polarNight: sun = "polar night"
+        case .midnightSun: sun = "midnight sun"
+        }
+        let parts = mix.scenes.map { "\($0.rawValue) \(Int((mix.weight($0) * 100).rounded()))%" }
+        let line = "ARCLOCK sky \(zone.identifier) \(f.string(from: date)) \(sun) \(up ? "sun" : "moon") \(parts.joined(separator: " + "))"
+        guard line != lastLog else { return }
+        lastLog = line
+        print(line)
+    }
+    #endif
 }
