@@ -165,18 +165,9 @@ extension AppModel {
         let id = existing.id
         // iOS silently shields nothing for a set over its cap: neither the running version nor a waiting change that
         // gets the additions may go over it
-        var merged: RuleChange?
-        if case .some(let given) = replacingPending {
-            merged = given
-        } else if keepPending, let p = existing.pending {
-            merged = p.adding(pendingAdditions?.0 ?? selection.subtracting(existing.selection),
-                              domains: pendingAdditions?.1 ?? plan.domains.filter { !existing.plan.domains.contains($0) })
-        }
-        func overCap(_ s: FamilyActivitySelection?, _ domains: [String]?) -> Bool {
-            (s.map { $0.applicationTokens.count > Limits.maxApps || $0.webDomainTokens.count > Limits.maxDomains } ?? false)
-                || (domains?.count ?? 0) > Limits.maxDomains
-        }
-        if overCap(selection, plan.domains) || overCap(merged?.selection, merged?.plan?.domains) {
+        let merged = Self.mergedWaitingChange(plan, selection, existing: existing, keepPending: keepPending,
+                                              pendingAdditions: pendingAdditions, replacingPending: replacingPending)
+        if Self.overCap(selection, plan.domains) || Self.overCap(merged?.selection, merged?.plan?.domains) {
             return .refused(String(localized: "Choose at most \(Limits.maxApps) apps and \(Limits.maxDomains) websites — or pick whole categories instead."))
         }
         let lost = selection.lost(from: existing.selection)
@@ -197,51 +188,7 @@ extension AppModel {
         }
         defer { if placeRestarts { PlaceWatcher.shared.recheck(id) } }
         var breakNow = false
-        if restarts && !demo {
-            let newPeriod = plan.resetAt != existing.plan.resetAt
-            // a limit's new reset time: the new day may have begun before now, with use the old day already counted —
-            // it counts from now until its first reset under the new time (Monitoring.plan)
-            if newPeriod && plan.kind == .limit {
-                FreshCounts.set(id, until: Period.end(after: now, resetAt: plan.resetAt, calendar: calendar))
-            }
-            // the use so far this period (a time-out: this stretch of use), as its marks prove it, goes on counting: the
-            // bar shows it until iOS reports the new count, and a count that starts at registration starts from it
-            // (Monitoring.credit). Not when an app was taken out (its use may be in there) or a new period begins. The
-            // same limit keeps its mark exactly (LimitMath.carriedLevel), so adding apps never hands time out again.
-            var level = 0
-            if existing.plan.isOn, Engine.counts(existing, now: now, calendar: calendar) {
-                // a time-out's use since its last mark isn't known (its marks come every tenth): count it as up to the
-                // next mark, so restarting the count by an edit never hands minutes back. At worst the break comes up
-                // to a tenth of the old use time early. (Found by the Opus check, 2026-12-01: lowering the use time
-                // tap by tap, or adding apps, used to add time; a lock-in now lets anyone make that edit.)
-                // a count that began at registration (a time-out's stretch, a limit counting from registration): its
-                // use since the last mark counts as the most it can be, so the restarted count hands nothing back
-                let fromRegistration = existing.plan.kind == .timeout
-                    || (existing.plan.kind == .limit && !Monitoring.countsEarlierUse(existing.plan, id: id, now: now))
-                if existing.plan.kind == plan.kind && fromRegistration && !lost && !newPeriod {
-                    let period = periodStart(existing.plan)
-                    var proven = Marks.get(id).flatMap { abs($0.day.timeIntervalSince(period)) < 1 ? $0.at : nil }
-                        ?? Monitoring.countingSince(id, resetAt: existing.plan.resetAt, now: now, calendar: calendar)
-                    // a break that has ended (by its time or End break) before its end was processed: the new stretch
-                    // began then, whatever the registration still says (found by the Opus recheck, 2026-12-03)
-                    if existing.plan.kind == .timeout, let ended = Breaks.until(id), ended <= now, ended > proven { proven = ended }
-                    let minutes = max(0, Int((now.timeIntervalSince(proven) / 60).rounded(.up)))
-                    level = LimitMath.carriedLevelUpward(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
-                                                         newLimit: plan.limitMinutes, minutesSinceProven: minutes,
-                                                         everyTenth: Monitoring.marksEveryTenth(id))
-                } else {
-                    level = LimitMath.carriedLevel(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
-                                                   newLimit: plan.limitMinutes, selectionLost: lost, startsOver: newPeriod)
-                }
-            }
-            Marks.clear(id)
-            Credits.clear(id)          // carried-over use from versions before 1.1.1: the new count includes it
-            if plan.isOn && level > 0 {
-                // a time-out made shorter than the use so far: its break is due now
-                if plan.kind == .timeout && level >= 10 { breakNow = true }
-                else { Marks.raise(id, to: level, now: now, period: periodStart(plan)) }
-            }
-        }
+        if restarts && !demo { breakNow = restartCount(plan, existing: existing, lost: lost) }
         // A limit or time-out that starts counting today because of this change (today added to its days): iOS kept
         // counting while it rested, and a threshold it passed then (ignored) isn't reported again today, so it's
         // registered again — a limit then counts today's use at once, a time-out from now.
@@ -263,21 +210,107 @@ extension AppModel {
             }
         }
         if breakNow, let rule = state.rules.first(where: { $0.id == id }), (Breaks.until(id) ?? .distantPast) <= now {
-            // the break shows (and shields) at once; its monitor follows when iOS gets to it
-            let at = now
-            Monitoring.markBreak(rule, now: at)
-            monitors { Monitoring.watchBreak(rule, now: at); return [] }
-            // as for a break the monitor starts: a time-out still keeping Strict lock after it was switched off stays
-            // strict until this break ends, even past its reset
-            let back = now.addingTimeInterval(TimeInterval(rule.plan.breakMinutes * 60))
-            if !state.strictLock, let held = state.strictUntil[id.uuidString], held > now, held < back {
-                commit { _ = $0.holdThroughBreak(id, until: back, now: now) }
-            }
-            let st = state
-            ScreenTimeWork.shields { Engine.reconcile(st) }
-            toast = L("Time for a %@ break. Back at %@.", minutesText(rule.plan.breakMinutes), Fmt.time(back))
+            startBreakNow(rule)
         }
         return .saved
+    }
+
+    /// The change still waiting for the block's reset once this one applies: `replacingPending` as given, or with
+    /// `keepPending` the one waiting now plus this change's additions (`pendingAdditions`, or what's new over the
+    /// running version).
+    private static func mergedWaitingChange(_ plan: RulePlan, _ selection: FamilyActivitySelection, existing: Rule,
+                                            keepPending: Bool, pendingAdditions: (FamilyActivitySelection, [String])?,
+                                            replacingPending: RuleChange??) -> RuleChange? {
+        var merged: RuleChange?
+        if case .some(let given) = replacingPending {
+            merged = given
+        } else if keepPending, let p = existing.pending {
+            merged = p.adding(pendingAdditions?.0 ?? selection.subtracting(existing.selection),
+                              domains: pendingAdditions?.1 ?? plan.domains.filter { !existing.plan.domains.contains($0) })
+        }
+        return merged
+    }
+
+    /// More apps or websites than iOS shields in one set (it then silently shields nothing).
+    private static func overCap(_ s: FamilyActivitySelection?, _ domains: [String]?) -> Bool {
+        (s.map { $0.applicationTokens.count > Limits.maxApps || $0.webDomainTokens.count > Limits.maxDomains } ?? false)
+            || (domains?.count ?? 0) > Limits.maxDomains
+    }
+
+    /// A change that makes iOS count the block again (a new threshold, new apps or a new reset time): the use so far
+    /// carries over to the new count as its mark. Returns true when a time-out's carried use already fills its new use
+    /// time: its break is due now.
+    private func restartCount(_ plan: RulePlan, existing: Rule, lost: Bool) -> Bool {
+        let id = existing.id
+        var breakNow = false
+        let newPeriod = plan.resetAt != existing.plan.resetAt
+        // a limit's new reset time: the new day may have begun before now, with use the old day already counted —
+        // it counts from now until its first reset under the new time (Monitoring.plan)
+        if newPeriod && plan.kind == .limit {
+            FreshCounts.set(id, until: Period.end(after: now, resetAt: plan.resetAt, calendar: calendar))
+        }
+        // the use so far this period (a time-out: this stretch of use), as its marks prove it, goes on counting: the
+        // bar shows it until iOS reports the new count, and a count that starts at registration starts from it
+        // (Monitoring.credit). Not when an app was taken out (its use may be in there) or a new period begins. The
+        // same limit keeps its mark exactly (LimitMath.carriedLevel), so adding apps never hands time out again.
+        var level = 0
+        if existing.plan.isOn, Engine.counts(existing, now: now, calendar: calendar) {
+            level = carriedLevel(plan, existing: existing, lost: lost, newPeriod: newPeriod)
+        }
+        Marks.clear(id)
+        Credits.clear(id)          // carried-over use from versions before 1.1.1: the new count includes it
+        if plan.isOn && level > 0 {
+            // a time-out made shorter than the use so far: its break is due now
+            if plan.kind == .timeout && level >= 10 { breakNow = true }
+            else { Marks.raise(id, to: level, now: now, period: periodStart(plan)) }
+        }
+        return breakNow
+    }
+
+    /// The use so far, in tenths, that a restarted count carries over (see `restartCount`).
+    private func carriedLevel(_ plan: RulePlan, existing: Rule, lost: Bool, newPeriod: Bool) -> Int {
+        let id = existing.id
+        // a time-out's use since its last mark isn't known (its marks come every tenth): count it as up to the
+        // next mark, so restarting the count by an edit never hands minutes back. At worst the break comes up
+        // to a tenth of the old use time early. (Found by the Opus check, 2026-12-01: lowering the use time
+        // tap by tap, or adding apps, used to add time; a lock-in now lets anyone make that edit.)
+        // a count that began at registration (a time-out's stretch, a limit counting from registration): its
+        // use since the last mark counts as the most it can be, so the restarted count hands nothing back
+        let fromRegistration = existing.plan.kind == .timeout
+            || (existing.plan.kind == .limit && !Monitoring.countsEarlierUse(existing.plan, id: id, now: now))
+        if existing.plan.kind == plan.kind && fromRegistration && !lost && !newPeriod {
+            let period = periodStart(existing.plan)
+            var proven = Marks.get(id).flatMap { abs($0.day.timeIntervalSince(period)) < 1 ? $0.at : nil }
+                ?? Monitoring.countingSince(id, resetAt: existing.plan.resetAt, now: now, calendar: calendar)
+            // a break that has ended (by its time or End break) before its end was processed: the new stretch
+            // began then, whatever the registration still says (found by the Opus recheck, 2026-12-03)
+            if existing.plan.kind == .timeout, let ended = Breaks.until(id), ended <= now, ended > proven { proven = ended }
+            let minutes = max(0, Int((now.timeIntervalSince(proven) / 60).rounded(.up)))
+            return LimitMath.carriedLevelUpward(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
+                                                newLimit: plan.limitMinutes, minutesSinceProven: minutes,
+                                                everyTenth: Monitoring.marksEveryTenth(id))
+        } else {
+            return LimitMath.carriedLevel(level: usageLevel(existing), oldLimit: existing.plan.limitMinutes,
+                                          newLimit: plan.limitMinutes, selectionLost: lost, startsOver: newPeriod)
+        }
+    }
+
+    /// A time-out made shorter than its use so far: its break starts now.
+    private func startBreakNow(_ rule: Rule) {
+        let id = rule.id
+        // the break shows (and shields) at once; its monitor follows when iOS gets to it
+        let at = now
+        Monitoring.markBreak(rule, now: at)
+        monitors { Monitoring.watchBreak(rule, now: at); return [] }
+        // as for a break the monitor starts: a time-out still keeping Strict lock after it was switched off stays
+        // strict until this break ends, even past its reset
+        let back = now.addingTimeInterval(TimeInterval(rule.plan.breakMinutes * 60))
+        if !state.strictLock, let held = state.strictUntil[id.uuidString], held > now, held < back {
+            commit { _ = $0.holdThroughBreak(id, until: back, now: now) }
+        }
+        let st = state
+        ScreenTimeWork.shields { Engine.reconcile(st) }
+        toast = L("Time for a %@ break. Back at %@.", minutesText(rule.plan.breakMinutes), Fmt.time(back))
     }
 
     func delete(_ id: UUID) -> Outcome {
