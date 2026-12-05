@@ -15,10 +15,10 @@
 Most blockers keep their "hard mode" — the part that actually stops you — behind a subscription. Arc Lock gives it away. You choose the apps and websites, choose when they lock, and once a block with **Strict lock** is running **nothing in the app can stop it early, no app can be deleted, and the clock can't be set back.**
 
 <p align="center">
-  <img src="docs/screenshots/1.1/01-home.png" width="200" alt="Home: what is locked right now">
-  <img src="docs/screenshots/1.1/02-running.png" width="200" alt="A running strict block: apps and websites can be added, nothing else">
-  <img src="docs/screenshots/1.1/03-blocks.png" width="200" alt="Blocks: schedules, daily limits and time-outs">
-  <img src="docs/screenshots/1.1/04-reset.png" width="200" alt="A time-out with its own reset time">
+  <img src="docs/screenshots/1.2/01-home.png" width="200" alt="Home: today on a 24-hour dial, and what is locked right now">
+  <img src="docs/screenshots/1.2/02-running.png" width="200" alt="A running strict block: apps and websites can be added, nothing else">
+  <img src="docs/screenshots/1.2/03-new-block.png" width="200" alt="New block: a ring for every kind of block">
+  <img src="docs/screenshots/1.2/04-timeout.png" width="200" alt="A time-out: after a stretch of use, a short break">
 </p>
 
 ## What it does
@@ -26,13 +26,15 @@ Most blockers keep their "hard mode" — the part that actually stops you — be
 - **Schedules** — lock apps, app categories and websites during set hours on the days you pick (up to 22 hours; overnight windows like 23:00 → 07:00 work too).
 - **Daily limits** — after the time you allow (5 min – 8 h), the apps lock until the limit resets — at midnight, or at the time you pick (say 4:00 AM, for late nights). Each limit shows exactly how many minutes are used and left. A heads-up comes 5 minutes before.
 - **Time-outs** — not a full block, a pause: after a stretch of use (5 min – 4 h) the apps take a break (1 min – 2 h), then open again. Repeats all day, and starts fresh at its reset time.
-- **As many as you need** — several daily limits and time-outs (up to 18 blocks in all), even several for the same apps: each block shields through its own store, so one ending never frees an app another still holds.
+- **As many as you need** — several daily limits and time-outs (up to 18 blocks in all, 17 while screen time in widgets is on), even several for the same apps: each block shields through its own store, so one ending never frees an app another still holds.
 - **Block now** — lock something right away for 15 minutes to 12 hours.
+- **Widgets** — two Home Screen widgets, small and medium: *Blocks* shows what's blocked now and what's left; *Screen time* compares today with yesterday and this week with last week.
+- **Screen time in widgets** — off by default. Turn it on in Settings and choose *All Apps & Categories* in Apple's picker: Arc Lock counts your screen time in 5-minute steps (iOS tells apps when a threshold is passed, never the minutes) and keeps the counts on this device only. It needs one of iOS's monitors, so there can be up to 17 blocks while it's on.
 - **Places** — pick a place on the map (library, school, gym) and the apps lock when you arrive. Each place block ends when you leave, or after a set time — your choice — and only starts on the days you pick. Location access is asked for only when you set up a place block, and Arc Lock never sends your location anywhere.
 - **Names are optional** — a block without a name is shown by its first app (iOS draws the name; Arc Lock never learns it).
 - **Websites by address** — type `youtube.com` and it's blocked in Safari, Chrome, Brave and every other browser — in schedules, daily limits, time-outs and Block now. (Websites picked in Apple's picker are counted and blocked in Safari, and counted in browsers that share their pages with Screen Time — in Brave, turn on *Settings › Shields & Privacy › Enable Screen Time*.)
-- **Block the workarounds** — step-by-step guides that help a block cover more, in Settings and under a block's *Websites by address*: YouTube inside the Google app, Brave and other browsers, an app's website, links inside other apps, and Picture in Picture. Each step uses Arc Lock's own settings (an address or an app added to a block) or one switch in iOS or the browser, and where a step doesn't reach every app, the guide says how to check it and what to add.
-- **Native and in reach** — Apple's own lists and compact Liquid Glass tab bar (Home · Blocks · Settings), with **Block now** as a small glass button floating just above it.
+- **Block the workarounds** — step-by-step guides that help a block cover more, in Settings and under a block's *Websites*: YouTube inside the Google app, Brave and other browsers, an app's website, links inside other apps, and Picture in Picture. Each step uses Arc Lock's own settings (an address or an app added to a block) or one switch in iOS or the browser, and where a step doesn't reach every app, the guide says how to check it and what to add.
+- **Native and in reach** — Home shows today on a 24-hour dial, and every kind of block has its own ring: a clock for schedules, a meter for daily limits, use and rest for time-outs, a dotted edge for places and a stopwatch for Block now. Every dial can be dragged, and every number typed or stepped with − and +. Apple's compact Liquid Glass tab bar (Home · Blocks · Settings), with **Block now** as a small glass button floating just above it.
 - **Themes and app icons** — Sky, the default (the sky above the clouds behind Liquid Glass, dawn to night with the real sun where you are), and three color looks (Navy, Graphite, Paper), each with a matching app icon. The phone-and-lock mark in the app closes while something is blocked and opens when nothing is.
 - **Strict lock** — on by default, and set per block. While a strict block runs:
   - it can't be edited, stopped or deleted in Arc Lock,
@@ -43,7 +45,7 @@ Most blockers keep their "hard mode" — the part that actually stops you — be
   You can still **add apps and websites** to it — adding only makes it stricter — but nothing can be taken out. A block without Strict lock can be stopped or changed any time. Strict lock can also be switched off for the whole app in Settings. That works right away, but it never frees a block early: one that's running or counting stays strict until its own reset, or until it ends.
 - **Daily limits and time-outs are locked in until they reset** — a stricter change applies at once: what you've already used today counts toward a limit (a limit set after its time is used up locks right away), and a time-out given more apps or fewer minutes keeps the use so far in its current stretch. Anything looser — more time, a shorter break, fewer apps or days, a new reset time, deleting it — only takes effect at its next reset (midnight, or the time you picked).
 - **Deletion protection** — on by default: no app can be deleted from the iPhone or iPad, Arc Lock included. Switching it off waits until the strict blocks running or counting at that moment have reset or ended (right away if there are none).
-- **Lock-in** — freeze every rule for 1–14 days, even between blocks. No loosening, no deleting rules, no deleting apps (you can still add blocks, apps and websites) — and changes you queued before it wait until it's over. No early exit. It starts only after you type LOCK, read what it does, and hold "I am sure" for 3 seconds.
+- **Lock-in** — freeze every rule for 1–14 days, even between blocks. No loosening, no deleting rules, no deleting apps (you can still add blocks, apps and websites, and make any block stricter: that applies at once) — and changes you queued before it wait until it's over. No early exit. It starts only after you type LOCK, read what it does, and hold "I am sure" for 3 seconds.
 
 ## How it works
 
@@ -68,7 +70,7 @@ flowchart TD
     MS -->|"covers blocked apps & sites"| Shield["Block screen<br/>one button: Close"]
 ```
 
-### Five parts
+### Six parts
 
 1. **The app** (`App/`) — where you create blocks. Every change goes through one lock policy (below) before it's saved.
 2. **The monitor extension** (`Extensions/Monitor`) — a `DeviceActivityMonitor` that iOS runs in the background. Each schedule or limit is one monitored activity:
@@ -80,12 +82,13 @@ flowchart TD
 3. **The block screen** (`Extensions/ShieldConfig`) — what iOS shows over a blocked app: which block holds it and when it ends.
 4. **The block screen's button** (`Extensions/ShieldAction`) — always answers `.close`. There is no "5 more minutes". Pressing it also re-checks the rules, so a block whose time is up lifts even if a callback was missed.
 5. **The usage line** (`Extensions/Report`) — a `DeviceActivityReport` extension. iOS hands Screen Time minutes only to this sandboxed extension, which draws "17 min used today · 13 min left" inside the app; Arc Lock itself never sees the numbers.
+6. **The widgets** (`Extensions/Widgets`) — WidgetKit: *Blocks* and *Screen time*. They read only what the app and the monitor extension saved in the App Group (`WidgetSummary`, `ScreenTimeSummary`) and never call Screen Time, so this extension has no Family Controls entitlement. Screen time's minutes come from a monitor of their own (`usage`) with an event every 5 minutes of use, up to 16 hours; the monitor extension logs each step, refusing one that outruns the clock (`UsageLog` in Core).
 
 ### One store per rule
 
 Each rule writes to its **own named `ManagedSettingsStore`**. iOS combines all stores and keeps the strictest value, so overlapping blocks never undo each other, and ending one block simply clears its store. Every store that shields something for a strict block also sets `denyAppRemoval` and `requireAutomaticDateAndTime`; those disappear with it when the block ends.
 
-iOS allows an app 20 monitored activities and 50 named stores, so Arc Lock keeps up to 18 blocks (a time-out needs two activities: its usage and its break) and gives each one a slot from a fixed pool (`slot.0`…`slot.17`, plus `session`, `lockin` and `clock`) that is reused after a block is deleted. A shield set with more than 50 items silently blocks nothing, so each block takes at most 49 apps and 49 picked websites (whole categories have no limit).
+iOS allows an app 20 monitored activities and 50 named stores, so Arc Lock keeps up to 18 blocks (a time-out needs two activities: its usage and its break; 17 while screen time in widgets is on, which needs one) and gives each one a slot from a fixed pool (`slot.0`…`slot.17`, plus `session`, `lockin` and `clock`) that is reused after a block is deleted. A shield set with more than 50 items silently blocks nothing, so each block takes at most 49 apps and 49 picked websites (whole categories have no limit).
 
 The `clock` store keeps the date and time automatic whenever any strict block is switched on, so the clock can't be moved past a block — or past a change that's waiting for its reset.
 
@@ -102,14 +105,14 @@ All of it lives in [`Core/ArcCore.swift`](Core/ArcCore.swift) — plain Swift wi
 | a **running** schedule, a **used-up** limit, a time-out **on a break**, a place block **while you're there**, or a **Block now** session — with Strict lock | add apps and websites; nothing else until it ends |
 | a **daily limit or time-out counting** — with Strict lock | stricter changes apply now (today's use, or the time-out's current stretch, keeps counting); anything looser — more time, a shorter break, fewer apps or days, a new reset time, deleting — waits for its next reset |
 | any block **without Strict lock** (or with Strict lock switched off in Settings — a block that was running or counting then stays strict until its own reset, or until it ends) | change it, stop it or delete it any time |
-| anything during a **lock-in** | add new blocks, and apps and websites to existing ones; nothing else changes, strict or not, and changes queued earlier wait until it ends |
+| anything during a **lock-in** | make any block stricter (it applies at once), add new blocks, and add apps and websites to existing ones; nothing looser, no deleting or stopping, and changes queued earlier wait until it ends (a block that is strict by itself and running, used up, on a break or at its place still takes only added apps and websites until that ends) |
 | a schedule **between windows** | change anything — a schedule lasts at most 22 hours, and all schedules together must leave a free hour every day, so there's always such a time (and Arc Lock can always be opened, even if a block includes it) |
 
 "Stricter" is computed, not guessed: more apps, more days, fewer minutes, a longer break, Strict lock switched on, or a time window that covers the old one.
 
 ## Privacy
 
-Arc Lock collects nothing. No account, no server, no analytics. Rules and Apple's opaque tokens stay in the app's storage on your device. See [PRIVACY.md](PRIVACY.md).
+Arc Lock collects nothing. No account, no server, no analytics. Rules, Apple's opaque tokens and, if you turn on screen time in widgets, its minute counts stay in the app's storage on your device. See [PRIVACY.md](PRIVACY.md).
 
 ## Build it yourself
 
@@ -123,7 +126,7 @@ xcodegen generate
 open ArcLock.xcodeproj
 ```
 
-Set your own team and bundle-ID prefix in `project.yml` (five targets, one App Group), then run on your iPhone. The **Family Controls (Development)** capability works for any team; shipping to TestFlight or the App Store needs Apple to approve the **Family Controls (Distribution)** entitlement for every bundle ID (the app and its four extensions).
+Set your own team and bundle-ID prefix in `project.yml` (six targets, one App Group), then run on your iPhone. The **Family Controls (Development)** capability works for any team; shipping to TestFlight or the App Store needs Apple to approve the **Family Controls (Distribution)** entitlement for every bundle ID (the app and its four Screen Time extensions; the widget extension needs only the App Group).
 
 Core logic tests run on the Mac:
 
@@ -145,9 +148,10 @@ Extensions/Monitor          DeviceActivityMonitor: schedules, limits, time-outs,
 Extensions/ShieldConfig     the block screen
 Extensions/ShieldAction     the block screen's only button
 Extensions/Report           DeviceActivityReport: minutes used today, drawn inside the app
+Extensions/Widgets          WidgetKit: the Blocks and Screen time widgets (App Group only)
 Tests/CoreTests.swift       Mac-runnable tests for Core
 tools/make_phone_icon.swift renders the app icons and block-screen marks for every theme
-Shared/Themes.swift         the five themes (shared with the block screen and the usage line)
+Shared/Themes.swift         the four themes: Sky, Navy, Graphite, Paper (shared with the block screen, the usage line and the widgets)
 ```
 
 ## License
