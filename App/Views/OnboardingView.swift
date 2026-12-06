@@ -153,8 +153,8 @@ struct OnboardingView: View {
             Text("Screen Time access").font(.p(30, .light, .title)).foregroundStyle(Palette.ink).onSky()
             Text("Arc Lock blocks apps through Apple's Screen Time. iOS will ask for your Face ID or passcode.")
                 .font(.p(16, .regular)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
-            Text(Device.isPad ? "Apple keeps what you use on this iPad — Arc Lock never sees app names or your browsing, and sends nothing anywhere."
-                              : "Apple keeps what you use on this iPhone — Arc Lock never sees app names or your browsing, and sends nothing anywhere.")
+            Text(Device.isPad ? "Apple keeps what you use on this iPad. Arc Lock never sees app names or your browsing, and sends nothing anywhere."
+                              : "Apple keeps what you use on this iPhone. Arc Lock never sees app names or your browsing, and sends nothing anywhere.")
                 .font(.p(14, .regular)).foregroundStyle(Palette.faint).onSky()
         }, button: "Continue", waits: true, action: {
             // granted already (asked before): nothing to ask

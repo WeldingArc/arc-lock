@@ -3,6 +3,7 @@
 //   1.3: newblock|schedule|schedulenew|editor-time|limit-type|limit-row|limit-reset|limit-reset-type|timeout-break|timeout-reset|place|placenew|
 //        session-sheet|home-edit
 //   rings: rings|rings2|rings3 (every kind's ring in every state: rows, widgets, dials; App/RingsPage.swift)
+//   blocks-limits: Blocks scrolled to Daily limits (with -demoRows hard: a waiting change and a waiting deletion)
 #if DEBUG
 import FamilyControls
 import Foundation
@@ -17,7 +18,7 @@ enum Demo {
     static var tab: AppTab {
         if let shot, shot == "gaps" || shot.hasPrefix("gap-") { return .settings }
         return switch shot {
-        case "blocks", "blocks-lockin", "limits", "timeouts", "editor", "editor-gaps", "editor-gap", "limit", "timeout", "places", "place", "placenew",
+        case "blocks", "blocks-lockin", "blocks-limits", "limits", "timeouts", "editor", "editor-gaps", "editor-gap", "limit", "timeout", "places", "place", "placenew",
              "placepicker", "newblock", "timeout-break", "timeout-reset", "editor-time", "schedule", "schedulenew", "limit-type",
              "limit-row", "limit-reset", "limit-reset-type": .blocks
         case "settings", "appearance", "guide": .settings
@@ -77,6 +78,31 @@ enum Demo {
         }
         // `-demoRules none`: no blocks yet (the empty-state footers on Blocks, for contrast checks over the sky)
         if UserDefaults.standard.string(forKey: "demoRules") == "none" { s.rules = [] }
+        // `-demoLockIn 5`: locked in for 5 more days (the Lock in row's locked line)
+        let lockDays = UserDefaults.standard.integer(forKey: "demoLockIn")
+        if lockDays > 0 { s.lockInUntil = Calendar.current.date(byAdding: .day, value: lockDays, to: now) }
+        // `-demoRows hard`: the rows' hardest lines on a narrow phone (refute pass, 2026-12-07): Sleep at
+        // 11:15 PM–6:45 AM Tue–Sat (waiting for "Tue 11:15 PM"), Strict lock switched off while Study and Library run
+        // ("Strict until 5:00 PM", "Strict until you leave"), a queued change on Games and a queued deletion on Social
+        if UserDefaults.standard.string(forKey: "demoRows") == "hard" {
+            let cal = Calendar.current
+            if let i = s.rules.firstIndex(where: { $0.id == sleep }) {
+                s.rules[i].plan.start = TimeOfDay(23, 15); s.rules[i].plan.end = TimeOfDay(6, 45); s.rules[i].plan.days = [3, 4, 5, 6, 7]
+            }
+            s.strictLock = false
+            s.strictLockOffAt = now
+            s.strictUntil[study.uuidString] = cal.date(bySettingHour: 17, minute: 0, second: 0, of: now)
+            s.strictUntil[library.uuidString] = now.addingTimeInterval(12 * 3600)
+            let later = now.addingTimeInterval(14 * 3600)
+            if let i = s.rules.firstIndex(where: { $0.id == games }) {
+                var p = s.rules[i].plan
+                p.limitMinutes = 60
+                s.rules[i].pending = RuleChange(plan: p, selection: s.rules[i].selection, effectiveAt: later)
+            }
+            if let i = s.rules.firstIndex(where: { $0.id == social }) {
+                s.rules[i].pending = RuleChange(plan: nil, selection: nil, effectiveAt: later)
+            }
+        }
         return s
     }
 

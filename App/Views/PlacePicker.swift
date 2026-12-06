@@ -289,7 +289,7 @@ struct PlaceRadiusMap: View {
                     let on = i == min(max(selected, 0), spots.count - 1)
                     // the chosen circle's edge is drawn over the map as the place's dotted boundary (PlaceGlow, every theme)
                     MapCircle(center: c, radius: on ? radius : s.radius)
-                        .foregroundStyle(color.opacity(on ? (Palette.isSky ? 0.14 : 0.2) : 0.1))
+                        .foregroundStyle(color.opacity(on ? (Palette.isGlass ? 0.14 : 0.2) : 0.1))
                         .stroke(color.opacity(on ? 0.35 : 0.5), lineWidth: on ? 2 : 1)
                     Marker(s.name, systemImage: "lock.fill", coordinate: c).tint(color)
                 }

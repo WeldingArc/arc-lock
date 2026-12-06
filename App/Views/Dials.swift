@@ -72,7 +72,7 @@ struct DialKnob: View {
     var dot = false
     var color: Color = Palette.brass
     var body: some View {
-        if Palette.isSky { GlassKnob(dot: dot, color: color) } else { plain }
+        if Palette.isGlass { GlassKnob(dot: dot, color: color) } else { plain }
     }
 
     private var plain: some View {
@@ -94,17 +94,17 @@ private func drawHours(_ ctx: inout GraphicsContext, center c: CGPoint, radius r
         var p = Path()
         p.move(to: Dial.point(Double(h) * 15, radius: r + 13 * k, around: c))
         p.addLine(to: Dial.point(Double(h) * 15, radius: r + 17 * k, around: c))
-        ctx.stroke(p, with: .color(Palette.isSky ? .white.opacity(0.42) : Palette.wash(0.22)),
-                   style: StrokeStyle(lineWidth: Palette.isSky ? 1 : 1.5, lineCap: .round))
+        ctx.stroke(p, with: .color(Palette.isGlass ? .white.opacity(0.42) : Palette.wash(0.22)),
+                   style: StrokeStyle(lineWidth: Palette.isGlass ? 1 : 1.5, lineCap: .round))
     }
     func labels(_ g: inout GraphicsContext) {
         for h in [0, 6, 12, 18] {
             let at = Dial.point(Double(h) * 15, radius: r + 31 * k, around: c)
-            g.draw(Text(verbatim: Dial.hourLabel(h)).font(.system(size: 12 * max(k, 0.9), weight: Palette.isSky ? .semibold : .regular))
-                    .foregroundColor(Palette.isSky ? Palette.ink : Palette.faint), at: at)
+            g.draw(Text(verbatim: Dial.hourLabel(h)).font(.system(size: 12 * max(k, 0.9), weight: Palette.isGlass ? .semibold : .regular))
+                    .foregroundColor(Palette.isGlass ? Palette.ink : Palette.faint), at: at)
         }
     }
-    if Palette.isSky {
+    if Palette.isGlass {
         // Sky: white labels on the photo, with the soft shadow other words there have (in a layer of their own, so the
         // rings drawn after them get none)
         ctx.drawLayer { l in
@@ -151,7 +151,7 @@ struct HomeDial<Center: View>: View {
         GeometryReader { g in
             let s = min(g.size.width, g.size.height)
             ZStack {
-                if Palette.isSky && HoloStyle.current == .glass {
+                if Palette.isGlass && HoloStyle.current == .glass {
                     GlassRing(radius: geometry(s).r, width: geometry(s).w * 1.7)
                 }
                 Canvas { ctx, size in draw(&ctx, size: size) }
@@ -188,13 +188,13 @@ struct HomeDial<Center: View>: View {
         let (c, r, w, k) = geometry(size.width)
         drawHours(&ctx, center: c, radius: r, scale: k)
         DialInk.track(&ctx, center: c, radius: r, width: w)
-        for a in Palette.isSky ? Self.joinedAtMidnight(arcs) : arcs {
+        for a in Palette.isGlass ? Self.joinedAtMidnight(arcs) : arcs {
             let width = a.ring == .outer ? w : 6 * k
             DialInk.arc(&ctx, center: c, radius: radius(a.ring, r, k), from: a.start / 4, sweep: a.length / 4, color: a.color,
                         width: width, cap: a.ring == .outer ? .butt : .round)
         }
         let p = Dial.point(now / 4, radius: r, around: c)
-        if Palette.isSky {
+        if Palette.isGlass {
             Holo.now(&ctx, at: p, radius: 8 * k, day: SkyTime.shared.sunUp)
         } else {
             let dot = CGRect(x: p.x - 8 * k - 1.5, y: p.y - 8 * k - 1.5, width: 16 * k + 3, height: 16 * k + 3)
@@ -477,7 +477,7 @@ struct TimerDial<Center: View>: View {
             DialInk.track(&ctx, center: o, radius: r, width: w)
             DialInk.arc(&ctx, center: o, radius: r, from: 0, sweep: Double(rest) * 6, color: color, width: w)
         case .meter, .stopwatch:
-            let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+            let ink: RingPainter.Ink = Palette.isGlass ? .light : .flat
             var p = RingPainter(size: .dial, center: o, r: r, w: w, ink: ink, bloom: SkyTime.bloom)
             p.flatTrack = Palette.wash(0.22)
             let t = ArcTheme.current.colors
@@ -606,10 +606,10 @@ struct MiniRing: View {
     var body: some View {
         // the canvas reaches past the ring's 40 points: Sky's light fades out instead of stopping at a square edge, and
         // Block now's crown stands above the ring
-        let room: CGFloat = Palette.isSky ? size * 0.3 : size * 0.15
+        let room: CGFloat = Palette.isGlass ? size * 0.3 : size * 0.15
         Canvas { ctx, sz in
             let k = size / 40, c = CGPoint(x: sz.width / 2, y: sz.height / 2)
-            let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+            let ink: RingPainter.Ink = Palette.isGlass ? .light : .flat
             var p = RingPainter(size: .row, center: c, r: 15 * k, w: 5 * k, ink: ink)
             p.flatTrack = Palette.wash(0.22)
             p.flatInk = Palette.ink

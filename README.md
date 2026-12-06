@@ -15,10 +15,10 @@
 Most blockers keep their "hard mode" — the part that actually stops you — behind a subscription. Arc Lock gives it away. You choose the apps and websites, choose when they lock, and once a block with **Strict lock** is running **nothing in the app can stop it early, no app can be deleted, and the clock can't be set back.**
 
 <p align="center">
-  <img src="docs/screenshots/1.2/01-home.png" width="200" alt="Home: today on a 24-hour dial, and what is locked right now">
-  <img src="docs/screenshots/1.2/02-running.png" width="200" alt="A running strict block: apps and websites can be added, nothing else">
-  <img src="docs/screenshots/1.2/03-new-block.png" width="200" alt="New block: a ring for every kind of block">
-  <img src="docs/screenshots/1.2/04-timeout.png" width="200" alt="A time-out: after a stretch of use, a short break">
+  <img src="docs/screenshots/1.2-dusk/01-home.png" width="200" alt="Home: today on a 24-hour dial, and what is locked right now">
+  <img src="docs/screenshots/1.2-dusk/02-running.png" width="200" alt="A running strict block: apps and websites can be added, nothing else">
+  <img src="docs/screenshots/1.2-dusk/03-new-block.png" width="200" alt="New block: a ring for every kind of block">
+  <img src="docs/screenshots/1.2-dusk/04-timeout.png" width="200" alt="A time-out: after a stretch of use, a short break">
 </p>
 
 ## What it does
@@ -34,8 +34,8 @@ Most blockers keep their "hard mode" — the part that actually stops you — be
 - **Names are optional** — a block without a name is shown by its first app (iOS draws the name; Arc Lock never learns it).
 - **Websites by address** — type `youtube.com` and it's blocked in Safari, Chrome, Brave and every other browser — in schedules, daily limits, time-outs and Block now. (Websites picked in Apple's picker are counted and blocked in Safari, and counted in browsers that share their pages with Screen Time — in Brave, turn on *Settings › Shields & Privacy › Enable Screen Time*.)
 - **Block the workarounds** — step-by-step guides that help a block cover more, in Settings and under a block's *Websites*: YouTube inside the Google app, Brave and other browsers, an app's website, links inside other apps, and Picture in Picture. Each step uses Arc Lock's own settings (an address or an app added to a block) or one switch in iOS or the browser, and where a step doesn't reach every app, the guide says how to check it and what to add.
-- **Native and in reach** — Home shows today on a 24-hour dial, and every kind of block has its own ring: a clock for schedules, a meter for daily limits, use and rest for time-outs, a dotted edge for places and a stopwatch for Block now. Every dial can be dragged, and every number typed or stepped with − and +. Apple's compact Liquid Glass tab bar (Home · Blocks · Settings), with **Block now** as a small glass button floating just above it.
-- **Themes and app icons** — Sky, the default (the sky above the clouds behind Liquid Glass, dawn to night, following the sun in your time zone, never your location), and three color looks (Navy, Graphite, Paper), each with a matching app icon. The phone-and-lock mark in the app closes while something is blocked and opens when nothing is.
+- **Native and in reach** — Home shows today on a 24-hour dial, and every kind of block has its own ring: a clock for schedules, a meter for daily limits, use and rest for time-outs, a dotted edge for places and a stopwatch for Block now. Tap a block's arc on the Home dial to open it; in the editors, drag the dials, type any number, and step most with − and +. Apple's compact Liquid Glass tab bar (Home · Blocks · Settings), with **Block now** as a small glass button floating just above it.
+- **Looks and app icons** — four looks, all glass (Liquid Glass on iOS 26 and later) with rings drawn as light: Dusk, the default (deep navy into violet), Midnight (one flat navy), Aurora (soft teal and violet light) and Sky (the sky above the clouds, dawn to night, following the sun in your time zone, never your location). Three app icons: Navy, Graphite and Paper. The phone-and-lock mark in the app closes while something is blocked and opens when nothing is.
 - **Strict lock** — on by default, and set per block. While a strict block runs:
   - it can't be edited, stopped or deleted in Arc Lock,
   - **no app can be deleted** from the iPhone or iPad (Arc Lock included),
@@ -136,7 +136,7 @@ swiftc -parse-as-library Core/ArcCore.swift Tests/CoreTests.swift -o build/coret
 swiftc -parse-as-library App/SunClock.swift App/SkyMix.swift Tests/SunClockTests.swift -o build/sunclocktests && build/sunclocktests
 ```
 
-Debug builds have a screenshot mode with sample data (no Screen Time calls): launch with `-demo YES -shot home` (or `editor`, `limit`, `timeout`, `timeouts`, `blocknow`, `settings`, `appearance`, `lockin`, `guide`, `onboarding`); add `-theme navy` (or `graphite`, `paper`; Sky is the default) for another theme. In Sky, `-demoHour 22` moves the demo clock and the sky with it, and `-skyTime HH:MM` / `-skyDate yyyy-MM-dd` set just the sky's time and day.
+Debug builds have a screenshot mode with sample data (no Screen Time calls): launch with `-demo YES -shot home` (or `editor`, `limit`, `timeout`, `timeouts`, `blocknow`, `settings`, `appearance`, `lockin`, `guide`, `onboarding`); add `-theme midnight` (or `aurora`, `sky`; Dusk is the default) for another look. `-demoHour 22` moves the demo clock (in Sky, the sky with it), and `-skyTime HH:MM` / `-skyDate yyyy-MM-dd` set just the sky's time and day.
 
 ### Layout
 
@@ -151,7 +151,7 @@ Extensions/Report           DeviceActivityReport: minutes used today, drawn insi
 Extensions/Widgets          WidgetKit: the Blocks and Screen time widgets (App Group only)
 Tests/CoreTests.swift       Mac-runnable tests for Core
 tools/make_phone_icon.swift renders the app icons and block-screen marks for every theme
-Shared/Themes.swift         the four themes: Sky, Navy, Graphite, Paper (shared with the block screen, the usage line and the widgets)
+Shared/Themes.swift         the four looks: Dusk, Midnight, Aurora, Sky (shared with the block screen, the usage line and the widgets)
 ```
 
 ## License

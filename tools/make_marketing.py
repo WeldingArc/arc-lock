@@ -1,8 +1,9 @@
 """App Store screenshots with a caption: 1320x2868 (6.9" iPhone) or, with --ipad, 2064x2752 (13" iPad); RGB, no alpha.
-Usage: python3 tools/make_marketing.py <raw-shots-dir> <out-dir> [ko] [--ipad] [--set 120] [--sky <image>]
+Usage: python3 tools/make_marketing.py <raw-shots-dir> <out-dir> [ko] [--ipad] [--set 120] [--sky <image> | --backdrop <hex,…>]
 Raw shots come from the simulator in demo mode (see README: -demo YES -shot <name>). `--set 120`: the 1.2.0 captions
-and shots; `--sky <image>`: that sky photo, blurred and darkened, as the page instead of the navy gradient. The 6.3"
-slot takes the 6.9" pages resized to 1206x2622."""
+and shots; `--sky <image>`: that sky photo, blurred and darkened, as the page instead of the navy gradient;
+`--backdrop 0B1226,1A1A3A,2E2140,47303A`: those colors top to bottom, as a look draws them in the app (Dusk, 1.2.0).
+The 6.3" slot takes the 6.9" pages resized to 1206x2622."""
 import os
 import sys
 
@@ -88,9 +89,20 @@ INK, MUTED, BRASS = (233, 230, 223), (154, 161, 177), (200, 169, 106)
 
 
 SKY = None      # `--sky <image>`: the page behind the shot is that sky photo, blurred and darkened (1.2.0 option)
+BACKDROP = None     # `--backdrop <hex,…>`: the page is those colors top to bottom, evenly spaced (a look's own, Shared/Themes.swift)
 
 
 def background():
+    if BACKDROP:
+        stops = [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in BACKDROP]
+        img = Image.new("RGB", (W, H))
+        d = ImageDraw.Draw(img)
+        for y in range(H):
+            t = y / (H - 1) * (len(stops) - 1)
+            k = min(int(t), len(stops) - 2)
+            f = t - k
+            d.line([(0, y), (W, y)], fill=tuple(round(stops[k][i] + (stops[k + 1][i] - stops[k][i]) * f) for i in range(3)))
+        return img
     if SKY:
         sky = Image.open(SKY).convert("RGB")
         scale = max(W / sky.width, H / sky.height)
@@ -152,7 +164,7 @@ def compose(raw, title, sub):
 
 
 def main():
-    global W, H, SKY
+    global W, H, SKY, BACKDROP
     argv = sys.argv[1:]
     shots, shots_ko = SHOTS, SHOTS_KO
     if "--set" in argv:                     # `--set 120`: the 1.2.0 captions
@@ -164,6 +176,10 @@ def main():
     if "--sky" in argv:
         i = argv.index("--sky")
         SKY = argv[i + 1]
+        del argv[i:i + 2]
+    if "--backdrop" in argv:
+        i = argv.index("--backdrop")
+        BACKDROP = argv[i + 1].split(",")
         del argv[i:i + 2]
     args = [a for a in argv if a != "--ipad"]
     if "--ipad" in argv:

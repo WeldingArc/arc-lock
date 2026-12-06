@@ -10,14 +10,14 @@ enum Palette {
     static var deep: Color { Color(hex: t.deep) }
     /// The card color. In Sky the cards themselves are glass (`card()`, `cardRow()`, `surface()`), so this is the light
     /// fill of a control inside one.
-    static var card: Color { isSky ? Color.white.opacity(0.08) : Color(hex: t.card) }
-    static var cardHi: Color { isSky ? Color.white.opacity(0.11) : Color(hex: t.cardHi) }
+    static var card: Color { isGlass ? Color.white.opacity(0.08) : Color(hex: t.card) }
+    static var cardHi: Color { isGlass ? Color.white.opacity(0.11) : Color(hex: t.cardHi) }
     static var line: Color { wash(0.08) }
     static var ink: Color { Color(hex: t.ink) }
     static var muted: Color { Color(hex: t.muted) }
     /// Secondary words straight on the photo (Sky): a brighter near-white than `muted`, so a footer still reads at 4.5:1
     /// over the bright dusk band; `muted` elsewhere and in the other themes.
-    static var skyMuted: Color { isSky ? Color(hex: 0xEEF3F9) : muted }
+    static var skyMuted: Color { isGlass ? Color(hex: 0xEEF3F9) : muted }
     static var faint: Color { Color(hex: t.faint) }
     static var brass: Color { Color(hex: t.accent) }
     static var accentLight: Color { Color(hex: t.accentLight) }
@@ -27,7 +27,7 @@ enum Palette {
     static var rose: Color { Color(hex: t.rose) }
     /// A faint fill or hairline that reads on the theme's background: white on dark themes, black on Paper.
     static func wash(_ opacity: Double) -> Color {
-        if isSky { return Color.white.opacity(min(1, opacity * 1.8)) }      // hairlines have glass and a photo under them
+        if isGlass { return Color.white.opacity(min(1, opacity * 1.8)) }      // hairlines have glass and a photo under them
         return ArcTheme.current.isLight ? Color.black.opacity(opacity * 0.8) : Color.white.opacity(opacity)
     }
 }
@@ -50,5 +50,5 @@ extension Palette {
     /// Borders of typing boxes and dashed rows.
     static var edge: Color { wash(0.16) }
     /// What a fade under a pinned button fades to: the night color, or in Sky a dark veil over the photo.
-    static var scrim: Color { isSky ? Color(hex: 0x060E1C, alpha: 0.94) : night }
+    static var scrim: Color { isGlass ? Color(hex: 0x060E1C, alpha: 0.94) : night }
 }

@@ -27,7 +27,7 @@ final class SkyTime: ObservableObject {
         mix = now.mix
         sunUp = now.sunUp
         Self.bloom = now.mix.bloom
-        if Palette.isSky { SkyArt.shared.show(now.mix) }
+        if Palette.isSkyPhoto { SkyArt.shared.show(now.mix) }
         Timer.publish(every: 60, on: .main, in: .common).autoconnect()
             .sink { [weak self] _ in self?.refresh() }
             .store(in: &bag)
@@ -37,16 +37,17 @@ final class SkyTime: ObservableObject {
             .store(in: &bag)
     }
 
-    /// Work the sky out again and show it (Sky), or let the photos go (another theme).
+    /// Work the sky out again: the rings' light and the sun or moon follow the time of day in every glass look; only
+    /// Sky shows the photos (the other looks let them go).
     func refresh() {
-        guard Palette.isSky else { SkyArt.shared.release(); return }
+        guard Palette.isGlass else { SkyArt.shared.release(); return }
         let now = Self.now()
         sunUp = now.sunUp
         if now.mix != mix {
             Self.bloom = now.mix.bloom
             mix = now.mix
         }
-        SkyArt.shared.show(mix)
+        if Palette.isSkyPhoto { SkyArt.shared.show(mix) } else { SkyArt.shared.release() }
     }
 
     private static func now() -> (mix: SkyMix, sunUp: Bool) {

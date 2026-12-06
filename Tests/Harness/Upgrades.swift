@@ -187,12 +187,11 @@ enum Upgrade {
             for p in JSONDiff.lost(raw, again) { w.fail("\(key) read differently: \(p)", #line) }
         }
         if let theme = (defaults["theme"] as? [String: Any])?["plain"] as? String {
-            if let kept = ArcTheme(rawValue: theme) {
-                w.check(ArcTheme.current == kept, "theme \(theme) kept")
-            } else {
-                // 1.2.0 removed Forest and Plum (Josh, 2026-12-04): a saved one loads as Sky
-                w.check(["forest", "plum"].contains(theme) && ArcTheme.current == .sky, "removed theme \(theme) loads as Sky")
-            }
+            // 1.2.0: Dusk, Midnight, Aurora and Sky are the looks. A saved Navy, Graphite or Paper loads as Midnight
+            // (Josh, 2026-12-06); Forest and Plum (removed 2026-12-04) load as Dusk, the look until one is picked.
+            let expect: ArcTheme = ["navy", "graphite", "paper"].contains(theme) ? .midnight
+                : ["forest", "plum"].contains(theme) ? .dusk : ArcTheme(rawValue: theme) ?? .dusk
+            w.check(ArcTheme.current == expect, "saved theme \(theme) loads as \(expect.rawValue), found \(ArcTheme.current.rawValue)")
         }
     }
 

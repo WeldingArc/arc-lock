@@ -100,7 +100,7 @@ struct RootView: View {
             // a new theme or text size redraws every screen (the chosen tab is kept in the model)
             .id("\(themeRaw)|\(typeSize)")
         }
-        .preferredColorScheme(ArcTheme(rawValue: themeRaw)?.isLight == true ? .light : .dark)
+        .preferredColorScheme(ArcTheme.look(themeRaw).isLight ? .light : .dark)
         .tint(Palette.brass)
         .animation(.easeInOut(duration: 0.35), value: model.state.onboarded)
         .problemAlert($model.problem)
@@ -131,7 +131,7 @@ struct RootView: View {
 private struct ToastBackground: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             content.glassSurface(Capsule())
         } else {
             content

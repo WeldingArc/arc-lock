@@ -18,8 +18,11 @@ import UIKit
 // MARK: - Theme switches
 
 extension Palette {
-    /// The photo look (Settings › Appearance › Sky).
-    static var isSky: Bool { ArcTheme.current.isSky }
+    /// Glass surfaces, light words and rings drawn as light: every look since 1.2.0 (Shared/Themes.swift).
+    static var isGlass: Bool { ArcTheme.current.isGlass }
+    /// The photo look (Settings › Appearance › Sky): the time-of-day photos behind everything. The other looks draw
+    /// their colors (`LookBackdropView`).
+    static var isSkyPhoto: Bool { ArcTheme.current.backdrop == .photo }
 }
 
 private struct OnGlassKey: EnvironmentKey { static let defaultValue = false }
@@ -232,7 +235,13 @@ struct SkyBackground: View {
             let window = Self.windowSize ?? g.size
             ZStack {
                 Color(hex: 0x081426)      // before the first photo is ready, and under a fade
-                if let mix = art.shown {
+                if !Palette.isSkyPhoto {
+                    // Dusk, Midnight, Aurora: the look's colors, laid out over the whole window like the photo
+                    LookBackdropView(backdrop: ArcTheme.current.backdrop)
+                        .frame(width: window.width, height: window.height)
+                        .offset(x: -at.minX, y: -at.minY)
+                        .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                } else if let mix = art.shown {
                     ForEach(mix.layers, id: \.scene) { layer in
                         if let photo = art.images[layer.scene] {
                             Image(uiImage: photo)
@@ -250,7 +259,7 @@ struct SkyBackground: View {
             .overlay {
                 // main screens: a soft shade along the window's bottom edge, where the tab bar's glass floats, so its
                 // labels read over bright clouds (sheets are darker all over already)
-                if dim == 0 {
+                if dim == 0 && Palette.isSkyPhoto {
                     LinearGradient(stops: [.init(color: SkyShadow.color.opacity(0), location: 0.8),
                                            .init(color: SkyShadow.color.opacity(0.42), location: 1)],
                                    startPoint: .top, endPoint: .bottom)
@@ -291,10 +300,10 @@ extension View {
     func glassSurface<S: Shape>(_ shape: S, interactive: Bool = false, tint: Color? = nil) -> some View {
         if #available(iOS 26.0, *) {
             self.environment(\.onGlass, true)
-                .glassEffect(Self.glass(interactive: interactive, tint: tint ?? (Palette.isSky ? SkyGlass.smoke : nil)), in: shape)
+                .glassEffect(Self.glass(interactive: interactive, tint: tint ?? (Palette.isGlass ? SkyGlass.smoke : nil)), in: shape)
         } else {
             // before iOS 26: frosted, with the same tint over it (gold buttons and chosen chips stay gold)
-            let t = tint ?? (Palette.isSky ? SkyGlass.smoke : nil)
+            let t = tint ?? (Palette.isGlass ? SkyGlass.smoke : nil)
             self.environment(\.onGlass, true)
                 .background {
                     ZStack {
@@ -317,7 +326,7 @@ extension View {
     /// Several glass shapes side by side drawn as one group (they can blend as they move, and render together).
     @ViewBuilder
     func glassGroup(spacing: CGFloat = 8) -> some View {
-        if #available(iOS 26.0, *), Palette.isSky {
+        if #available(iOS 26.0, *), Palette.isGlass {
             GlassEffectContainer(spacing: spacing) { self }
         } else {
             self
@@ -329,7 +338,7 @@ extension View {
     /// A panel over a map (the place picker's search and size): the system's frosted material, or glass in Sky.
     @ViewBuilder
     func mapPanel(cornerRadius: CGFloat) -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             glassSurface(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         } else {
             background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
@@ -353,11 +362,11 @@ extension View {
     /// by the letters; no patch behind the dial, which Josh asked to remove).
     @ViewBuilder
     func onSky(strong: Bool = false) -> some View {
-        if Palette.isSky && strong {
+        if Palette.isGlass && strong {
             shadow(color: SkyShadow.color.opacity(SkyShadow.edge), radius: 1.5, x: 0, y: 0.5)
                 .shadow(color: SkyShadow.color.opacity(SkyShadow.strongGlow), radius: 6)
                 .shadow(color: SkyShadow.color.opacity(SkyShadow.strongGlow), radius: 12)
-        } else if Palette.isSky {
+        } else if Palette.isGlass {
             shadow(color: SkyShadow.color.opacity(SkyShadow.edge), radius: 1.5, x: 0, y: 0.5)
                 .shadow(color: SkyShadow.color.opacity(SkyShadow.glow), radius: 8)
         } else {
@@ -404,7 +413,7 @@ enum DialInk {
     /// The unfilled ring.
     static func track(_ ctx: inout GraphicsContext, center c: CGPoint, radius r: CGFloat, width w: CGFloat) {
         let circle = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-        guard Palette.isSky else {
+        guard Palette.isGlass else {
             ctx.stroke(circle, with: .color(Palette.track), lineWidth: w)
             return
         }
@@ -429,7 +438,7 @@ enum DialInk {
     static func arc(_ ctx: inout GraphicsContext, center c: CGPoint, radius r: CGFloat, from: Double, sweep: Double,
                     color: Color, width w: CGFloat, cap: CGLineCap = .butt, bloom: Bool = true, etched: Bool = false) {
         let path = Dial.arc(around: c, radius: r, from: from, sweep: sweep)
-        guard Palette.isSky else {
+        guard Palette.isGlass else {
             ctx.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: w, lineCap: cap))
             return
         }
@@ -443,7 +452,7 @@ enum DialInk {
     /// A segment of a ring that isn't filled (the Lock in days not chosen).
     static func emptySegment(_ ctx: inout GraphicsContext, center c: CGPoint, radius r: CGFloat, from: Double, sweep: Double, width w: CGFloat) {
         let path = Dial.arc(around: c, radius: r, from: from, sweep: sweep)
-        guard Palette.isSky else {
+        guard Palette.isGlass else {
             ctx.stroke(path, with: .color(Palette.track), lineWidth: w)
             return
         }
@@ -453,7 +462,7 @@ enum DialInk {
     /// A dot (the timer's hour dots, the "now" dot).
     static func dot(_ ctx: inout GraphicsContext, at p: CGPoint, radius d: CGFloat, color: Color, lit: Bool) {
         let rect = CGRect(x: p.x - d, y: p.y - d, width: 2 * d, height: 2 * d)
-        guard Palette.isSky else {
+        guard Palette.isGlass else {
             ctx.fill(Path(ellipseIn: rect), with: .color(color))
             return
         }
@@ -628,7 +637,7 @@ struct PlaceGlow: View {
             guard r > 2 else { return }
             // direction A: the place's dotted boundary (dots spaced as on a 280-point dial) and a point at the pin; light in
             // Sky, the kind's color in the other themes
-            let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+            let ink: RingPainter.Ink = Palette.isGlass ? .light : .flat
             let p = RingPainter(size: .dial, center: pin, r: r, w: 16, ink: ink, bloom: SkyTime.bloom)
             p.place(&ctx, there: true, colors: .of(ArcTheme.current.colors.kind(.place), ink: ink),
                     dots: max(12, Int((2 * .pi * r / 10.8).rounded())))

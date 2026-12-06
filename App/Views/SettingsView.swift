@@ -29,7 +29,7 @@ struct SettingsTab: View {
                     gapsSection
                     aboutSection
                 }
-                .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
+                .listRowSpacing(Palette.isGlass ? 0 : 6)      // Sky: one glass plate per section
                 .themedList()
                 .navigationTitle("Settings")
                 .guideDestinations()
@@ -188,9 +188,14 @@ struct SettingsTab: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Theme").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
                 HStack(spacing: 2) {
-                    ForEach(ArcTheme.allCases) { t in
-                        let on = t == (ArcTheme(rawValue: themeRaw) ?? .standard)      // a removed theme (Forest, Plum) shows as Sky
-                        Button { themeRaw = t.rawValue } label: {
+                    ForEach(ArcTheme.looks) { t in
+                        let on = t == ArcTheme.look(themeRaw)      // a retired look shows as the one it loads as
+                        Button {
+                            themeRaw = t.rawValue
+                            // the widgets draw the look too: redraw them now, not at their next timeline entry
+                            WidgetSummary.reload()
+                            ScreenTimeSummary.reload()
+                        } label: {
                             VStack(spacing: 7) {
                                 ThemeSwatch(theme: t, selected: on)
                                 Text(t.name).font(.p(11, on ? .semibold : .regular, .caption))

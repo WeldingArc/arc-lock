@@ -28,7 +28,7 @@ struct RingsPage: View {
 
     var body: some View {
         ZStack {
-            if Palette.isSky { SkyBackground() } else { Palette.night.ignoresSafeArea() }
+            if Palette.isGlass { SkyBackground() } else { Palette.night.ignoresSafeArea() }
             VStack(alignment: .leading, spacing: 12) {
                 Text(verbatim: title).font(.p(17, .semibold, .headline)).foregroundStyle(Palette.ink).onSky()
                 switch page {
@@ -98,7 +98,7 @@ struct RingsPage: View {
     }
 
     @ViewBuilder private func card(_ radius: CGFloat) -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             Color.clear.glassSurface(RoundedRectangle(cornerRadius: radius, style: .continuous))
         } else {
             RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.card)
@@ -184,11 +184,11 @@ struct RingsPage: View {
 
     /// The time-out editor's ring (RuleEditor's own drawing).
     private var timeoutRing: some View {
-        let room: CGFloat = Palette.isSky ? 24 : 0
+        let room: CGFloat = Palette.isGlass ? 24 : 0
         return ZStack {
             Canvas { ctx, size in
                 let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2 - 10 - room
-                let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+                let ink: RingPainter.Ink = Palette.isGlass ? .light : .flat
                 var p = RingPainter(size: .dial, center: c, r: r, w: 16, ink: ink, bloom: SkyTime.bloom)
                 p.flatTrack = Palette.wash(0.22)
                 p.timeout(&ctx, use: 20, pause: 10, progress: 0, breakLeft: nil,
@@ -203,7 +203,7 @@ struct RingsPage: View {
     /// The place editor's circle on a map stand-in (its dotted boundary over the map, in every theme).
     private var placeCircle: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.isSky ? Color(hex: 0x141E2C) : Palette.card)
+            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.isGlass ? Color(hex: 0x141E2C) : Palette.card)
             PlaceGlow(pin: CGPoint(x: 85, y: 85), edge: CGPoint(x: 150, y: 85), color: Palette.kind(.place))
         }
         .frame(width: 170, height: 170)

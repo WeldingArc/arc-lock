@@ -113,7 +113,7 @@ struct WidgetLead: View {
     private var face: some View {
         let room: CGFloat = 14      // the light and Block now's crown reach past the 86 points
         return Canvas { ctx, sz in
-            let ink: RingPainter.Ink = mode != .fullColor ? .mono : c.sky ? .light : .flat
+            let ink: RingPainter.Ink = mode != .fullColor ? .mono : c.glass ? .light : .flat
             var p = RingPainter(size: .widget, center: CGPoint(x: sz.width / 2, y: sz.height / 2), r: 40, w: 6, ink: ink)
             p.flatTrack = c.ink.opacity(0.22)      // the theme's separator (white vanishes on Paper)
             p.flatInk = c.ink
@@ -291,27 +291,31 @@ func widgetText(_ key: LocalizedStringKey) -> Text { Text(key, tableName: "Widge
 /// The chosen theme's colors, with one color per kind of block (as in the app: brass schedules and Block now, rose
 /// daily limits, sage time-outs and places). Sky (Josh, 2026-12-04: "the widge doesnt have to be sky themed too. just
 /// font or vibe match should be fine. dark frosted glass also fine"): no photo, but a dark frosted-glass background,
-/// rings drawn as light and serif numbers, as in the app. Navy, Graphite and Paper draw exactly as before.
+/// rings drawn as light and serif numbers, as in the app. Dusk, Midnight and Aurora (1.2.0) draw the same over their own
+/// colors. The retired Navy, Graphite and Paper drew flat.
 struct WidgetPalette {
     let night, track, ink, muted, accent, accentDark, sage, rose: Color
-    /// The Sky look.
-    let sky: Bool
+    /// A glass look (every look since 1.2.0): light rings, serif numbers, a frosted background.
+    let glass: Bool
+    /// What the background draws (`ArcTheme.widgetBackdrop`).
+    let backdrop: LookBackdrop
     /// The theme's colors as values (the ring faces look up Sky's light for them).
     let colors: ThemeColors
-    init(_ t: ThemeColors, sky: Bool = false) {
+    init(_ t: ThemeColors, glass: Bool = false, backdrop: LookBackdrop? = nil) {
         colors = t
         night = Color(rgb: t.night); track = Color(rgb: t.cardHi); ink = Color(rgb: t.ink); muted = Color(rgb: t.muted)
         accent = Color(rgb: t.accent); accentDark = Color(rgb: t.accentDark); sage = Color(rgb: t.sage)
         rose = Color(rgb: t.rose)
-        self.sky = sky
+        self.glass = glass
+        self.backdrop = backdrop ?? .flat(t.night)
     }
 
-    init(_ theme: ArcTheme) { self.init(theme.colors, sky: theme.isSky) }
+    init(_ theme: ArcTheme) { self.init(theme.colors, glass: theme.isGlass, backdrop: theme.widgetBackdrop) }
 
-    /// A big number (a ring's middle, a countdown, minutes left, screen time): in Sky the app's serif (New York), light
-    /// or regular, never thin; otherwise the system font at `weight`, as before.
+    /// A big number (a ring's middle, a countdown, minutes left, screen time): in the glass looks the app's serif (New
+    /// York), light or regular, never thin; otherwise the system font at `weight`, as before.
     func number(_ size: CGFloat, _ weight: Font.Weight) -> Font {
-        sky ? .system(size: size, weight: size >= 22 ? .light : .regular, design: .serif) : .system(size: size, weight: weight)
+        glass ? .system(size: size, weight: size >= 22 ? .light : .regular, design: .serif) : .system(size: size, weight: weight)
     }
 
     func kind(_ kind: WidgetRow.Kind, blocking: Bool) -> Color {
@@ -324,15 +328,15 @@ struct WidgetPalette {
     }
 }
 
-/// The widget's background: the theme's night color; in Sky dark frosted glass (a deep navy gradient, a faint soft
-/// highlight, a thin light edge along the top). No images.
+/// The widget's background: dark frosted glass over the look's colors (Sky: a deep navy gradient), a faint soft
+/// highlight and a thin light edge along the top. No images.
 struct WidgetBackground: View {
     let c: WidgetPalette
 
     var body: some View {
-        if c.sky {
+        if c.glass {
             ZStack {
-                LinearGradient(colors: [Color(rgb: 0x0B1B31), Color(rgb: 0x16304F)], startPoint: .top, endPoint: .bottom)
+                LookBackdropView(backdrop: c.backdrop)
                 RadialGradient(colors: [Color.white.opacity(0.07), Color.white.opacity(0)], center: UnitPoint(x: 0.2, y: 0),
                                startRadius: 0, endRadius: 220)
                 LinearGradient(stops: [.init(color: Color.white.opacity(0.12), location: 0), .init(color: Color.white.opacity(0), location: 0.016)],
@@ -344,13 +348,13 @@ struct WidgetBackground: View {
     }
 }
 
-/// A ring's unfilled track: in Sky an etched hairline, otherwise the theme's track color at the ring's width.
+/// A ring's unfilled track: in the glass looks an etched hairline, otherwise the theme's track color at the ring's width.
 struct WidgetTrack: View {
     let c: WidgetPalette
     let line: CGFloat
 
     var body: some View {
-        if c.sky { Circle().stroke(Color.white.opacity(0.18), lineWidth: 1) } else { Circle().stroke(c.track, lineWidth: line) }
+        if c.glass { Circle().stroke(Color.white.opacity(0.18), lineWidth: 1) } else { Circle().stroke(c.track, lineWidth: line) }
     }
 }
 
@@ -378,5 +382,26 @@ private extension Color {
     init(rgb: UInt32) {
         self.init(.sRGB, red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255,
                   blue: Double(rgb & 0xFF) / 255, opacity: 1)
+    }
+}
+
+/// A look's colors drawn to fill the space (`LookBackdrop`): the app's screens (behind the glass) and the widgets.
+/// Sky's photos are drawn by the app itself (App/Sky.swift); here `.photo` falls back to Sky's deep navy.
+struct LookBackdropView: View {
+    let backdrop: LookBackdrop
+
+    var body: some View {
+        switch backdrop {
+        case .photo:
+            Color(rgb: 0x0B1B31)
+        case .flat(let hex):
+            Color(rgb: hex)
+        case .vertical(let hexes):
+            LinearGradient(colors: hexes.map { Color(rgb: $0) }, startPoint: .top, endPoint: .bottom)
+        case .mesh(let hexes):
+            MeshGradient(width: 3, height: 3,
+                         points: [[0, 0], [0.5, 0], [1, 0], [0, 0.45], [0.62, 0.4], [1, 0.55], [0, 1], [0.45, 1], [1, 1]],
+                         colors: (0..<9).map { Color(rgb: hexes[$0 % max(hexes.count, 1)]) })
+        }
     }
 }

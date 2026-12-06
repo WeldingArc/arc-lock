@@ -111,7 +111,10 @@ final class RedesignWalkTests: QATestCase {
         // the ring: radius 100 of the dial's 328-point drawing; now is at (minutes / 4) degrees from the top
         let f = dial.frame, side = min(f.width, f.height), r = side * 100 / 328
         let now = Calendar.current.dateComponents([.hour, .minute], from: Date())
-        let deg = Double((now.hour ?? 0) * 60 + (now.minute ?? 0)) / 4 + 6      // a little after now, inside the arc
+        // a little after now, inside the arc; after 23:30 a little before now instead, as 24 minutes later is tomorrow
+        // on the dial, where today's window (a weekday rule plus today) may not reach (failed at 23:50 on 2026-12-06)
+        let minutes = (now.hour ?? 0) * 60 + (now.minute ?? 0)
+        let deg = Double(minutes) / 4 + (minutes >= 23 * 60 + 30 ? -6 : 6)
         let a = (deg - 90) * .pi / 180
         let point = CGVector(dx: f.midX + r * cos(a), dy: f.midY + r * sin(a))
         app.coordinate(withNormalizedOffset: .zero).withOffset(point).tap()
@@ -124,14 +127,17 @@ final class RedesignWalkTests: QATestCase {
     func testSettingsThemeAboutAndGuides() {
         launch()
         tab("Settings")
-        let graphite = app.buttons["Graphite"].firstMatch
-        XCTAssertTrue(graphite.waitForExistence(timeout: 3))
-        graphite.tap()
-        XCTAssertTrue(app.buttons["Graphite"].firstMatch.waitForExistence(timeout: 3) && app.buttons["Graphite"].firstMatch.isSelected,
-                      "Graphite chosen, still on Settings")
-        attach("graphite")
-        app.buttons["Navy"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Navy"].firstMatch.waitForExistence(timeout: 3) && app.buttons["Navy"].firstMatch.isSelected, "Navy again")
+        // the four looks (1.2.0): Dusk until one is picked; pick Midnight, Aurora and Sky, then Dusk again
+        XCTAssertTrue(app.buttons["Dusk"].firstMatch.waitForExistence(timeout: 3) && app.buttons["Dusk"].firstMatch.isSelected,
+                      "Dusk until one is picked")
+        for look in ["Midnight", "Aurora", "Sky"] {
+            app.buttons[look].firstMatch.tap()
+            XCTAssertTrue(app.buttons[look].firstMatch.waitForExistence(timeout: 3) && app.buttons[look].firstMatch.isSelected,
+                          "\(look) chosen, still on Settings")
+            attach(look.lowercased())
+        }
+        app.buttons["Dusk"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Dusk"].firstMatch.waitForExistence(timeout: 3) && app.buttons["Dusk"].firstMatch.isSelected, "Dusk again")
         let heads = app.switches["Heads-up notifications"].firstMatch
         XCTAssertTrue(heads.exists)
         let was = heads.value as? String

@@ -47,7 +47,7 @@ struct HomeTab: View {
                         Button { if let r = b.rule { editing = .edit(r.id) } else { openBlockNow() } } label: {
                             HomeRow(ring: b.rule.map { ring($0, until: b.until) } ?? sessionRing,
                                     name: { if let r = b.rule { BlockName(rule: r) } else { Text("Block now") } },
-                                    detail: blockingText(b), trailing: nil, lit: true)
+                                    detail: [blockingText(b)], trailing: nil, lit: true)
                         }
                         .buttonStyle(.plain)
                         .cardRow()
@@ -61,7 +61,7 @@ struct HomeTab: View {
                     Section {
                         ForEach(others) { r in
                             Button { editing = .edit(r.id) } label: {
-                                HomeRow(ring: ring(r), name: { BlockName(rule: r) }, detail: BlockSummary.text(r.plan),
+                                HomeRow(ring: ring(r), name: { BlockName(rule: r) }, detail: BlockSummary.lines(r.plan),
                                         trailing: idleStatus(r))
                             }
                             .buttonStyle(.plain)
@@ -74,7 +74,7 @@ struct HomeTab: View {
 
                 LockInSection { showLockIn = true }
             }
-            .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
+            .listRowSpacing(Palette.isGlass ? 0 : 6)      // Sky: one glass plate per section
             .themedList()
             .blockNowButton(openBlockNow)
             .toolbar(.hidden, for: .navigationBar)
@@ -183,7 +183,7 @@ struct HomeTab: View {
 
     private func blockingText(_ b: (name: String, until: Date, kind: RuleKind?, rule: Rule?)) -> String {
         if b.until == .distantFuture { return String(localized: "until you leave") }
-        let when = Fmt.moment(b.until, now: model.now)
+        let when = shortMoment(b.until, now: model.now)
         switch b.kind {
         case .timeout: return String(localized: "on a break, back \(when)")
         case .limit: return String(localized: "used up, opens \(when)")
@@ -198,11 +198,11 @@ struct HomeTab: View {
         case .off: return (String(localized: "Off"), Palette.faint)
         case .waiting(let next):
             guard let next else { return (String(localized: "No days"), Palette.faint) }
-            if Calendar.current.isDate(next, inSameDayAs: model.now) { return (String(localized: "at \(shortTime(next))"), Palette.muted) }
-            return (String(localized: "Starts \(Fmt.moment(next, now: model.now))"), Palette.faint)
+            // when it starts, short ("11 PM", "Mon 9 AM"), so the row stays one height
+            return (shortMoment(next, now: model.now), Calendar.current.isDate(next, inSameDayAs: model.now) ? Palette.muted : Palette.faint)
         case .counting: return (String(localized: "Counting"), tint)
         case .resting: return (String(localized: "Not today"), Palette.faint)
-        case .stopped(let until): return (String(localized: "Stopped until \(Fmt.moment(until, now: model.now))"), Palette.faint)
+        case .stopped(let until): return (String(localized: "Stopped until \(shortMoment(until, now: model.now))"), Palette.faint)
         case .away: return model.isAtPlace(r) ? (String(localized: "Done for now"), Palette.faint) : (String(localized: "Away"), Palette.muted)
         case .running, .reached, .onBreak, .atPlace: return (String(localized: "On now"), tint)
         }
@@ -224,7 +224,7 @@ private struct DialCenter: View {
             Text(verbatim: words[1])
                 .font(.p(13, .regular, .footnote))
                 // Sky: the paler gold, over the bright day sky
-                .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.isSky ? Palette.accentLight : Palette.brass)
+                .foregroundStyle(blocks.isEmpty ? Palette.muted : Palette.isGlass ? Palette.accentLight : Palette.brass)
                 .onSky(strong: true)
                 .multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.8)
@@ -255,30 +255,38 @@ private struct DialCenter: View {
 private struct HomeRow<Name: View>: View {
     let ring: MiniRing.Style
     @ViewBuilder let name: () -> Name
-    let detail: String
+    /// The line under the name, longest first: the row shows the first that fits (FittingLine).
+    let detail: [String]
     let trailing: (String, Color)?
     /// Locking now: its ring is lit (Sky); the others are etched lines.
     var lit = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var rowHeight = BlockRowSize.height
+    @ScaledMetric(relativeTo: .body) private var nameRoom = BlockRowSize.nameRoom
+    @ScaledMetric(relativeTo: .subheadline) private var growth: CGFloat = 1
 
     var body: some View {
-        HStack(spacing: 12) {
+        // as in BlockRow: the status keeps its width while the name's column has room, else it takes two or three lines
+        RowColumns(wordsRoom: nameRoom, statusHeight: rowHeight - 2 * BlockRowSize.padding) {
             MiniRing(style: ring, lit: lit)
             VStack(alignment: .leading, spacing: 2) {
                 name().font(.p(16, .medium, .body)).foregroundStyle(Palette.ink).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                Text(detail).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                Group {
+                    if typeSize.isAccessibilitySize { Text(detail[0]) } else { FittingLine(lines: detail) }
+                }
+                .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : BlockRowSize.lineScale(growth: growth))
                 if typeSize.isAccessibilitySize, let (t, c) = trailing {
                     Text(t).font(.p(13, .regular, .footnote)).foregroundStyle(c)
                 }
             }
-            Spacer(minLength: 6)
             if !typeSize.isAccessibilitySize, let (t, c) = trailing {
                 Text(t).font(.p(13, .regular, .footnote)).foregroundStyle(c).multilineTextAlignment(.trailing)
-                    .lineLimit(2)
+                    .lineLimit(3).minimumScaleFactor(0.8)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, BlockRowSize.padding)
+        .frame(minHeight: typeSize.isAccessibilitySize ? nil : rowHeight)
         .contentShape(Rectangle())
     }
 }
@@ -287,6 +295,7 @@ private struct HomeRow<Name: View>: View {
 /// longer from there).
 struct LockInSection: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
     var bordered = false
     let open: () -> Void
 
@@ -301,12 +310,14 @@ struct LockInSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if model.lockInActive, let until = model.state.lockInUntil {
                             Text("Locked in through \(Fmt.lastDay(endingAt: until))").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
-                            Text("No early exit. You can still add blocks and make them stricter.")
+                            Text("Rules can only get stricter.")
                                 .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                                .lineLimit(typeSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
                         } else {
                             Text("Lock in").font(.p(16, .medium, .body)).foregroundStyle(Palette.ink)
-                            Text("Freeze every rule for days. No early exit.")
+                            Text("Freeze every rule for days.")
                                 .font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                                .lineLimit(typeSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
                         }
                     }
                     Spacer(minLength: 4)
@@ -332,7 +343,7 @@ private struct LockInRowBackground: ViewModifier {
     let bordered: Bool
     @ViewBuilder
     func body(content: Content) -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             content.cardRow()
         } else {
             content.listRowBackground(
@@ -346,31 +357,132 @@ private struct LockInRowBackground: ViewModifier {
 
 /// A block in a few words ("Weekdays, 9 AM to 5 PM", "1 hr a day", "20 min use, 10 min break", "While you're there").
 enum BlockSummary {
-    static func text(_ p: RulePlan) -> String {
+    /// One short line (Josh, 2026-12-06: "block size must be uniform … it is too word heavy"): "Mon–Sat · 9 AM–5 PM",
+    /// "30 min a day · Weekdays", "20 min use · 10 min break", "Library +1 · Until you leave". The reset time and the
+    /// rest are in the editor.
+    static func text(_ p: RulePlan) -> String { lines(p)[0] }
+
+    /// The same line, longest first, each one shorter: a row shows the first that fits on its one line, so nothing is cut
+    /// off on a narrower phone or in Korean ("Central Library +1 · Until you leave · Weekdays", then without the days,
+    /// then the place alone). The shortest one shrinks a little when even it doesn't fit (RowColumns keeps it room).
+    static func lines(_ p: RulePlan) -> [String] {
         let days = p.days.count == 7 ? nil : p.days.dayText
+        func join(_ parts: String?...) -> String { parts.compactMap { $0 }.joined(separator: " · ") }
         switch p.kind {
         case .schedule:
-            return String(localized: "\(p.days.dayText), \(p.start.short) to \(p.end.short)")
+            let hours = String(localized: "\(p.start.short)–\(p.end.short)")
+            return [String(localized: "\(p.days.dayText) · \(p.start.short)–\(p.end.short)"), hours]
         case .limit:
             let a = String(localized: "\(minutesText(p.limitMinutes)) a day")
-            return [a, days, reset(p)].compactMap { $0 }.joined(separator: ", ")
+            return [join(a, days), a]
         case .timeout:
-            let a = String(localized: "\(minutesText(p.limitMinutes)) use, \(minutesText(p.breakMinutes)) break")
-            return [a, days, reset(p)].compactMap { $0 }.joined(separator: ", ")
+            // the row's number already says use + break ("20+10")
+            let a = String(localized: "\(minutesText(p.limitMinutes)) use · \(minutesText(p.breakMinutes)) break")
+            return [join(a, days), a, String(localized: "\(minutesText(p.breakMinutes)) break")]
         case .place:
             let place: String? = switch p.places.count {
             case 0: nil
             case 1: p.places[0].name
-            default: String(localized: "\(p.places[0].name) + \(p.places.count - 1) more")
+            default: String(localized: "\(p.places[0].name) +\(p.places.count - 1)")
             }
-            let a = p.untilLeave ? String(localized: "While you're there") : String(localized: "For \(minutesText(p.placeMinutes)) after you arrive")
-            return [place.map { "\($0) · \(a)" } ?? a, days].compactMap { $0 }.joined(separator: ", ")
+            let a = p.untilLeave ? String(localized: "Until you leave") : String(localized: "\(minutesText(p.placeMinutes)) after arriving")
+            return [join(place, a, days), join(place, a), place ?? a]
         }
     }
+}
 
-    /// "resets 4 AM" when a limit or time-out starts over at another time than midnight.
-    private static func reset(_ p: RulePlan) -> String? {
-        p.resetAt == .midnight ? nil : String(localized: "resets \(p.resetAt.short)")
+/// The longest of `lines` (longest first, at most 3) that fits on one line; the last one, shrunk or cut, if none does.
+struct FittingLine: View {
+    let lines: [String]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(lines[0])
+            Text(lines[min(1, lines.count - 1)])
+            Text(lines[min(2, lines.count - 1)])
+        }
+    }
+}
+
+/// A row's short line with its mark in front (the lock of "Strict until 5:00 PM", the clock of a waiting change), as
+/// an image and a text side by side, so a ViewThatFits around it can tell when it's too long: with a Label there it
+/// kept the long wording and cut it ("Strict until yo…" on a 375 pt phone, 2026-12-07).
+struct MarkedLine: View {
+    let text: Text
+    let symbol: String
+
+    init(_ key: LocalizedStringKey, symbol: String) { text = Text(key); self.symbol = symbol }
+    init(verbatim: String, symbol: String) { text = Text(verbatim: verbatim); self.symbol = symbol }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+            text
+        }
+    }
+}
+
+/// A block row on one line (Home and Blocks): the ring or number, the name with its one line, and the status at the
+/// end. The status keeps its full width while the name's column still has `wordsRoom`; past that it gets the larger of
+/// 40 % of the room and what's left after `wordsRoom`, and wraps onto a second line ("Break, back / 12:36 PM" on a
+/// 375 pt phone), so a short name and its line aren't cut. Each part is centered on the row's height, which stays the
+/// same for every row (BlockRowSize).
+struct RowColumns: Layout {
+    var spacing: CGFloat = 12
+    /// The least width the name and its line keep beside a long status.
+    var wordsRoom: CGFloat
+    /// The most height the status takes: a third line ("오후 / 12:36까지 / 휴식" at XXL on a 375 pt phone) makes its
+    /// text smaller instead of the row taller.
+    var statusHeight: CGFloat? = nil
+    private static let statusShare: CGFloat = 0.4
+
+    private struct Sizes {
+        var lead: CGSize, words: CGSize, status: CGSize?, wordsWidth: CGFloat
+    }
+
+    private func sizes(_ width: CGFloat?, _ subviews: Subviews) -> Sizes {
+        let lead = subviews[0].sizeThatFits(.unspecified)
+        guard subviews.count > 1 else { return Sizes(lead: lead, words: .zero, status: nil, wordsWidth: 0) }
+        let hasStatus = subviews.count > 2
+        guard let width else {      // ideal: each part at its own width
+            let words = subviews[1].sizeThatFits(.unspecified)
+            return Sizes(lead: lead, words: words, status: hasStatus ? subviews[2].sizeThatFits(.unspecified) : nil,
+                         wordsWidth: words.width)
+        }
+        var rest = width - lead.width - spacing
+        var status: CGSize?
+        if hasStatus {
+            rest -= spacing
+            let ideal = subviews[2].sizeThatFits(.unspecified).width
+            let room = min(ideal, max(rest * Self.statusShare, rest - wordsRoom))
+            let s = subviews[2].sizeThatFits(ProposedViewSize(width: max(room, 0), height: statusHeight))
+            status = s
+            rest -= s.width
+        }
+        let wordsWidth = max(rest, 0)
+        let words = subviews[1].sizeThatFits(ProposedViewSize(width: wordsWidth, height: nil))
+        return Sizes(lead: lead, words: words, status: status, wordsWidth: wordsWidth)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let s = sizes(proposal.width, subviews)
+        let height = max(s.lead.height, s.words.height, s.status?.height ?? 0)
+        if let width = proposal.width { return CGSize(width: width, height: height) }
+        let ideal = s.lead.width + (subviews.count > 1 ? spacing + s.words.width : 0) + (s.status.map { spacing + $0.width } ?? 0)
+        return CGSize(width: ideal, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let s = sizes(bounds.width, subviews)
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(s.lead))
+        guard subviews.count > 1 else { return }
+        subviews[1].place(at: CGPoint(x: bounds.minX + s.lead.width + spacing, y: bounds.midY), anchor: .leading,
+                          proposal: ProposedViewSize(width: s.wordsWidth, height: nil))
+        if subviews.count > 2, let status = s.status {
+            subviews[2].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: ProposedViewSize(status))
+        }
     }
 }
 

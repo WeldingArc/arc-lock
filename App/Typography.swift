@@ -7,7 +7,7 @@ enum PWeight {
     var system: Font.Weight {
         switch self {
         // Sky: no hairline weights over the photo (thin Korean breaks up first)
-        case .extraLight: Palette.isSky ? .light : .thin
+        case .extraLight: Palette.isGlass ? .light : .thin
         case .light: .light
         case .regular: .regular
         case .medium: .medium
@@ -28,7 +28,7 @@ extension Font {
     /// Big numbers and the dial's state word. In Sky they're set in Apple's serif (New York), the look's one display
     /// face; everything you read stays in the system sans. Elsewhere exactly `p`.
     static func display(_ size: CGFloat, _ weight: PWeight = .light, _ style: Font.TextStyle = .largeTitle) -> Font {
-        guard Palette.isSky else { return .p(size, weight, style) }
+        guard Palette.isGlass else { return .p(size, weight, style) }
         // (New York's 7 at these sizes is a plain flat-top 7 that looks much like the sans one: it is the serif)
         return .system(size: UIFontMetrics(forTextStyle: style.uiKit).scaledValue(for: size), weight: weight.system, design: .serif)
     }

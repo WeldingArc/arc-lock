@@ -32,6 +32,7 @@ struct BlocksTab: View {
                         empty: "Pick apps and websites and the hours they stay locked.")
                 section("Daily limits", kind: .limit, rules: model.limits,
                         empty: "After the time you allow each day, apps lock until the limit resets.")
+                    .id("limits")
                 section("Time-outs", kind: .timeout, rules: model.timeouts,
                         empty: "After a stretch of use, apps take a short break, then open again.")
                 section("Places", kind: .place, rules: model.places,
@@ -44,7 +45,7 @@ struct BlocksTab: View {
                         .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.skyMuted).onSky(strong: true)
                 }
             }
-            .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
+            .listRowSpacing(Palette.isGlass ? 0 : 6)      // Sky: one glass plate per section
             .themedList()
             .blockNowButton(openBlockNow)
             .navigationTitle("Blocks")
@@ -71,6 +72,7 @@ struct BlocksTab: View {
             #if DEBUG
             .task {
                 if Demo.shot == "places" { try? await Task.sleep(for: .milliseconds(400)); proxy.scrollTo("places", anchor: .top) }
+                if Demo.shot == "blocks-limits" { try? await Task.sleep(for: .milliseconds(400)); proxy.scrollTo("limits", anchor: .top) }
             }
             #endif
             }
@@ -118,14 +120,14 @@ struct BlocksTab: View {
                     // the list rounds each row's corners more than 16 points: a rounder box stays inside them
                     // (Sky: the row is the last part of the section's glass plate, no outline)
                     .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).inset(by: 1)
-                        .strokeBorder(Palette.isSky ? .clear : Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+                        .strokeBorder(Palette.isGlass ? .clear : Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!model.canAdd(kind))
             .listRowInsets(EdgeInsets())
-            .listRowBackground(Palette.isSky ? AnyView(GlassRowBackground(radius: 0)) : AnyView(Color.clear))
-            .listRowSeparator(Palette.isSky ? .hidden : .automatic)
+            .listRowBackground(Palette.isGlass ? AnyView(GlassRowBackground(radius: 0)) : AnyView(Color.clear))
+            .listRowSeparator(Palette.isGlass ? .hidden : .automatic)
         } header: {
             Text(title).sectionHeader()
         } footer: {
@@ -206,7 +208,7 @@ struct NewBlockSheet: View {
                     .accessibilityIdentifier("newblock.\(kind.rawValue)")
                 }
             }
-            .listRowSpacing(Palette.isSky ? 0 : 6)      // Sky: one glass plate per section
+            .listRowSpacing(Palette.isGlass ? 0 : 6)      // Sky: one glass plate per section
             .themedList()
             .navigationTitle("New block")
             .navigationBarTitleDisplayMode(.inline)
@@ -245,10 +247,27 @@ struct NewBlockSheet: View {
 }
 
 /// One block in the list (style C): its big number, name, a line about it, notes, and its state at the end.
+/// One height for every block row, on Home and in Blocks (Josh, 2026-12-06: "block size must be uniform. for all
+/// instances. it is too word heavy"): a name and one short line, at every text size below the accessibility sizes.
+enum BlockRowSize {
+    static let height: CGFloat = 56
+    static let padding: CGFloat = 6
+    /// The least width the name and its line keep next to a long status (RowColumns): "11:15 PM–6:45 AM" on a 375 pt
+    /// phone.
+    static let nameRoom: CGFloat = 104
+    /// How far the line under the name shrinks before it's cut: to 80 %, and at the largest text sizes down to its
+    /// size at the default text size ("11:15 PM–6:45 AM" at XXXL on a 375 pt phone). `growth`: how much larger the
+    /// text is than at the default size (a ScaledMetric of 1).
+    static func lineScale(growth: CGFloat) -> CGFloat { min(0.8, 1 / max(growth, 1)) }
+}
+
 struct BlockRow: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject private var places = PlaceWatcher.shared
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var rowHeight = BlockRowSize.height
+    @ScaledMetric(relativeTo: .body) private var nameRoom = BlockRowSize.nameRoom
+    @ScaledMetric(relativeTo: .subheadline) private var growth: CGFloat = 1
     let rule: Rule
 
     var body: some View {
@@ -263,18 +282,21 @@ struct BlockRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                HStack(alignment: .center, spacing: 12) {
+                // the status keeps its width while the name's column has room; a long one ("Break, back 12:36 PM",
+                // "Stopped until Tue 9 AM") takes two or three lines on a 375 pt phone, in the same height
+                RowColumns(wordsRoom: nameRoom, statusHeight: rowHeight - 2 * BlockRowSize.padding) {
                     KindNumber(rule: rule, status: status)
                         .frame(minWidth: 84, alignment: .leading)
                     words
-                    Spacer(minLength: 6)
                     if let (t, c) = trailing(status) {
-                        Text(t).font(.p(13, .regular, .footnote)).foregroundStyle(c).multilineTextAlignment(.trailing).lineLimit(2)
+                        Text(t).font(.p(13, .regular, .footnote)).foregroundStyle(c).multilineTextAlignment(.trailing)
+                            .lineLimit(3).minimumScaleFactor(0.8)
                     }
                 }
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, BlockRowSize.padding)
+        .frame(minHeight: typeSize.isAccessibilitySize ? nil : rowHeight)
         .contentShape(Rectangle())
         .opacity(rule.plan.isOn ? 1 : 0.8)
     }
@@ -284,8 +306,42 @@ struct BlockRow: View {
             BlockName(rule: rule).font(.p(16, .medium, .body))
                 .foregroundStyle(rule.plan.isOn ? Palette.ink : Palette.faint)
                 .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-            Text(BlockSummary.text(rule.plan)).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
-            notes
+            if typeSize.isAccessibilitySize {
+                Text(BlockSummary.text(rule.plan)).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
+                notes
+            } else {
+                // one short line, so every row is the same height: a note when one matters now, else the summary
+                secondLine.font(.p(14, .regular, .subheadline)).lineLimit(1).minimumScaleFactor(BlockRowSize.lineScale(growth: growth))
+            }
+        }
+    }
+
+    /// The row's one line under the name: what matters now (the place can't be watched, changes waiting, still
+    /// strict), else the days and hours. The full notes show at accessibility text sizes and in the editor.
+    @ViewBuilder private var secondLine: some View {
+        if rule.plan.kind == .place, places.cantWatch(rule.id) {
+            Text("Can't watch this place").foregroundStyle(Palette.rose)
+        } else if let p = rule.pending {
+            // shorter when that doesn't fit: the moment alone, by the same mark (the editor says what changes); a
+            // deletion has its own mark, so the short form still tells it from a change
+            let at = shortMoment(model.effectiveDate(p, plan: rule.plan), now: model.now)
+            let mark = p.plan == nil ? "trash" : "clock.arrow.circlepath"
+            ViewThatFits(in: .horizontal) {
+                MarkedLine(p.plan == nil ? "Deleted at \(at)" : "Changes at \(at)", symbol: mark)
+                MarkedLine(verbatim: at, symbol: mark)
+            }
+            .foregroundStyle(Palette.brass)
+        } else if let until = model.strictHold(rule) {
+            // shorter when that doesn't fit: "Until 5:00 PM" by the lock, then the time alone ("Until you leave" stays)
+            let hold = model.holdText(rule, until), time = Fmt.moment(until, now: model.now)
+            ViewThatFits(in: .horizontal) {
+                MarkedLine("Strict until \(hold)", symbol: "lock")
+                MarkedLine("Until \(hold)", symbol: "lock")
+                if hold == time { MarkedLine(verbatim: time, symbol: "lock") }
+            }
+            .foregroundStyle(Palette.brass)
+        } else {
+            FittingLine(lines: BlockSummary.lines(rule.plan)).foregroundStyle(Palette.muted)
         }
     }
 
@@ -301,7 +357,7 @@ struct BlockRow: View {
         if let p = rule.pending {
             Label(p.plan == nil ? "Will be deleted at \(Fmt.moment(model.effectiveDate(p, plan: rule.plan), now: model.now))"
                                 : "Your changes start at \(Fmt.moment(model.effectiveDate(p, plan: rule.plan), now: model.now))",
-                  systemImage: "clock.arrow.circlepath")
+                  systemImage: p.plan == nil ? "trash" : "clock.arrow.circlepath")
                 .font(.p(13, .regular, .footnote)).foregroundStyle(Palette.brass)
         }
     }
@@ -313,16 +369,16 @@ struct BlockRow: View {
         case .off: return (String(localized: "Off"), Palette.faint)
         case .waiting(let next):
             guard let next else { return (String(localized: "No days"), Palette.faint) }
-            if Calendar.current.isDate(next, inSameDayAs: model.now) { return (String(localized: "at \(shortTime(next))"), Palette.muted) }
-            return (String(localized: "Starts \(Fmt.moment(next, now: model.now))"), Palette.faint)
+            // when it starts, short ("11 PM", "Mon 9 AM"), so the row stays one height
+            return (shortMoment(next, now: model.now), Calendar.current.isDate(next, inSameDayAs: model.now) ? Palette.muted : Palette.faint)
         case .running(let until):
             return rule.plan.kind == .schedule ? (String(localized: "On now"), tint)
-                                               : (String(localized: "Until \(Fmt.moment(until, now: model.now))"), tint)
+                                               : (String(localized: "Until \(shortMoment(until, now: model.now))"), tint)
         case .counting: return rule.plan.kind == .limit ? nil : (String(localized: "Counting"), tint)
         case .resting: return (String(localized: "Not today"), Palette.faint)
         case .reached: return (String(localized: "Used up"), tint)
         case .onBreak(let until): return (String(localized: "Break, back \(Fmt.time(until))"), tint)
-        case .stopped(let until): return (String(localized: "Stopped until \(Fmt.moment(until, now: model.now))"), Palette.faint)
+        case .stopped(let until): return (String(localized: "Stopped until \(shortMoment(until, now: model.now))"), Palette.faint)
         case .atPlace: return (String(localized: "You're there"), tint)
         case .away: return model.isAtPlace(rule) ? (String(localized: "Done for now"), Palette.faint) : (String(localized: "Away"), Palette.muted)
         }

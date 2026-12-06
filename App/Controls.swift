@@ -7,7 +7,7 @@ import SwiftUI
 struct BrassButton: ButtonStyle {
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             // Sky: the main action is sunlit glass (a gold tint over the glass), dark words on it
             configuration.label
                 .font(.p(17, .semibold, .headline))
@@ -30,7 +30,7 @@ struct GhostButton: ButtonStyle {
     var tint = Palette.ink
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             configuration.label
                 .font(.p(16, .medium, .headline))
                 .foregroundStyle(tint)
@@ -56,10 +56,12 @@ struct ThemeSwatch: View {
     var body: some View {
         let c = theme.colors
         Group {
-            if theme.isSky {
+            if theme.backdrop == .photo {
                 // the sky in miniature, horizon in the middle (a gradient: the theme row never decodes the photo)
                 LinearGradient(colors: [Color(hex: 0x1B456D), Color(hex: 0x5F86A8), Color(hex: 0xC9A88F), Color(hex: 0x575B73), Color(hex: 0x27334E)],
                                startPoint: .top, endPoint: .bottom)
+            } else if theme.isGlass {
+                LookBackdropView(backdrop: theme.backdrop)      // the look's own colors
             } else {
                 Circle()
                     .fill(LinearGradient(stops: [.init(color: Color(hex: c.night), location: 0.5), .init(color: Color(hex: c.accent), location: 0.5)],
@@ -131,7 +133,7 @@ struct DayChips: View {
                 } label: {
                     Text(symbols[day - 1])
                         .font(.p(14, on ? .semibold : .regular, .callout))
-                        .foregroundStyle(on ? Palette.night : (Palette.isSky ? Palette.ink : Palette.muted))
+                        .foregroundStyle(on ? Palette.night : (Palette.isGlass ? Palette.ink : Palette.muted))
                         .frame(width: 40, height: 40)
                         .modifier(ChoiceFill(on: on, color: color, shape: Circle()))
                         .contentShape(Circle())
@@ -160,9 +162,9 @@ struct ChoiceFill<S: Shape>: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if Palette.isSky && !onGlass && isEnabled {
+        if Palette.isGlass && !onGlass && isEnabled {
             content.glassSurface(shape, interactive: interactive, tint: on ? color.opacity(0.85) : nil)
-        } else if Palette.isSky && !isEnabled {
+        } else if Palette.isGlass && !isEnabled {
             // Sky, switched off (a running block's days): glass doesn't take the dimming, so a faint fill instead
             content.background(shape.fill(on ? color.opacity(0.3) : Color.white.opacity(0.06)))
         } else {
@@ -197,7 +199,7 @@ struct StepButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: plus ? "plus" : "minus")
-                .font(.system(size: 20, weight: Palette.isSky ? .medium : .regular))
+                .font(.system(size: 20, weight: Palette.isGlass ? .medium : .regular))
                 .foregroundStyle(color)
                 .frame(width: 48, height: 48)
                 .modifier(ChoiceFill(on: false, shape: Circle()))
@@ -219,8 +221,8 @@ struct ChipButton: View {
     var body: some View {
         Button(action: action) {
             Text(verbatim: title)
-                .font(.p(14, on ? (Palette.isSky ? .semibold : .medium) : (Palette.isSky ? .medium : .regular), .subheadline))
-                .foregroundStyle(on ? Palette.night : (Palette.isSky ? Palette.ink : Palette.muted))
+                .font(.p(14, on ? (Palette.isGlass ? .semibold : .medium) : (Palette.isGlass ? .medium : .regular), .subheadline))
+                .foregroundStyle(on ? Palette.night : (Palette.isGlass ? Palette.ink : Palette.muted))
                 .padding(.horizontal, 13)
                 .frame(minHeight: 38)
                 .modifier(ChoiceFill(on: on, color: color, shape: Capsule()))
@@ -242,7 +244,7 @@ struct SegmentedChoice<Value: Hashable>: View {
     @Environment(\.onGlass) private var onGlass
 
     var body: some View {
-        let sky = Palette.isSky
+        let sky = Palette.isGlass
         let choices = HStack(spacing: 2) {
             ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                 let on = option.0 == value
@@ -309,7 +311,7 @@ struct LockNote: View {
     @Environment(\.onGlass) private var onGlass
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Palette.isSky ? 18 : 14, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Palette.isGlass ? 18 : 14, style: .continuous)
         let note = HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(tint)
             Text(text).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.ink)
@@ -317,7 +319,7 @@ struct LockNote: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        if Palette.isSky && !onGlass {
+        if Palette.isGlass && !onGlass {
             note.glassSurface(shape)
                 .overlay(shape.strokeBorder(tint.opacity(0.55), lineWidth: 1))
         } else {
@@ -331,7 +333,7 @@ struct LockNote: View {
 struct DangerButtonStyle: ButtonStyle {
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             configuration.label
                 .font(.p(16, .medium, .body))
                 .foregroundStyle(Palette.rose)

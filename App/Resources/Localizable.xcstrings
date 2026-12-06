@@ -17,6 +17,22 @@
         }
       }
     },
+    "%@ +%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ +%2$lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 외 %2$lld⁠곳"
+          }
+        }
+      }
+    },
     "%@ a day": {
       "localizations": {
         "ko": {
@@ -43,12 +59,32 @@
         }
       }
     },
+    "%@ after arriving": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도착 후 %@"
+          }
+        }
+      }
+    },
     "%@ after you arrive": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "도착 후 %@"
+          }
+        }
+      }
+    },
+    "%@ break": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 휴식"
           }
         }
       }
@@ -157,6 +193,22 @@
         }
       }
     },
+    "%@ use · %@ break": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ use · %2$@ break"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 사용 · %2$@ 휴식"
+          }
+        }
+      }
+    },
     "%@ use, %@ break": {
       "localizations": {
         "en": {
@@ -195,6 +247,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "오늘 %1$@ 사용 · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@–%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@–%3$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@⁠~⁠%3$@"
           }
         }
       }
@@ -253,6 +321,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@: %2$@⁠까지 휴식 중"
+          }
+        }
+      }
+    },
+    "%@–%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@–%2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@⁠~⁠%2$@"
           }
         }
       }
@@ -847,7 +931,27 @@
         }
       }
     },
+    "Apple keeps what you use on this iPad. Arc Lock never sees app names or your browsing, and sends nothing anywhere.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용 기록은 Apple이 이 iPad에 보관합니다. Arc Lock은 앱 이름·방문 기록을 볼 수 없으며 어떤 정보도 외부로 보내지 않습니다."
+          }
+        }
+      }
+    },
     "Apple keeps what you use on this iPhone — Arc Lock never sees app names or your browsing, and sends nothing anywhere.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용 기록은 Apple이 이 iPhone에 보관합니다. Arc Lock은 앱 이름·방문 기록을 볼 수 없으며 어떤 정보도 외부로 보내지 않습니다."
+          }
+        }
+      }
+    },
+    "Apple keeps what you use on this iPhone. Arc Lock never sees app names or your browsing, and sends nothing anywhere.": {
       "localizations": {
         "ko": {
           "stringUnit": {
@@ -1003,6 +1107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "친구에게 암호 맡기기"
+          }
+        }
+      }
+    },
+    "Aurora": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오로라"
           }
         }
       }
@@ -1450,6 +1564,16 @@
         }
       }
     },
+    "Can't watch this place": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "장소 감지 불가"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "ko": {
@@ -1516,6 +1640,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "변경 사항은 %@⁠부터 적용되며, 그 전까지는 현재 설정으로 작동합니다."
+          }
+        }
+      }
+    },
+    "Changes at %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@⁠에 변경"
           }
         }
       }
@@ -1864,6 +1998,16 @@
         }
       }
     },
+    "Deleted at %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@⁠에 삭제"
+          }
+        }
+      }
+    },
     "Deleting apps": {
       "localizations": {
         "ko": {
@@ -1970,6 +2114,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "다이얼을 돌리거나 숫자를 탭하세요."
+          }
+        }
+      }
+    },
+    "Dusk": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "황혼"
           }
         }
       }
@@ -2140,6 +2294,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "가입·광고 없이 무료입니다. 모든 데이터는 이 iPhone에만 저장됩니다."
+          }
+        }
+      }
+    },
+    "Freeze every rule for days.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정한 기간 동안 모든 차단을 잠급니다"
           }
         }
       }
@@ -3531,6 +3695,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@⁠에 초기화"
+          }
+        }
+      }
+    },
+    "Rules can only get stricter.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단은 강화만 가능합니다"
           }
         }
       }
@@ -5574,6 +5748,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "매일 잠김"
+          }
+        }
+      }
+    },
+    "look.midnight": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midnight"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한밤"
           }
         }
       }

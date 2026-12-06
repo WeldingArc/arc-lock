@@ -68,7 +68,7 @@ struct ScreenTimeDial: View {
         VStack(spacing: 7) {
             ZStack {
                 WidgetTrack(c: c, line: line)
-                if c.sky {
+                if c.glass {
                     WidgetLight(shape: Circle().trim(from: 0, to: CGFloat(s.today.now) / CGFloat(scale)), color: over ? c.rose : c.sage, line: line)
                         .rotationEffect(.degrees(-90))
                 } else {
@@ -96,7 +96,7 @@ struct ScreenTimeDial: View {
 
     private func yesterdayDot(_ fraction: CGFloat) -> some View {
         let angle = Angle.degrees(Double(min(1, fraction)) * 360 - 90)
-        let r = c.sky ? size / 2 : (size - line) / 2      // Sky: on the hairline's middle
+        let r = c.glass ? size / 2 : (size - line) / 2      // glass looks: on the hairline's middle
         return Circle().fill(c.ink).frame(width: line - 1, height: line - 1)
             .offset(x: r * CGFloat(cos(angle.radians)), y: r * CGFloat(sin(angle.radians)))
     }

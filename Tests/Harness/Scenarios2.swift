@@ -338,15 +338,20 @@ extension Scenarios {
                     "the deleted ones' monitors are gone: \(w.monitors)")
             return w
         },
-        Scenario(name: "themes: a saved Forest or Plum (removed in 1.2.0) loads as Sky; the others are kept") {
+        Scenario(name: "looks: Dusk until one is picked; a saved Navy, Graphite or Paper loads as Midnight, Forest or Plum as Dusk") {
             let w = World("themes", at: 10, 0)
             let before = AppGroup.defaults.string(forKey: ArcTheme.key)
-            for (saved, expect) in [("forest", ArcTheme.sky), ("plum", .sky), ("navy", .navy), ("graphite", .graphite), ("paper", .paper), ("sky", .sky)] {
+            for (saved, expect) in [("forest", ArcTheme.dusk), ("plum", .dusk), ("navy", .midnight), ("graphite", .midnight),
+                                    ("paper", .midnight), ("sky", .sky), ("dusk", .dusk), ("midnight", .midnight), ("aurora", .aurora)] {
                 AppGroup.defaults.set(saved, forKey: ArcTheme.key)
                 w.check(ArcTheme.current == expect, "saved \"\(saved)\" loads as \(expect.rawValue), found \(ArcTheme.current.rawValue)")
             }
             AppGroup.defaults.removeObject(forKey: ArcTheme.key)
-            w.check(ArcTheme.current == .sky, "nothing saved loads as Sky")
+            w.check(ArcTheme.current == .dusk, "nothing saved loads as Dusk")
+            w.check(ArcTheme.looks == [.dusk, .midnight, .aurora, .sky] && ArcTheme.looks.allSatisfy(\.isGlass) && !ArcTheme.current.isLight,
+                    "the four looks, all glass, none light")
+            w.check(ArcTheme.iconThemes == [.navy, .graphite, .paper] && ArcTheme.looks.allSatisfy { $0.iconName == nil },
+                    "the app icons stay Navy (primary), Graphite and Paper; the looks keep the primary icon")
             w.check(!ArcTheme.iconThemes.contains { $0.iconName == "AppIcon-Forest" || $0.iconName == "AppIcon-Plum" },
                     "no theme offers the removed icons")
             if let before { AppGroup.defaults.set(before, forKey: ArcTheme.key) }

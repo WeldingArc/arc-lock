@@ -169,7 +169,7 @@ extension AppModel {
         let merged = Self.mergedWaitingChange(plan, selection, existing: existing, keepPending: keepPending,
                                               pendingAdditions: pendingAdditions, replacingPending: replacingPending)
         if Self.overCap(selection, plan.domains) || Self.overCap(merged?.selection, merged?.plan?.domains) {
-            return .refused(String(localized: "Choose at most \(Limits.maxApps) apps and \(Limits.maxDomains) websites — or pick whole categories instead."))
+            return .refused(String(localized: "Choose at most \(Limits.maxApps) apps and \(Limits.maxDomains) websites, or pick whole categories instead."))
         }
         let lost = selection.lost(from: existing.selection)
         // A new threshold, new apps or a new reset time make iOS count the block again. A daily limit then counts its

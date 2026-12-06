@@ -8,7 +8,7 @@ enum NumberSize {
     var unit: CGFloat { switch self { case .dial: 15; case .row: 13; case .sheet: 14 } }
     /// Sky: one step heavier (hairline digits break up over a photo and its glass).
     var weight: PWeight {
-        if Palette.isSky { return self == .row ? .regular : .light }
+        if Palette.isGlass { return self == .row ? .regular : .light }
         switch self { case .dial, .sheet: return .extraLight; case .row: return .light }
     }
 }

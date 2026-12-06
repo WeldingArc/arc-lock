@@ -33,7 +33,7 @@ struct Backdrop: View {
     /// Inside a sheet the sky is a little darker (`sheetBackground`).
     @Environment(\.skyDim) private var skyDim
     var body: some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             SkyBackground(dim: skyDim)
         } else {
             ZStack {
@@ -49,7 +49,7 @@ struct Card<Content: View>: View {
     var glow = false
     @ViewBuilder var content: Content
     var body: some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             let shape = RoundedRectangle(cornerRadius: SkyShape.cardRadius, style: .continuous)
             content
                 .padding(20)
@@ -80,7 +80,7 @@ extension View {
     /// A card: the theme's card color with soft corners, for the parts of a sheet. In Sky: a glass card.
     @ViewBuilder
     func card(padding: CGFloat = 14, color: Color = Palette.card) -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             self.padding(padding)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .glassSurface(RoundedRectangle(cornerRadius: SkyShape.cardRadius, style: .continuous))
@@ -96,7 +96,7 @@ extension View {
     /// between slices are its dividers: no glass card per row.
     @ViewBuilder
     func cardRow(_ color: Color = Palette.card) -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             self.environment(\.onGlass, true)
                 .listRowBackground(GlassRowBackground(radius: 0))
                 .listRowSeparator(.hidden)      // the seam between two slices of glass is the divider
@@ -108,14 +108,14 @@ extension View {
     /// The rows of a grouped section (one card color behind the section's rows). In Sky: the section's glass plate.
     @ViewBuilder
     func groupedCardRow() -> some View {
-        if Palette.isSky { cardRow() } else { listRowBackground(Palette.card) }
+        if Palette.isGlass { cardRow() } else { listRowBackground(Palette.card) }
     }
 
     /// A section header in the prototype's style: small, plain case, muted. In Sky it sits on the photo, so it's
     /// white and a little heavier, with a soft shadow.
     @ViewBuilder
     func sectionHeader() -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             font(.p(13, .semibold, .footnote)).foregroundStyle(Palette.ink).textCase(nil).onSky()
         } else {
             font(.p(13, .regular, .footnote)).foregroundStyle(Palette.muted).textCase(nil)
@@ -126,7 +126,7 @@ extension View {
     /// themes with colors, a glass card in Sky.
     @ViewBuilder
     func surface(cornerRadius: CGFloat = 16, color: Color = Palette.card) -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             glassSurface(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         } else {
             background(color, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
@@ -136,13 +136,13 @@ extension View {
     /// A screen's own background inside a sheet: the theme's night color; nothing in Sky (the sheet shows the sky).
     @ViewBuilder
     func screenBackground() -> some View {
-        if Palette.isSky { self } else { background(Palette.night) }
+        if Palette.isGlass { self } else { background(Palette.night) }
     }
 
     /// A sheet's background: the theme's night color, or the sky (a little darker than the screen under it).
     @ViewBuilder
     func sheetBackground() -> some View {
-        if Palette.isSky {
+        if Palette.isGlass {
             // the paler gold: toolbar buttons sit on the system's glass over the sky (gold Done measured 4.2:1)
             presentationBackground { SkyBackground(dim: SkyBackground.sheetDim) }
                 .environment(\.skyDim, SkyBackground.sheetDim)
@@ -159,12 +159,12 @@ struct FieldBox: ViewModifier {
     @Environment(\.onGlass) private var onGlass
     @ViewBuilder
     func body(content: Content) -> some View {
-        let r: CGFloat = Palette.isSky ? 14 : 12
+        let r: CGFloat = Palette.isGlass ? 14 : 12
         let shape = RoundedRectangle(cornerRadius: r, style: .continuous)
         let box = content
             .padding(.horizontal, 12)
             .frame(minHeight: 46)
-        if Palette.isSky && !onGlass {
+        if Palette.isGlass && !onGlass {
             // Sky, straight on the photo: a glass box of its own
             box.glassSurface(shape)
                 .overlay(shape.strokeBorder(focused ? Palette.brass.opacity(0.8) : Palette.edge, lineWidth: 1))

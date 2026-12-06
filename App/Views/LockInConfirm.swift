@@ -62,7 +62,7 @@ struct LockInConfirm: View {
                     .padding(.bottom, 8)
                     // solid, with a short fade above it: the warnings scrolled under it don't show through
                     .background {
-                        if Palette.isSky {
+                        if Palette.isGlass {
                             // Sky: a glass bar (what scrolls under it blurs away)
                             Color.clear.glassSurface(Rectangle()).ignoresSafeArea(edges: .bottom)
                         } else {

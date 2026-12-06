@@ -8,7 +8,7 @@ extension AppModel {
         readClock()
         // iOS shields nothing at all when a set is over its cap — never show "Locked" for a block that isn't
         if selection.applicationTokens.count > Limits.maxApps || selection.webDomainTokens.count > Limits.maxDomains {
-            return .refused(String(localized: "Choose at most \(Limits.maxApps) apps and \(Limits.maxDomains) websites — or pick whole categories instead."))
+            return .refused(String(localized: "Choose at most \(Limits.maxApps) apps and \(Limits.maxDomains) websites, or pick whole categories instead."))
         }
         guard Limits.sessionMinutes.contains(minutes), !selection.isEmpty || !domains.isEmpty else {
             return .refused(String(localized: "Choose what to block and a time from 15 minutes to 12 hours."))
@@ -36,7 +36,7 @@ extension AppModel {
         guard let s = activeSession else { return .refused(String(localized: "Block now isn't running.")) }
         let merged = s.selection.adding(more)
         if merged.applicationTokens.count > Limits.maxApps || merged.webDomainTokens.count > Limits.maxDomains {
-            return .refused(String(localized: "Choose at most \(Limits.maxApps) apps and \(Limits.maxDomains) websites — or pick whole categories instead."))
+            return .refused(String(localized: "Choose at most \(Limits.maxApps) apps and \(Limits.maxDomains) websites, or pick whole categories instead."))
         }
         guard merged != s.selection else { return .saved }
         commit { st in

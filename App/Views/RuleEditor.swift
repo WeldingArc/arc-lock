@@ -538,12 +538,12 @@ struct RuleEditor: View {
         Button { sub = .use } label: {
             ZStack {
                 // Sky: the canvas reaches past the ring, so its glow fades out instead of stopping at a square edge
-                let room: CGFloat = Palette.isSky ? 24 : 0
+                let room: CGFloat = Palette.isGlass ? 24 : 0
                 Canvas { ctx, size in
                     // one round (direction A): the use as an etched line, the break as a slot filled with light (it's
                     // the locked part)
                     let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2 - 10 - room
-                    let ink: RingPainter.Ink = Palette.isSky ? .light : .flat
+                    let ink: RingPainter.Ink = Palette.isGlass ? .light : .flat
                     var p = RingPainter(size: .dial, center: c, r: r, w: 16, ink: ink, bloom: SkyTime.bloom)
                     p.flatTrack = Palette.wash(0.22)
                     p.timeout(&ctx, use: plan.limitMinutes, pause: plan.breakMinutes, progress: 0, breakLeft: nil,
