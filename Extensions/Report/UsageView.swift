@@ -110,6 +110,6 @@ struct UsageView: View {
         f.allowedUnits = minutes >= 60 ? [.hour, .minute] : [.minute]
         f.unitsStyle = .short
         f.zeroFormattingBehavior = minutes == 0 ? .default : .dropAll
-        return f.string(from: TimeInterval(minutes * 60)) ?? "\(minutes) min"
+        return Fmt.whole(f.string(from: TimeInterval(minutes * 60)) ?? "\(minutes) min")
     }
 }

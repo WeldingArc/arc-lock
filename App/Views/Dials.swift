@@ -47,7 +47,7 @@ enum Dial {
         f.locale = .current
         f.setLocalizedDateFormatFromTemplate("j")
         let d = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
-        return f.string(from: d)
+        return Fmt.whole(f.string(from: d))
     }
 }
 

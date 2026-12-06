@@ -192,7 +192,7 @@ func widgetHours(_ minutes: Int) -> String {
     f.allowedUnits = minutes >= 60 ? [.hour, .minute] : [.minute]
     f.unitsStyle = .abbreviated
     f.zeroFormattingBehavior = .dropAll
-    return f.string(from: TimeInterval(max(0, minutes) * 60)) ?? "\(minutes)m"
+    return Fmt.whole(f.string(from: TimeInterval(max(0, minutes) * 60)) ?? "\(minutes)m")
 }
 
 extension Array {

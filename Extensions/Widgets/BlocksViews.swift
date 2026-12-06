@@ -282,7 +282,7 @@ func widgetMinutes(_ minutes: Int) -> String {
     f.allowedUnits = minutes >= 60 ? [.hour, .minute] : [.minute]
     f.unitsStyle = .short
     f.zeroFormattingBehavior = .dropAll
-    return f.string(from: TimeInterval(max(0, minutes) * 60)) ?? "\(minutes) min"
+    return Fmt.whole(f.string(from: TimeInterval(max(0, minutes) * 60)) ?? "\(minutes) min")
 }
 
 /// The widget's own strings (Widgets.xcstrings), kept apart from the app's catalog.

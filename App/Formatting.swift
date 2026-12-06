@@ -10,7 +10,9 @@ extension Set where Element == Int {
         if self == [1, 7] { return String(localized: "Weekends") }
         let cal = Calendar.current
         let order = (0..<7).map { (cal.firstWeekday - 1 + $0) % 7 + 1 }
-        return order.filter(contains).map { cal.shortStandaloneWeekdaySymbols[$0 - 1] }.joined(separator: ", ")
+        let names = order.filter(contains).map { cal.shortStandaloneWeekdaySymbols[$0 - 1] }
+        // Korean days read "월·수·금", the way Josh writes lists (2026-12-05), held on one line by word joiners.
+        return names.joined(separator: names.allSatisfy(Fmt.hasHangul) ? "\u{2060}·\u{2060}" : ", ")
     }
 }
 
@@ -29,7 +31,7 @@ extension TimeOfDay {
         let f = DateFormatter()
         f.locale = .current
         f.setLocalizedDateFormatFromTemplate("j")
-        return f.string(from: date)
+        return Fmt.whole(f.string(from: date))
     }
 }
 
@@ -38,7 +40,7 @@ func durationText(_ seconds: TimeInterval) -> String {
     f.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute]
     f.unitsStyle = .short
     f.zeroFormattingBehavior = .dropAll
-    return f.string(from: max(60, seconds.rounded(.up))) ?? ""
+    return Fmt.whole(f.string(from: max(60, seconds.rounded(.up))) ?? "")
 }
 
 func minutesText(_ minutes: Int) -> String { durationText(TimeInterval(minutes * 60)) }

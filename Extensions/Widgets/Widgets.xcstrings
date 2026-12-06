@@ -56,7 +56,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모든 스크린 타임을 세려면 모든 앱 및 카테고리를 선택하세요."
+            "value": "전체 스크린 타임을 집계하려면 ‘모든 앱 및 카테고리’를 선택하세요."
           }
         }
       }
@@ -66,7 +66,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "먼저 차단을 하나 삭제하세요. 위젯에 스크린 타임을 표시하는 동안 차단은 최대 %lld개입니다."
+            "value": "먼저 차단을 하나 삭제하세요(위젯에 스크린 타임 표시 중 차단 최대 %lld⁠개)."
           }
         }
       }
@@ -96,7 +96,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단된 것 없음"
+            "value": "현재 차단 없음"
           }
         }
       }
@@ -136,7 +136,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단이 많아 일시 중지됨"
+            "value": "차단이 많아 일시 정지"
           }
         }
       }
@@ -176,7 +176,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "오늘과 이번 주의 스크린 타임을 홈 화면 위젯에 보여 줍니다. 이 iPad에서만 5분 단위로 셉니다. 켜 두는 동안 차단은 최대 %lld개입니다."
+            "value": "오늘·이번 주 스크린 타임을 위젯에 표시합니다(이 기기 기준 5⁠분 단위 집계, 차단 최대 %lld⁠개)."
           }
         }
       }
@@ -186,7 +186,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "오늘과 이번 주의 스크린 타임을 홈 화면 위젯에 보여 줍니다. 이 iPhone에서만 5분 단위로 셉니다. 켜 두는 동안 차단은 최대 %lld개입니다."
+            "value": "오늘·이번 주 스크린 타임을 위젯에 표시합니다(이 기기 기준 5⁠분 단위 집계, 차단 최대 %lld⁠개)."
           }
         }
       }
@@ -196,7 +196,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "오늘과 이번 주의 스크린 타임을 이 iPad에서 셉니다."
+            "value": "오늘·이번 주 스크린 타임을 표시합니다(이 기기 기준 집계)."
           }
         }
       }
@@ -206,7 +206,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "오늘과 이번 주의 스크린 타임을 이 iPhone에서 셉니다."
+            "value": "오늘·이번 주 스크린 타임을 표시합니다(이 기기 기준 집계)."
           }
         }
       }
@@ -226,7 +226,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 차단 중인 것과 남은 시간을 보여 줍니다."
+            "value": "현재 차단과 남은 시간을 표시합니다."
           }
         }
       }
@@ -266,7 +266,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "약 %@ 뒤 휴식"
+            "value": "약 %@ 후 휴식"
           }
         }
       }
@@ -276,7 +276,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@부터 측정 중"
+            "value": "%@⁠부터 집계 중"
           }
         }
       }
@@ -286,7 +286,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "첫날"
+            "value": "집계 첫날"
           }
         }
       }
@@ -296,7 +296,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "온종일 측정하는 첫날"
+            "value": "종일 집계 첫날"
           }
         }
       }
@@ -306,7 +306,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한 주 내내 측정하는 첫 주"
+            "value": "전체 집계 첫 주"
           }
         }
       }
@@ -316,7 +316,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "첫 주"
+            "value": "집계 첫 주"
           }
         }
       }
@@ -336,7 +336,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "분 뒤 휴식"
+            "value": "분 후 휴식"
           }
         }
       }
@@ -366,7 +366,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "그다음 %@ 휴식"
+            "value": "이후 %@ 휴식"
           }
         }
       }
@@ -386,7 +386,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@까지"
+            "value": "%@⁠까지"
           }
         }
       }
@@ -396,7 +396,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "떠날 때까지"
+            "value": "벗어날 때까지"
           }
         }
       }

@@ -242,5 +242,5 @@ func minutesLabel(_ minutes: Int) -> String {
     f.allowedUnits = minutes >= 60 ? [.hour, .minute] : [.minute]
     f.unitsStyle = .short
     f.zeroFormattingBehavior = .dropAll
-    return f.string(from: TimeInterval(minutes * 60)) ?? "\(minutes) min"
+    return Fmt.whole(f.string(from: TimeInterval(minutes * 60)) ?? "\(minutes) min")
 }

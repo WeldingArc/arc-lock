@@ -54,27 +54,30 @@ SHOTS_KO = {
     )
 }
 
-# 1.2.0 (Sky, rings, widgets; `--set 120`): DRAFT captions for Josh's approval (build/release-check/appstore-1.2.0-
-# drafts.md). Raw shots: Debug Arc Lock, `-demo YES -shot <name>`; "widgets" is composed from the widget gallery.
+# 1.2.0 (`--set 120`): approved by Josh 2026-12-06 ("ok 넣어"), after he asked that each caption say what the app
+# does on its screen, not what's new in 1.2.0. Raw shots: Debug Arc Lock, `-demo YES -shot <name>`; "widgets" is composed
+# from the widget gallery. No price words (App Review 2.3.7).
 SHOTS_120 = [
-    ("home", "Focus is a human right.", "Your day on one dial. Schedules, limits\nand time-outs for apps and websites."),
-    ("newblock", "A ring for every kind.", "Schedules, daily limits, time-outs\nand places, each with its own face."),
-    ("widgets", "On your Home Screen.", "What's blocked, what's left, and\ntoday against yesterday."),
-    ("limit", "Limits that stick.", "See the minutes left. Used up means\nlocked until the limit resets."),
-    ("timeout", "Take a breather.", "After a stretch of use, a short break.\nThen the apps open again."),
-    ("place", "Locks where you are.", "Pick places on the map. Apps lock when\nyou arrive and open when you leave."),
-    ("editor", "No early exit.", "With Strict lock, a running block\ncan't be stopped or deleted."),
-    ("lockin", "Lock in for days.", "Freeze every rule. Only stricter\nchanges, no deleting apps."),
+    ("home", "Focus is a human right.", "Block distracting apps and websites."),
+    ("newblock", "Four ways to block.", "Schedules, daily limits, time-outs, places."),
+    ("widgets", "On your Home Screen.", "See what's locked and your screen time."),
+    ("limit", "Set a daily limit.", "30 minutes a day, then the apps lock."),
+    ("timeout", "20 minutes on, 10 off.", "The apps lock during each break."),
+    ("place", "Locks where you are.", "Arrive, it locks. Leave, it opens."),
+    ("editor", "No early exit.", "With Strict lock, a block can't be stopped."),
+    ("lockin", "Lock in for days.", "No turning blocks off, no deleting apps."),
 ]
+# Korean: a one-to-one translation of the English above (Josh 12-06: "한국어 번역본이 ... 영어랑 일치하지 않고 있어.
+# 그대로 사용해"), with the app's own terms (일일 한도, 일시 휴식, 강제 잠금, 중도 해제).
 SHOTS_120_KO = {
-    "home": ("집중은 모두의 권리", "하루를 한눈에 보는 다이얼\n앱과 웹사이트를 일정, 한도, 시간 제한으로"),
-    "newblock": ("차단마다 다른 링", "일정, 일일 한도, 시간 제한,\n장소 기반 차단마다 다른 모양"),
-    "widgets": ("홈 화면에서 바로", "차단 중인 것과 남은 시간,\n어제와 비교한 오늘"),
-    "limit": ("한도는 지켜집니다", "남은 시간 확인\n다 쓰면 초기화될 때까지 잠금"),
-    "timeout": ("잠시 쉬어 가세요", "한동안 사용하면 잠시 쉬고\n다시 열립니다"),
-    "place": ("도착하면 잠깁니다", "지도에서 장소 선택\n도착하면 잠기고 떠나면 해제"),
-    "editor": ("중간에 해제할 수 없어요", "강제 잠금 사용 시 실행 중인 차단을\n중지하거나 삭제할 수 없습니다"),
-    "lockin": ("며칠 동안 잠금", "모든 규칙을 잠금\n더 엄격한 변경만 가능, 앱 삭제 불가"),
+    "home": ("집중은 모두의 권리", "방해되는 앱과 웹사이트를 차단하세요"),
+    "newblock": ("네 가지 차단 방법", "일정, 일일 한도, 일시 휴식, 장소"),
+    "widgets": ("홈 화면에서", "잠긴 항목과 스크린 타임을 확인하세요"),
+    "limit": ("일일 한도를 정하세요", "하루 30분, 그 후엔 앱이 잠깁니다"),
+    "timeout": ("20분 쓰고, 10분 쉬고", "휴식할 때마다 앱이 잠깁니다"),
+    "place": ("있는 곳에 따라 잠깁니다", "도착하면 잠기고, 떠나면 열립니다"),
+    "editor": ("중도 해제는 없습니다", "강제 잠금을 켜면 차단을 중단할 수 없습니다"),
+    "lockin": ("며칠 동안 잠가 두세요", "차단 해제도, 앱 삭제도 안 됩니다"),
 }
 
 W, H = 1320, 2868

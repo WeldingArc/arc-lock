@@ -510,7 +510,7 @@ enum Fmt {
         let f = DateFormatter()
         f.locale = .current
         f.setLocalizedDateFormatFromTemplate("jmm")
-        return f.string(from: d)
+        return whole(f.string(from: d))
     }
     /// "17:00", "midnight", "Tue 07:00" or "Oct 20" — as short as is still unambiguous.
     static func moment(_ d: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
@@ -519,13 +519,33 @@ enum Fmt {
         let f = DateFormatter()
         f.locale = .current
         f.setLocalizedDateFormatFromTemplate(d.timeIntervalSince(now) < 6 * 86400 ? "EEEjmm" : "MMMd")
-        return f.string(from: d)
+        return whole(f.string(from: d))
     }
     /// The last day of a span that ends at a midnight ("through Mon, Oct 19").
     static func lastDay(endingAt d: Date) -> String {
         let f = DateFormatter()
         f.locale = .current
         f.setLocalizedDateFormatFromTemplate("EEEMMMd")
-        return f.string(from: d.addingTimeInterval(-1))
+        return whole(f.string(from: d.addingTimeInterval(-1)))
+    }
+
+    static func hasHangul(_ s: String) -> Bool { s.unicodeScalars.contains { (0xAC00...0xD7A3).contains($0.value) } }
+
+    /// A Korean date, time or duration on one line, written the Korean way. iOS may break a line between a digit and
+    /// the Hangul after it ("오전 9 / 시" on Josh's phone, 2026-12-05), so spaces become no-break spaces and a word
+    /// joiner (U+2060, invisible) follows each digit that a Hangul unit follows; dates lose the space before the
+    /// weekday ("12월 12일(토)"). Text without Hangul comes back unchanged.
+    static func whole(_ s: String) -> String {
+        guard hasHangul(s) else { return s }
+        var out = String.UnicodeScalarView()
+        var prev: Unicode.Scalar?
+        for u in s.replacingOccurrences(of: " (", with: "(").unicodeScalars {
+            if let p = prev, (0x30...0x39).contains(p.value) && (0xAC00...0xD7A3).contains(u.value) || u == "(" {
+                out.append("\u{2060}")
+            }
+            out.append(u == " " ? "\u{00A0}" : u)
+            prev = u
+        }
+        return String(out)
     }
 }

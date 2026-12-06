@@ -107,7 +107,7 @@ struct HomeTab: View {
         let f = DateFormatter()
         f.locale = .current
         f.setLocalizedDateFormatFromTemplate("EEEMMMd")
-        return f.string(from: d)
+        return Fmt.whole(f.string(from: d))
     }
 
     private func minute(of d: Date) -> Double {
