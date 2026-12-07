@@ -60,6 +60,13 @@ struct TimeEntry: View {
                     .onSubmit { apply() }
                     .onChange(of: hour) { old, h in
                         if old != h { error = nil }
+                        // iPad's keyboard also types letters and ":": keep the digits; ":" or "." moves on to the minutes
+                        let d = digitsOnly(h)
+                        if d != h {
+                            hour = d
+                            if !hoursOnly, h.contains(where: { $0 == ":" || $0 == "." }) { focus = .minute }
+                            return
+                        }
                         if h.count == 2, !hoursOnly, focus == .hour { focus = .minute }
                     }
                 Text(verbatim: ":").font(.p(20, .light)).foregroundStyle(Palette.muted)
@@ -70,7 +77,10 @@ struct TimeEntry: View {
                     .disabled(hoursOnly)
                     .opacity(hoursOnly ? 0.5 : 1)
                     .onSubmit { apply() }
-                    .onChange(of: minute) { old, m in if old != m { error = nil } }
+                    .onChange(of: minute) { old, m in
+                        if old != m { error = nil }
+                        if digitsOnly(m) != m { minute = digitsOnly(m) }
+                    }
                 if Clock.twelveHour {
                     // iPad: no press fade on AM/PM. The fade, rendered on SwiftUI's own thread while the iPad
                     // keyboard's shortcut bar re-laid out, deadlocked the two (the app froze; simulator, 2026-12-05).
@@ -151,14 +161,20 @@ struct LengthEntry: View {
                     .accessibilityIdentifier("entry.hours")
                     .numberBox(width: 58)
                     .onSubmit { apply() }
-                    .onChange(of: hours) { old, h in if old != h { error = nil } }
+                    .onChange(of: hours) { old, h in
+                        if old != h { error = nil }
+                        if digitsOnly(h) != h { hours = digitsOnly(h) }
+                    }
                 Text("hr").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                 TextField("Minutes", text: $minutes, prompt: Text(verbatim: String(initial % 60)))
                     .focused($focus, equals: .minutes)
                     .accessibilityIdentifier("entry.minutes")
                     .numberBox(width: 58)
                     .onSubmit { apply() }
-                    .onChange(of: minutes) { old, m in if old != m { error = nil } }
+                    .onChange(of: minutes) { old, m in
+                        if old != m { error = nil }
+                        if digitsOnly(m) != m { minutes = digitsOnly(m) }
+                    }
                 Text("min").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                 Button("Set") { apply() }.buttonStyle(SetButtonStyle())
             }
@@ -188,8 +204,10 @@ struct LengthEntry: View {
             error = String(localized: "Use whole numbers for hours and minutes.")
             return false
         }
-        let v = h * 60 + m
-        guard range.contains(v) else {
+        // a very long number is out of range, not a crash (h * 60 overflowed at 18 digits)
+        let (hm, o1) = h.multipliedReportingOverflow(by: 60)
+        let (v, o2) = hm.addingReportingOverflow(m)
+        guard !o1, !o2, range.contains(v) else {
             error = String(localized: "Choose between \(minutesText(range.lowerBound)) and \(minutesText(range.upperBound)).")
             return false
         }
@@ -225,7 +243,10 @@ struct NumberEntry: View {
                     .accessibilityIdentifier("entry.number")
                     .numberBox(width: 80)
                     .onSubmit { apply() }
-                    .onChange(of: text) { old, t in if old != t { error = nil } }
+                    .onChange(of: text) { old, t in
+                        if old != t { error = nil }
+                        if digitsOnly(t) != t { text = digitsOnly(t) }
+                    }
                 Text(unit).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                 Button("Set") { apply() }.buttonStyle(SetButtonStyle())
             }
@@ -256,13 +277,17 @@ struct NumberEntry: View {
     }
 }
 
+/// The ASCII digits of what was typed or pasted (iPad's keyboard also types letters, symbols and spaces).
+private func digitsOnly(_ s: String) -> String { s.filter { $0.isASCII && $0.isNumber } }
+
 private extension View {
-    /// A number typing box: centered digits, the number pad.
+    /// A number typing box: centered digits, the number pad (iPhone) or the keyboard's number row (iPad).
     func numberBox(width: CGFloat) -> some View {
         // iPad: since iPadOS 26 a number pad can open as a small floating pad, and a tap outside it (the other box,
         // Set) only closes the pad, so moving between boxes took two taps. The docked keyboard on its number row
-        // lets every tap through. iPhone keeps the number pad.
+        // lets every tap through; no word suggestions over a number. iPhone keeps the number pad.
         self.keyboardType(Device.isPad ? .numbersAndPunctuation : .numberPad)
+            .autocorrectionDisabled()
             .multilineTextAlignment(.center)
             .font(.p(20, .light, .title3))
             .monospacedDigit()
