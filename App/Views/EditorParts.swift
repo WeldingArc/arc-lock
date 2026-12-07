@@ -60,13 +60,6 @@ struct TimeEntry: View {
                     .onSubmit { apply() }
                     .onChange(of: hour) { old, h in
                         if old != h { error = nil }
-                        // iPad's keyboard also types letters and ":": keep the digits; ":" or "." moves on to the minutes
-                        let d = digitsOnly(h)
-                        if d != h {
-                            hour = d
-                            if !hoursOnly, h.contains(where: { $0 == ":" || $0 == "." }) { focus = .minute }
-                            return
-                        }
                         if h.count == 2, !hoursOnly, focus == .hour { focus = .minute }
                     }
                 Text(verbatim: ":").font(.p(20, .light)).foregroundStyle(Palette.muted)
@@ -77,10 +70,7 @@ struct TimeEntry: View {
                     .disabled(hoursOnly)
                     .opacity(hoursOnly ? 0.5 : 1)
                     .onSubmit { apply() }
-                    .onChange(of: minute) { old, m in
-                        if old != m { error = nil }
-                        if digitsOnly(m) != m { minute = digitsOnly(m) }
-                    }
+                    .onChange(of: minute) { old, m in if old != m { error = nil } }
                 if Clock.twelveHour {
                     // iPad: no press fade on AM/PM. The fade, rendered on SwiftUI's own thread while the iPad
                     // keyboard's shortcut bar re-laid out, deadlocked the two (the app froze; simulator, 2026-12-05).
@@ -117,8 +107,12 @@ struct TimeEntry: View {
     }
 
     @discardableResult private func apply() -> Bool {
-        // a box left empty keeps the value it shows in grey
-        let hour = hour.trimmingCharacters(in: .whitespaces), minute = minute.trimmingCharacters(in: .whitespaces)
+        // a box left empty keeps the value it shows in grey. iPad's keyboard has ":" and "." on its first page: "9:30"
+        // typed straight through leaves "9:" in the hour box (two characters move on to the minutes) and "12:30" leaves
+        // ":30" in the minute box, so one separator there reads as the colon. Anything else that isn't a whole number
+        // is refused, never reread.
+        let hour = Self.dropSeparator(hour.trimmingCharacters(in: .whitespaces), atEnd: true)
+        let minute = Self.dropSeparator(minute.trimmingCharacters(in: .whitespaces), atEnd: false)
         guard let h = Int(hour.isEmpty ? shownHour : hour) else { error = String(localized: "Type the hour first."); return false }
         let m = minute.isEmpty ? initial % 60 : (Int(minute) ?? -1)
         guard (0...23).contains(h), (0...59).contains(m) else {
@@ -133,6 +127,12 @@ struct TimeEntry: View {
         focus = nil
         set(value)
         return true
+    }
+
+    /// `s` without one ":" or "." at its end (`atEnd`) or its start.
+    private static func dropSeparator(_ s: String, atEnd: Bool) -> String {
+        guard let c = atEnd ? s.last : s.first, c == ":" || c == "." else { return s }
+        return String(atEnd ? s.dropLast() : s.dropFirst())
     }
 }
 
@@ -161,20 +161,14 @@ struct LengthEntry: View {
                     .accessibilityIdentifier("entry.hours")
                     .numberBox(width: 58)
                     .onSubmit { apply() }
-                    .onChange(of: hours) { old, h in
-                        if old != h { error = nil }
-                        if digitsOnly(h) != h { hours = digitsOnly(h) }
-                    }
+                    .onChange(of: hours) { old, h in if old != h { error = nil } }
                 Text("hr").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                 TextField("Minutes", text: $minutes, prompt: Text(verbatim: String(initial % 60)))
                     .focused($focus, equals: .minutes)
                     .accessibilityIdentifier("entry.minutes")
                     .numberBox(width: 58)
                     .onSubmit { apply() }
-                    .onChange(of: minutes) { old, m in
-                        if old != m { error = nil }
-                        if digitsOnly(m) != m { minutes = digitsOnly(m) }
-                    }
+                    .onChange(of: minutes) { old, m in if old != m { error = nil } }
                 Text("min").font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                 Button("Set") { apply() }.buttonStyle(SetButtonStyle())
             }
@@ -243,10 +237,7 @@ struct NumberEntry: View {
                     .accessibilityIdentifier("entry.number")
                     .numberBox(width: 80)
                     .onSubmit { apply() }
-                    .onChange(of: text) { old, t in
-                        if old != t { error = nil }
-                        if digitsOnly(t) != t { text = digitsOnly(t) }
-                    }
+                    .onChange(of: text) { old, t in if old != t { error = nil } }
                 Text(unit).font(.p(14, .regular, .subheadline)).foregroundStyle(Palette.muted)
                 Button("Set") { apply() }.buttonStyle(SetButtonStyle())
             }
@@ -276,9 +267,6 @@ struct NumberEntry: View {
         return true
     }
 }
-
-/// The ASCII digits of what was typed or pasted (iPad's keyboard also types letters, symbols and spaces).
-private func digitsOnly(_ s: String) -> String { s.filter { $0.isASCII && $0.isNumber } }
 
 private extension View {
     /// A number typing box: centered digits, the number pad (iPhone) or the keyboard's number row (iPad).
