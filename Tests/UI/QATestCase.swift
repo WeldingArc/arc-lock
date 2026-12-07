@@ -144,7 +144,18 @@ class QATestCase: XCTestCase {
         bringIntoView(field)
         field.tap()
         field.typeText(domain)
-        app.buttons["Add"].firstMatch.tap()
+        // iPad: the first tap after XCUITest's hardware-key typing can go to unfolding the keyboard (the sheet moves
+        // under it) instead of to Add. Tap again only when Add moved under the tap and the address isn't added yet,
+        // as in replace() (release check, 2026-12-07).
+        let add = app.buttons["Add"].firstMatch
+        let chip = app.buttons["Remove \(domain)"].firstMatch
+        for attempt in 1...3 {
+            waitUntilStill(add)
+            let aimed = add.frame
+            add.tap()
+            if chip.waitForExistence(timeout: 1.5) || attempt == 3 || !add.exists || add.frame == aimed { break }
+            print("QA addWebsite: Add moved under tap \(attempt) (\(aimed) -> \(add.frame)), tapping again")
+        }
     }
 
     /// Drags the page until `element` sits wholly between the top bars and the keyboard (or the screen's bottom), in
