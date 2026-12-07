@@ -259,7 +259,10 @@ struct NumberEntry: View {
 private extension View {
     /// A number typing box: centered digits, the number pad.
     func numberBox(width: CGFloat) -> some View {
-        self.keyboardType(.numberPad)
+        // iPad: since iPadOS 26 a number pad can open as a small floating pad, and a tap outside it (the other box,
+        // Set) only closes the pad, so moving between boxes took two taps. The docked keyboard on its number row
+        // lets every tap through. iPhone keeps the number pad.
+        self.keyboardType(Device.isPad ? .numbersAndPunctuation : .numberPad)
             .multilineTextAlignment(.center)
             .font(.p(20, .light, .title3))
             .monospacedDigit()
