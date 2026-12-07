@@ -215,14 +215,33 @@ class QATestCase: XCTestCase {
 
     /// Replaces what a text field holds with `text` (tapped at its end, so every old character is deleted). Waits for the
     /// box to stop moving first: on an iPad the typing box's sheet slides up as the keyboard comes, and a tap aimed a
-    /// moment earlier gave no keyboard focus (release check, 2026-12-05).
+    /// moment earlier gave no keyboard focus (release check, 2026-12-05). The sheet can also move under the tap itself:
+    /// XCUITest types with hardware key events, so iPadOS folds its keyboard to the shortcut bar and unfolds it on the
+    /// next tap, and on a busy Mac the tap lands beside the box. So a tap that gave no cursor is tried again (3 taps at
+    /// most), but only when the box moved under it: a box that stayed put and still has no cursor is a real bug, like
+    /// the iPadOS 26 floating number pad that swallowed the tap (release check, 2026-12-07), and fails at typeText.
     func replace(_ field: XCUIElement, with text: String) {
-        waitUntilStill(field)
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        for attempt in 1...3 {
+            waitUntilStill(field)
+            let aimed = field.frame
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+            if hasKeyboardFocus(field) || attempt == 3 || field.frame == aimed { break }
+            print("QA replace: \(field.identifier) moved under tap \(attempt) (\(aimed) -> \(field.frame)), tapping again")
+        }
         // (a value can look like the placeholder: the hour 9 under the prompt 9; deleting from an empty box is harmless)
         let old = (field.value as? String) ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(old.count, 4) + 1))
         field.typeText(text)
+    }
+
+    /// Whether `field` holds the cursor, waiting up to `timeout` for it.
+    func hasKeyboardFocus(_ field: XCUIElement, timeout: TimeInterval = 1.5) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        repeat {
+            if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { return true }
+            Thread.sleep(forTimeInterval: 0.15)
+        } while Date() < end
+        return false
     }
 
     /// Taps an element once it has stopped moving (on an iPad a sheet slides up when a box gets focus: a tap aimed a
