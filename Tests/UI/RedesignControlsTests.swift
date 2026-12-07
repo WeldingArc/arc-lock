@@ -334,6 +334,45 @@ final class RedesignControlsTests: QATestCase {
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Cancel', 'Close'}")).firstMatch.tap()
     }
 
+    /// iPad's keyboard has ":" and "." on its first page (release check, 2026-12-07): in a time, "9:" then 30 and 11
+    /// then ":45" read the separator as the colon; in a length, "0.5" hours is refused, never read as 5 hours.
+    func testTypedSeparatorsInATimeAndARefusedDecimalLength() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the iPad keyboard's ':' and '.'")
+        launch()
+        newBlock("New schedule", name: "QA colon")
+        pick(apps: [2])
+        app.buttons["To"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["End time. Type it, then press Set."].waitForExistence(timeout: 3), "the end's box")
+        replace(app.textFields["entry.hour"].firstMatch, with: "9:")        // two characters: on to the minutes
+        replace(app.textFields["entry.minute"].firstMatch, with: "30")
+        tapWhenStill(app.buttons["PM"].firstMatch)
+        tapSet()
+        XCTAssertEqual(value(app.buttons["To"].firstMatch), "9:30 PM", "\"9:\" then 30")
+        let startBox = app.staticTexts["Start time. Type it, then press Set."]
+        for _ in 0..<3 where !startBox.exists {
+            tapWhenStill(app.buttons["From"].firstMatch)
+            _ = startBox.waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(startBox.exists, "the start's box")
+        replace(app.textFields["entry.hour"].firstMatch, with: "11")
+        replace(app.textFields["entry.minute"].firstMatch, with: ":45")
+        tapWhenStill(app.buttons["AM"].firstMatch)
+        tapSet()
+        XCTAssertEqual(value(app.buttons["From"].firstMatch), "11:45 AM", "11 then \":45\"")
+        cancelAndDiscard()
+
+        app.buttons["Block now"].firstMatch.tap()
+        pick(apps: [1])
+        let number = app.buttons["Block now length"].firstMatch
+        XCTAssertTrue(number.waitForExistence(timeout: 3))
+        let before = value(number)
+        number.tap()
+        replace(app.textFields["entry.hours"].firstMatch, with: "0.5")
+        tapSet()
+        XCTAssertTrue(app.staticTexts["Use whole numbers for hours and minutes."].waitForExistence(timeout: 2), "0.5 hours is refused")
+        XCTAssertEqual(value(number), before, "and the length is unchanged")
+    }
+
     // MARK: a touch alone changes nothing (2026-12-03 update check)
 
     /// An old block's 9:07 (older versions had a 1-minute picker, and typed times can be any minute): touching its
