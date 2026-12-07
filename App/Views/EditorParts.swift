@@ -109,10 +109,11 @@ struct TimeEntry: View {
     @discardableResult private func apply() -> Bool {
         // a box left empty keeps the value it shows in grey. iPad's keyboard has ":" and "." on its first page: "9:30"
         // typed straight through leaves "9:" in the hour box (two characters move on to the minutes) and "12:30" leaves
-        // ":30" in the minute box, so one separator there reads as the colon. Anything else that isn't a whole number
-        // is refused, never reread.
-        let hour = Self.dropSeparator(hour.trimmingCharacters(in: .whitespaces), atEnd: true)
-        let minute = Self.dropSeparator(minute.trimmingCharacters(in: .whitespaces), atEnd: false)
+        // ":30" in the minute box. Such a separator reads as the colon only when two minute digits follow it (or the box
+        // takes whole hours); anything else that isn't a whole number is refused, never reread ("9.5", "12:").
+        var hour = hour.trimmingCharacters(in: .whitespaces), minute = minute.trimmingCharacters(in: .whitespaces)
+        if minute.count == 3, let c = minute.first, c == ":" || c == "." { minute.removeFirst() }
+        if let c = hour.last, c == ":" || c == ".", hoursOnly || minute.count == 2 { hour.removeLast() }
         guard let h = Int(hour.isEmpty ? shownHour : hour) else { error = String(localized: "Type the hour first."); return false }
         let m = minute.isEmpty ? initial % 60 : (Int(minute) ?? -1)
         guard (0...23).contains(h), (0...59).contains(m) else {
@@ -127,12 +128,6 @@ struct TimeEntry: View {
         focus = nil
         set(value)
         return true
-    }
-
-    /// `s` without one ":" or "." at its end (`atEnd`) or its start.
-    private static func dropSeparator(_ s: String, atEnd: Bool) -> String {
-        guard let c = atEnd ? s.last : s.first, c == ":" || c == "." else { return s }
-        return String(atEnd ? s.dropLast() : s.dropFirst())
     }
 }
 

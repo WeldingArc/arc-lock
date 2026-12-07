@@ -335,7 +335,8 @@ final class RedesignControlsTests: QATestCase {
     }
 
     /// iPad's keyboard has ":" and "." on its first page (release check, 2026-12-07): in a time, "9:" then 30 and 11
-    /// then ":45" read the separator as the colon; in a length, "0.5" hours is refused, never read as 5 hours.
+    /// then ":45" read the separator as the colon, "9." then 5 is refused; in a length, "0.5" hours is refused, never
+    /// read as 5 hours.
     func testTypedSeparatorsInATimeAndARefusedDecimalLength() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the iPad keyboard's ':' and '.'")
         launch()
@@ -359,6 +360,18 @@ final class RedesignControlsTests: QATestCase {
         tapWhenStill(app.buttons["AM"].firstMatch)
         tapSet()
         XCTAssertEqual(value(app.buttons["From"].firstMatch), "11:45 AM", "11 then \":45\"")
+        // "9.5" isn't a time: refused (one minute digit after the separator), and the end stays 9:30 PM
+        let endBox = app.staticTexts["End time. Type it, then press Set."]
+        for _ in 0..<3 where !endBox.exists {
+            tapWhenStill(app.buttons["To"].firstMatch)
+            _ = endBox.waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(endBox.exists, "the end's box again")
+        replace(app.textFields["entry.hour"].firstMatch, with: "9.")
+        replace(app.textFields["entry.minute"].firstMatch, with: "5")
+        tapSet()
+        XCTAssertTrue(app.staticTexts["Type the hour first."].waitForExistence(timeout: 2), "\"9.5\" is refused")
+        XCTAssertEqual(value(app.buttons["To"].firstMatch), "9:30 PM", "and the end time is unchanged")
         cancelAndDiscard()
 
         app.buttons["Block now"].firstMatch.tap()
