@@ -11,6 +11,7 @@ class QATestCase: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        AnimationIdleWait.skipIfAsked()
     }
 
     /// The first failure takes a screenshot of that very moment ("at failure"), before any teardown cleanup changes the
@@ -320,5 +321,36 @@ class QATestCase: XCTestCase {
     /// Rows anywhere on screen whose text contains `text`.
     func rows(_ text: String) -> Int {
         app.cells.containing(NSPredicate(format: "label CONTAINS %@", text)).count
+    }
+}
+
+/// Opt-in, for iPad runs only (runner environment QA_SKIP_ANIMATION_IDLE=1, i.e. xcodebuild's
+/// TEST_RUNNER_QA_SKIP_ANIMATION_IDLE=1). Before and after every tap or typed text, XCUITest waits up to 60 s for the
+/// app's animations to report done. On the iPad simulator (iPadOS 26), after the time boxes were typed into with the test
+/// tool's hardware key events, one animation stopped reporting done: nothing moved on screen (identical screenshots), the
+/// app sat at 0% CPU, but every later step of that test waited the full 60 s (2026-12-07, fix4-ui-ipad.log: 18 waits in
+/// testEditorStopTappedTwiceStopsOnce, which never finished). With this the test tool waits for the app's main run loop
+/// only, then 0.6 s after each event for ordinary animations (sheets, the keyboard).
+enum AnimationIdleWait {
+    private static var done = false
+
+    static func skipIfAsked() {
+        guard !done, ProcessInfo.processInfo.environment["QA_SKIP_ANIMATION_IDLE"] == "1" else { return }
+        done = true
+        let sel = NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:usingActivity:isPreEvent:")
+        // Xcode 26's signature: three BOOLs (animations idle, using activity, pre-event). Anything else: leave it alone.
+        guard let cls = NSClassFromString("XCUIApplicationProcess"), let method = class_getInstanceMethod(cls, sel),
+              let types = method_getTypeEncoding(method).map({ String(cString: $0) }), types == "v28@0:8B16B20B24" else {
+            print("QA animation wait: XCUIApplicationProcess method not found or changed, left as it was")
+            return
+        }
+        typealias Original = @convention(c) (AnyObject, Selector, Bool, Bool, Bool) -> Void
+        let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
+        let replacement: @convention(block) (AnyObject, Bool, Bool, Bool) -> Void = { process, animations, activity, preEvent in
+            original(process, sel, false, activity, preEvent)
+            if animations && !preEvent { Thread.sleep(forTimeInterval: 0.6) }
+        }
+        method_setImplementation(method, imp_implementationWithBlock(replacement))
+        print("QA animation wait: main run loop only, then 0.6 s after each event (\(types))")
     }
 }
