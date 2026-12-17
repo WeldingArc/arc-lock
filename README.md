@@ -33,7 +33,7 @@ Pick a place on the map, like your library, school or gym, and the apps and webs
 - **Strict while you're there.** With Strict lock on, you can add apps and websites while you're at the place, and nothing else.
 - **A safety end.** A block set to end when you leave lifts after 12 hours at the latest, in case iOS misses you leaving (with location turned off, for example).
 - **Up to 20 places** across all your place blocks, the most iOS watches for one app.
-- **Private.** Location access is asked for only when you set up a place block. Arc Lock never sends your location anywhere; the map and place search use Apple Maps.
+- **Private.** Location access is asked for only when you set up a place block, and every other feature works without it. iOS asks twice, first while using the app and then *Always*, so a block can start and end while Arc Lock is closed. Arc Lock never sends your location anywhere; the map and place search use Apple Maps.
 
 ## New in 1.2
 
@@ -171,6 +171,7 @@ Debug builds have a screenshot mode with sample data (no Screen Time calls): lau
 Core/ArcCore.swift          lock policy, time math, validation (no Apple frameworks; unit-tested)
 Shared/                     state in the App Group, shields, monitors, reconcile (app + extensions)
 App/                        SwiftUI app, theme, demo mode
+App/PlaceWatcher.swift      place blocks: location access and watching each place's circle (CoreLocation)
 Extensions/Monitor          DeviceActivityMonitor: schedules, limits, time-outs, midnight housekeeping
 Extensions/ShieldConfig     the block screen
 Extensions/ShieldAction     the block screen's only button
