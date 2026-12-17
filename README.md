@@ -4,7 +4,7 @@
 <p align="center">Companies fight for every second of your time to keep you distracted.<br>
 <b>Taking control of your screen time should be a human right,<br>not something locked behind a paywall.</b></p>
 
-<p align="center">So Arc Lock gives everyone the strict blocker other apps charge for. A free, open-source app and website blocker for iPhone and iPad — schedules, daily limits, time-outs, and a lock you can't talk your way out of.</p>
+<p align="center">So Arc Lock gives everyone the strict blocker other apps charge for. A free, open-source app and website blocker for iPhone and iPad — schedules, daily limits, time-outs, location-based blocks, and a lock you can't talk your way out of.</p>
 
 <p align="center">Free · No account · No ads · No tracking · MIT licensed</p>
 
@@ -21,16 +21,43 @@ Most blockers keep their "hard mode" — the part that actually stops you — be
   <img src="docs/screenshots/1.2-dusk/04-timeout.png" width="200" alt="A time-out: after a stretch of use, a short break">
 </p>
 
+## Places: blocks that start where you are
+
+Pick a place on the map, like your library, school or gym, and the apps and websites you want gone there. Arrive, and they lock. Leave, and they open again. Or let the block end after a set time instead, from 15 minutes to 12 hours.
+
+<p align="center"><img src="docs/screenshots/1.2-dusk/05-place.png" width="240" alt="A place block for the library: it runs until you leave, and while it runs apps and websites can only be added"></p>
+
+- **Several places in one block.** It starts when you arrive at any of them and ends once you've left them all.
+- **A circle you size.** Each place is a circle with a radius from 100 m to 1 km (150 m by default). iOS notices arriving and leaving within a few minutes.
+- **Your days.** A place block only starts on the days you pick, like weekdays.
+- **Strict while you're there.** With Strict lock on, you can add apps and websites while you're at the place, and nothing else.
+- **A safety end.** A block set to end when you leave lifts after 12 hours at the latest, in case iOS misses you leaving (with location turned off, for example).
+- **Up to 20 places** across all your place blocks, the most iOS watches for one app.
+- **Private.** Location access is asked for only when you set up a place block. Arc Lock never sends your location anywhere; the map and place search use Apple Maps.
+
+## New in 1.2
+
+On the App Store since December 8, 2026.
+
+- **A new look.** Home shows today on a 24-hour dial; tap a block's arc to open it. Every kind of block has its own ring, and there are four looks: Dusk (the new default), Midnight, Aurora and Sky.
+- **Widgets.** What's blocked now and what's left, on your Home Screen. Turn on screen time in widgets to see today against yesterday and this week against last week.
+- **iPad.** Full screen in every orientation and in Split View.
+- **Add apps any time.** Even while a strict block runs, after a limit is used up, during a break or a lock-in. Nothing can be taken out early.
+- **More than one daily limit or time-out,** and the same apps can be in several blocks.
+- **Block the workarounds.** Step-by-step guides for the usual ways around a block, such as YouTube in the Google app, other browsers and links inside other apps.
+- **Lock in takes stricter changes.** A lower limit or more hours apply at once. Looser changes can't be saved until it ends.
+- **Steadier.** Saving never waits on iOS, tapping Save twice can't make a copy, and time-out breaks start and end on time even while Arc Lock is closed.
+
 ## What it does
 
 - **Schedules** — lock apps, app categories and websites during set hours on the days you pick (up to 22 hours; overnight windows like 23:00 → 07:00 work too).
 - **Daily limits** — after the time you allow (5 min – 8 h), the apps lock until the limit resets — at midnight, or at the time you pick (say 4:00 AM, for late nights). Each limit shows exactly how many minutes are used and left. A heads-up comes 5 minutes before.
 - **Time-outs** — not a full block, a pause: after a stretch of use (5 min – 4 h) the apps take a break (1 min – 2 h), then open again. Repeats all day, and starts fresh at its reset time.
+- **Places** — pick a place on the map (library, school, gym) and the apps lock when you arrive. Each place block ends when you leave, or after a set time — your choice — and only starts on the days you pick. Location access is asked for only when you set up a place block, and Arc Lock never sends your location anywhere. More in [Places](#places-blocks-that-start-where-you-are).
 - **As many as you need** — several daily limits and time-outs (up to 18 blocks in all, 17 while screen time in widgets is on), even several for the same apps: each block shields through its own store, so one ending never frees an app another still holds.
 - **Block now** — lock something right away for 15 minutes to 12 hours.
 - **Widgets** — two Home Screen widgets, small and medium: *Blocks* shows what's blocked now and what's left; *Screen time* compares today with yesterday and this week with last week.
 - **Screen time in widgets** — off by default. Turn it on in Settings and choose *All Apps & Categories* in Apple's picker: Arc Lock counts your screen time in 5-minute steps (iOS tells apps when a threshold is passed, never the minutes) and keeps the counts on this device only. It needs one of iOS's monitors, so there can be up to 17 blocks while it's on.
-- **Places** — pick a place on the map (library, school, gym) and the apps lock when you arrive. Each place block ends when you leave, or after a set time — your choice — and only starts on the days you pick. Location access is asked for only when you set up a place block, and Arc Lock never sends your location anywhere.
 - **Names are optional** — a block without a name is shown by its first app (iOS draws the name; Arc Lock never learns it).
 - **Websites by address** — type `youtube.com` and it's blocked in Safari, Chrome, Brave and every other browser — in schedules, daily limits, time-outs and Block now. (Websites picked in Apple's picker are counted and blocked in Safari, and counted in browsers that share their pages with Screen Time — in Brave, turn on *Settings › Shields & Privacy › Enable Screen Time*.)
 - **Block the workarounds** — step-by-step guides that help a block cover more, in Settings and under a block's *Websites*: YouTube inside the Google app, Brave and other browsers, an app's website, links inside other apps, and Picture in Picture. Each step uses Arc Lock's own settings (an address or an app added to a block) or one switch in iOS or the browser, and where a step doesn't reach every app, the guide says how to check it and what to add.
